@@ -10,6 +10,7 @@ import {
   setAttendance,
   setFormation,
   setKit,
+  updateMatchday,
 } from "@/app/actions/matchday";
 import { FORMATIONS, fitsSlot, formationSlots } from "@/lib/formations";
 import { KITS, KIT_ORDER, type Kit } from "@/lib/kits";
@@ -81,6 +82,7 @@ export function MatchdayBoard({
 
   const when = useMemo(() => whenParts(matchday.scheduled_at), [matchday.scheduled_at]);
   const [focus, setFocus] = useState<number | null>(null);
+  const [editing, setEditing] = useState(false);
   const [cardSlug, setCardSlug] = useState<string | null>(null);
   const byId = useMemo(() => new Map(state.roster.map((p) => [p.id, p])), [state.roster]);
   const slots = formationSlots(state.formation);
@@ -115,7 +117,17 @@ export function MatchdayBoard({
           className="pointer-events-none absolute -right-10 -top-6 size-56 rotate-[8deg] object-contain opacity-[0.16] blur-[1px] md:-right-6 md:size-72"
         />
         <div className="relative">
-          <p className="eyebrow">Next matchday</p>
+          <div className="flex items-center justify-between gap-3">
+            <p className="eyebrow">Next matchday</p>
+            {manage && !editing && (
+              <button type="button" onClick={() => setEditing(true)} className="rounded-full bg-white/[0.08] px-3.5 py-1.5 text-xs font-semibold text-chalk ring-1 ring-white/10 transition hover:bg-white/[0.14] active:scale-95">
+                Edit
+              </button>
+            )}
+          </div>
+          <AnimatePresence initial={false}>
+            {editing && <EditMatchday md={matchday} onDone={() => setEditing(false)} />}
+          </AnimatePresence>
           {matchday.note && <p className="mt-2 text-lg font-semibold tracking-tight text-chalk/90 md:text-xl">{matchday.note}</p>}
           <p className="text-display mt-3 text-6xl leading-[0.9] md:text-8xl">{when.weekday}</p>
           <p className="text-gradient mt-2 text-2xl font-semibold tracking-tight md:text-4xl">
@@ -600,5 +612,54 @@ export function ScheduleForm({ hasCurrent }: { hasCurrent: boolean }) {
       </Button>
       <p className="text-xs text-mute">Time is in WIB.</p>
     </div>
+  );
+}
+
+function toLocalWib(iso: string) {
+  return new Date(new Date(iso).getTime() + 7 * 3600 * 1000).toISOString().slice(0, 16);
+}
+
+function EditMatchday({ md, onDone }: { md: MD; onDone: () => void }) {
+  const [pending, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  const [when, setWhen] = useState(toLocalWib(md.scheduled_at));
+  const [note, setNote] = useState(md.note ?? "");
+  const moved = when !== toLocalWib(md.scheduled_at);
+  return (
+    <m.div
+      initial={{ opacity: 0, height: 0 }}
+      animate={{ opacity: 1, height: "auto" }}
+      exit={{ opacity: 0, height: 0 }}
+      transition={{ duration: 0.3, ease: EASE }}
+      className="overflow-hidden"
+    >
+      <div className="mt-4 space-y-3 rounded-2xl bg-black/40 p-4 ring-1 ring-white/10">
+        <p className="text-sm font-semibold">Edit matchday</p>
+        <div className="grid gap-3 sm:grid-cols-2 [&>*]:min-w-0">
+          <Input type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} className="block min-w-0 max-w-full appearance-none text-left [&::-webkit-date-and-time-value]:text-left" />
+          <Input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Matchday title" maxLength={80} />
+        </div>
+        <p className="text-xs text-mute">{moved ? "Everyone gets a notification that the time moved." : "Time is in WIB. Formation and kit are edited on the board below."}</p>
+        <ErrorText>{error}</ErrorText>
+        <div className="flex gap-3">
+          <Button variant="ghost" className="shrink-0" disabled={pending} onClick={onDone}>
+            Cancel
+          </Button>
+          <Button
+            className="flex-1"
+            disabled={pending}
+            onClick={() =>
+              startTransition(async () => {
+                const res = await updateMatchday(md.id, when, note);
+                if (!res.ok) setError(res.error);
+                else onDone();
+              })
+            }
+          >
+            {pending ? "Saving…" : "Save changes"}
+          </Button>
+        </div>
+      </div>
+    </m.div>
   );
 }

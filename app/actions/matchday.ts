@@ -2,7 +2,7 @@
 import { triggerResync } from "@/lib/resync";
 
 import { revalidatePath } from "next/cache";
-import { notifyMatchday } from "@/lib/push";
+import { notifyMatchday, notifyMatchdayMoved } from "@/lib/push";
 import { db, ensureSchema } from "@/lib/db";
 import { currentPlayer } from "@/lib/session";
 import { canManage, canModerate } from "@/lib/matchday";
@@ -42,6 +42,22 @@ export async function createMatchday(local: string, note: string): Promise<Resul
             VALUES (${when.toISOString()}, ${prev?.formation ?? "4-3-3"}, ${prev?.kit ?? "home"},
                     ${note.trim().slice(0, 80) || null}, ${me.id})`;
   await notifyMatchday(me, when.toISOString(), note.trim().slice(0, 80) || null).catch(() => null);
+  return done();
+}
+
+/** Change the time and/or title of the current matchday. Players get a push when the time moves. */
+export async function updateMatchday(id: string, local: string, note: string): Promise<Result> {
+  const me = await manager();
+  if (!me) return { ok: false, error: "Log in to edit the matchday." };
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(local)) return { ok: false, error: "Pick a date and time." };
+  const when = new Date(`${local}:00+07:00`);
+  if (Number.isNaN(when.getTime())) return { ok: false, error: "Invalid date." };
+  const title = note.trim().slice(0, 80) || null;
+  const sql = db();
+  const [before] = (await sql`SELECT scheduled_at FROM matchdays WHERE id = ${id} AND status = 'open'`) as { scheduled_at: string }[];
+  if (!before) return { ok: false, error: "This matchday is already finished." };
+  await sql`UPDATE matchdays SET scheduled_at = ${when.toISOString()}, note = ${title} WHERE id = ${id}`;
+  if (new Date(before.scheduled_at).getTime() !== when.getTime()) await notifyMatchdayMoved(me, when.toISOString(), title).catch(() => null);
   return done();
 }
 

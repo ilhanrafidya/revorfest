@@ -59,6 +59,19 @@ export async function notifyMatchday(creator: { id: string; display_name: string
   );
 }
 
+export async function notifyMatchdayMoved(editor: { id: string; display_name: string }, whenIso: string, note: string | null) {
+  return notify((pid) =>
+    pid === editor.id
+      ? null
+      : {
+          title: note ? `Moved · ${note}` : "Matchday moved",
+          body: `${editor.display_name} moved the matchday to ${whenText(whenIso)} WIB. Still in?`,
+          url: "/matchday",
+          tag: "matchday",
+        },
+  );
+}
+
 /** Atomically moves a flag forward; returns true only for the caller that moved it (no double announcements). */
 async function claim(kind: string, value: string): Promise<"claimed" | "seeded" | "done"> {
   const rows = (await db()`
