@@ -21,7 +21,7 @@ export async function GET(req: Request) {
   const titleSize = title.length > 18 ? 76 : title.length > 12 ? 96 : 120;
 
   return story(
-    <Frame crest={crest} eyebrow="MATCHDAY">
+    <Frame crest={crest} art="pitch" eyebrow="MATCHDAY">
       <div style={{ display: "flex", marginTop: 26, fontSize: titleSize, fontWeight: 800, letterSpacing: -4, lineHeight: 1, textAlign: "center" }}>{title}</div>
       <div style={{ display: "flex", marginTop: 20, fontSize: 32, color: C.mute }}>{`${when} · ${md.formation} · ${KITS[md.kit].label} kit`}</div>
       <div style={{ marginTop: 50, width: W, height: H, position: "relative", display: "flex", borderRadius: 44, overflow: "hidden", border: "2px solid rgba(255,255,255,0.12)" }}>

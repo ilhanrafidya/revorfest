@@ -36,7 +36,7 @@ export async function GET(req: Request) {
   const res = h.gf > h.ga ? "W" : h.gf < h.ga ? "L" : "D";
 
   return story(
-    <Frame crest={crest} eyebrow={title} accent={tone} glow={assist ? "rgba(138,180,255,0.28)" : "rgba(215,255,58,0.28)"}>
+    <Frame crest={crest} art={assist ? "maestro" : "hattrick"} eyebrow={title} accent={tone} glow={assist ? "rgba(138,180,255,0.28)" : "rgba(215,255,58,0.28)"}>
       <div style={{ display: "flex", marginTop: 14, fontSize: 30, color: C.mute }}>{when}</div>
       <Hero avatar={av} name={name} gamertag={h.gamertag} number={p?.jersey_number ?? null} size={440} ring={tone} tint={assist ? "rgba(138,180,255,0.4)" : "rgba(215,255,58,0.38)"} />
       <div style={{ display: "flex", alignItems: "flex-end", marginTop: 60 }}>

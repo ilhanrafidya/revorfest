@@ -18,7 +18,7 @@ export async function GET(req: Request) {
   const sideNote = asAssist ? `Goal by ${w.featuring?.name ?? w.submitter.name}` : fame && w.assist ? `Assist by ${w.assist.name}` : null;
 
   return story(
-    <Frame crest={crest} eyebrow={asAssist ? "ASSIST OF THE WEEK" : fame ? "GOAL OF THE WEEK" : "NYUNDA OF THE WEEK"} accent={accent} glow={fame ? "rgba(221,177,104,0.38)" : "rgba(255,69,58,0.32)"}>
+    <Frame crest={crest} art={asAssist ? "aotw" : fame ? "gotw" : "notw"} eyebrow={asAssist ? "ASSIST OF THE WEEK" : fame ? "GOAL OF THE WEEK" : "NYUNDA OF THE WEEK"} accent={accent} glow={fame ? "rgba(221,177,104,0.38)" : "rgba(255,69,58,0.32)"}>
       <div style={{ display: "flex", marginTop: 14, fontSize: 30, color: C.mute }}>{w.weekLabel}</div>
       <div style={{ display: "flex", marginTop: 110, width: 940, height: 529, borderRadius: 44, overflow: "hidden", border: `4px solid ${accent}`, background: "#111", alignItems: "center", justifyContent: "center" }}>
         {thumb ? (

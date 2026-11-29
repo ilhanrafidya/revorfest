@@ -24,7 +24,7 @@ export async function GET(req: Request) {
   const ga = (p: { goals: number; assists: number }) => [p.goals ? `${p.goals} G` : "", p.assists ? `${p.assists} A` : ""].filter(Boolean).join("  ·  ");
 
   return story(
-    <Frame crest={crest} eyebrow={`FULL TIME · ${(MATCH_TYPE_LABEL[m.match_type] ?? m.match_type).toUpperCase()}`} accent={res.c} glow={res.g}>
+    <Frame crest={crest} art="match" eyebrow={`FULL TIME · ${(MATCH_TYPE_LABEL[m.match_type] ?? m.match_type).toUpperCase()}`} accent={res.c} glow={res.g}>
       <div style={{ display: "flex", marginTop: 14, fontSize: 30, color: C.mute }}>{when}</div>
 
       <div style={{ display: "flex", marginTop: 90 }}>

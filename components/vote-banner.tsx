@@ -18,23 +18,23 @@ export async function VoteBanner() {
   }
   const done = me && voted >= cats.length;
   return (
-    <div className="mx-auto max-w-6xl px-4 pt-4 md:px-6">
+    <div className="relative z-10 mx-auto max-w-6xl px-4 pt-4 md:px-6">
       <Link
         href="/showdown"
-        className="group relative flex items-center gap-4 overflow-hidden rounded-[28px] p-5 ring-1 ring-accent/30 transition active:scale-[0.99] md:p-6"
+        className="group relative flex items-center gap-4 overflow-hidden rounded-[28px] p-5 ring-1 ring-win/30 transition active:scale-[0.99] md:p-6"
         style={{ background: "linear-gradient(120deg, rgba(215,255,58,0.16), rgba(255,69,58,0.10) 70%)" }}
       >
-        <span className="relative grid size-12 shrink-0 place-items-center rounded-full bg-accent/15 text-accent">
-          {!done && <span className="soft-ping absolute inset-0 rounded-full bg-accent/25" aria-hidden />}
+        <span className="relative grid size-12 shrink-0 place-items-center rounded-full bg-win/15 text-win">
+          {!done && <span className="soft-ping absolute inset-0 rounded-full bg-win/25" aria-hidden />}
           <svg viewBox="0 0 24 24" className="relative size-6" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
             <path d="M4 13h16v7H4zM8 13V5h8v8M10.5 9l1.5 1.5L15 7.5" />
           </svg>
         </span>
         <span className="min-w-0 flex-1">
-          <span className="eyebrow flex items-center gap-2 text-accent">
+          <span className="eyebrow flex items-center gap-2 text-win">
             <span className="relative flex size-2">
-              <span className="absolute inline-flex size-full animate-ping rounded-full bg-accent opacity-60" />
-              <span className="relative inline-flex size-2 rounded-full bg-accent" />
+              <span className="absolute inline-flex size-full animate-ping rounded-full bg-win opacity-60" />
+              <span className="relative inline-flex size-2 rounded-full bg-win" />
             </span>
             Voting open · today only
           </span>

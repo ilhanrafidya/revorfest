@@ -15,7 +15,7 @@ export async function GET(req: Request) {
   const [crest, avatar] = await Promise.all([asset(req, "/brand/crest.png"), avatarData(line.playerId)]);
 
   return story(
-    <Frame crest={crest} eyebrow={gold ? "PLAYER OF THE WEEK" : "PLAYER OF THE WEAK"} accent={accent} glow={gold ? "rgba(221,177,104,0.38)" : "rgba(255,69,58,0.32)"}>
+    <Frame crest={crest} art={gold ? "potw" : "weak"} eyebrow={gold ? "PLAYER OF THE WEEK" : "PLAYER OF THE WEAK"} accent={accent} glow={gold ? "rgba(221,177,104,0.38)" : "rgba(255,69,58,0.32)"}>
       <div style={{ display: "flex", marginTop: 14, fontSize: 30, color: C.mute }}>{gold ? h.label : `Stamina depleted · ${h.label}`}</div>
       <Hero
         avatar={avatar}

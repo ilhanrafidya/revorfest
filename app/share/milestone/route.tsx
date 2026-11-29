@@ -16,7 +16,7 @@ export async function GET(req: Request) {
   const c = career as unknown as { goals?: number; assists?: number; gamesPlayed?: number } | null;
 
   return story(
-    <Frame crest={crest} eyebrow="CAREER MILESTONE" accent={C.volt} glow="rgba(61,111,217,0.42)">
+    <Frame crest={crest} art="milestone" eyebrow="CAREER MILESTONE" accent={C.volt} glow="rgba(61,111,217,0.42)">
       <div style={{ display: "flex", marginTop: 14, fontSize: 30, color: C.mute }}>{"Club career · Revorfest"}</div>
       {/* the milestone number is the giant figure behind the portrait */}
       <Hero avatar={av} name={p.display_name} gamertag={p.ea_gamertag} number={n} size={420} ring={C.volt} nameSize={130} marginTop={200} tint="rgba(215,255,58,0.6)" />

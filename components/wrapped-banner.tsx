@@ -17,7 +17,7 @@ export async function WrappedBanner() {
     WHERE p.id = ${me.id} AND m.played_at >= ${s.start.toISOString()} AND m.played_at < ${s.end.toISOString()}`) as { n: number }[];
   if (!row?.n) return null;
   return (
-    <div className="mx-auto max-w-6xl space-y-2 px-4 pt-4 md:px-6">
+    <div className="relative z-10 mx-auto max-w-6xl space-y-2 px-4 pt-4 md:px-6">
       <Link
         href={`/wrapped/${s.n}/${me.slug}`}
         className="gold-sheen group relative flex items-center gap-4 overflow-hidden rounded-[28px] p-5 ring-1 ring-white/10 transition active:scale-[0.99] md:p-6"

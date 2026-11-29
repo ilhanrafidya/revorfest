@@ -9,8 +9,10 @@ export default function HomePage() {
     <>
       <Hero />
       <Statement />
-      <VoteBanner />
-      <WrappedBanner />
+      <div className="relative z-10 pb-14 md:pb-20">
+        <VoteBanner />
+        <WrappedBanner />
+      </div>
       <Overview />
       <KitShowcase />
     </>

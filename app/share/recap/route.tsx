@@ -27,7 +27,7 @@ export async function GET(req: Request) {
   ];
 
   return story(
-    <Frame crest={crest} eyebrow="MATCHDAY RECAP">
+    <Frame crest={crest} art="pitch" eyebrow="MATCHDAY RECAP">
       <div style={{ display: "flex", marginTop: 18, fontSize: 56, fontWeight: 800, textAlign: "center" }}>{title}</div>
       <div style={{ display: "flex", marginTop: 8, fontSize: 30, color: C.mute }}>{when}</div>
       <div style={{ display: "flex", marginTop: 56 }}>

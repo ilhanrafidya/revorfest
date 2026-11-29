@@ -20,7 +20,7 @@ export async function GET(req: Request) {
   const [crest, av] = await Promise.all([asset(req, "/brand/crest.png"), avatarData(w.playerId)]);
 
   return story(
-    <Frame crest={crest} eyebrow={`${night.season.name.toUpperCase()} AWARDS NIGHT`} accent={a.color} glow={hexA(a.color, 0.22)}>
+    <Frame crest={crest} art="night" eyebrow={`${night.season.name.toUpperCase()} AWARDS NIGHT`} accent={a.color} glow={hexA(a.color, 0.22)}>
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: "100%", flex: 1 }}>
         <div style={{ display: "flex", marginTop: 50, fontSize: 92, fontWeight: 800, letterSpacing: -3, color: a.color, textAlign: "center" }}>{a.title}</div>
         <div style={{ display: "flex", marginTop: 8, fontSize: 34, color: C.mute }}>{a.tagline}</div>

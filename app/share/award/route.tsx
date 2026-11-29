@@ -26,7 +26,7 @@ export async function GET(req: Request) {
   const hero = kind === "boot" ? { v: String(l.goals), k: "GOALS" } : kind === "assist" ? { v: String(l.assists), k: "ASSISTS" } : { v: l.avgRating.toFixed(1), k: "AVG RATING" };
 
   return story(
-    <Frame crest={crest} eyebrow={META[kind].eyebrow} accent={C.gold} glow={META[kind].glow}>
+    <Frame crest={crest} art={kind === "pots" ? "pots" : kind === "boot" ? "boot" : "playmaker"} eyebrow={META[kind].eyebrow} accent={C.gold} glow={META[kind].glow}>
       <div style={{ display: "flex", marginTop: 14, fontSize: 30, color: C.mute }}>{`EA FC 27 · ${season.name}`}</div>
       <Hero avatar={av} name={l.name} gamertag={l.gamertag} number={l.number} size={460} ring={C.gold} nameColor="#F7E2B0" tint="rgba(221,177,104,0.5)" />
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", marginTop: 60 }}>

@@ -31,7 +31,7 @@ export async function GET(req: Request) {
   const total = matches.length;
 
   return story(
-    <Frame crest={crest} eyebrow="HEAD TO HEAD" accent={verdict.c} glow={w >= l ? "rgba(215,255,58,0.2)" : "rgba(255,69,58,0.24)"}>
+    <Frame crest={crest} art="rival" eyebrow="HEAD TO HEAD" accent={verdict.c} glow={w >= l ? "rgba(215,255,58,0.2)" : "rgba(255,69,58,0.24)"}>
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", marginTop: 70 }}>
         <div style={{ display: "flex", fontSize: 92, fontWeight: 900, letterSpacing: -4, lineHeight: 1 }}>{"Revorfest"}</div>
         <div style={{ display: "flex", alignItems: "center", margin: "22px 0", gap: 24 }}>

@@ -30,7 +30,7 @@ export async function GET(req: Request) {
   const form = r.matches.slice(-14);
 
   return story(
-    <Frame crest={crest} eyebrow="WEEKLY RECAP">
+    <Frame crest={crest} art="pitch" eyebrow="WEEKLY RECAP">
       <div style={{ display: "flex", marginTop: 14, fontSize: 30, color: C.mute }}>{h.label}</div>
       <div style={{ display: "flex", marginTop: 50 }}>
         <Stat label="WINS" value={String(r.record.W)} color={C.volt} />
