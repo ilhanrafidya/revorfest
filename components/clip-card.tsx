@@ -14,7 +14,7 @@ export type ClipCardData = {
   url: string;
   caption: string | null;
   submitter: { id: string; name: string; slug: string; avatar: string | null };
-  featuring: { name: string; slug: string } | null;
+  featuring: { id?: string; name: string; slug: string } | null;
   assist?: { name: string; slug: string } | null;
   votes: number | null;
   myVote: boolean;
@@ -87,6 +87,7 @@ export function ClipCard({
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const own = meId === clip.submitter.id;
+  const starring = meId != null && meId === (clip.featuring?.id ?? clip.submitter.id);
   const accent = category === "gotw" ? "bg-accent text-on-accent" : "bg-depleted text-white";
 
   return (
@@ -156,7 +157,7 @@ export function ClipCard({
           </div>
         )}
         <div className="mt-4 flex items-center gap-2">
-          {votingOpen && meId && !own && (
+          {votingOpen && meId && !starring && (
             <button
               type="button"
               disabled={pending || clip.myVote}
@@ -171,7 +172,11 @@ export function ClipCard({
               {clip.myVote ? "Your vote ✓" : pending ? "Voting…" : "Vote"}
             </button>
           )}
-          {own && <span className="text-xs text-mute">Your clip</span>}
+          {votingOpen && starring ? (
+            <span className="text-xs text-mute">{category === "gotw" ? "Your goal — can't vote" : "Your nyunda — can't vote"}</span>
+          ) : (
+            own && <span className="text-xs text-mute">Uploaded by you</span>
+          )}
           {clip.votes != null && <span className="text-sm font-semibold tabular-nums">{clip.votes} votes</span>}
           {(isAdmin || (own && removable)) && (
             <button

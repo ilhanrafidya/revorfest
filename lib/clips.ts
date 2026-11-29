@@ -13,7 +13,7 @@ export type ClipView = {
   caption: string | null;
   createdAt: string;
   submitter: { id: string; name: string; slug: string; avatar: string | null };
-  featuring: { name: string; slug: string } | null;
+  featuring: { id?: string; name: string; slug: string } | null;
   assist: { name: string; slug: string } | null;
   votes: number | null;
   myVote: boolean;
@@ -49,6 +49,7 @@ type Row = {
   sub_slug: string;
   sub_av: number;
   sub_has: boolean;
+  feat_id: string | null;
   feat_name: string | null;
   feat_slug: string | null;
   ast_name: string | null;
@@ -66,7 +67,7 @@ function view(r: Row, showVotes: boolean): ClipView {
     caption: r.caption,
     createdAt: new Date(r.created_at).toISOString(),
     submitter: { id: r.sub_id, name: r.sub_name, slug: r.sub_slug, avatar: avatarUrl({ id: r.sub_id, avatar_version: r.sub_av, has_avatar: r.sub_has }) },
-    featuring: r.feat_name && r.feat_slug ? { name: r.feat_name, slug: r.feat_slug } : null,
+    featuring: r.feat_name && r.feat_slug ? { id: r.feat_id ?? undefined, name: r.feat_name, slug: r.feat_slug } : null,
     assist: r.ast_name && r.ast_slug ? { name: r.ast_name, slug: r.ast_slug } : null,
     votes: showVotes ? r.votes : null,
     myVote: r.my_vote,
@@ -78,7 +79,7 @@ async function query(where: string, params: unknown[], meId: string | null) {
   return (await db().query(
     `SELECT c.id, c.provider, c.embed_id, c.url, c.caption, c.created_at, c.week_key, c.category,
             s.id AS sub_id, s.display_name AS sub_name, s.slug AS sub_slug, s.avatar_version AS sub_av, (s.avatar_b64 IS NOT NULL) AS sub_has,
-            f.display_name AS feat_name, f.slug AS feat_slug, a.display_name AS ast_name, a.slug AS ast_slug,
+            f.id AS feat_id, f.display_name AS feat_name, f.slug AS feat_slug, a.display_name AS ast_name, a.slug AS ast_slug,
             (SELECT count(*)::int FROM clip_votes v WHERE v.clip_id = c.id) AS votes,
             EXISTS (SELECT 1 FROM clip_votes v WHERE v.clip_id = c.id AND v.voter_id = $${params.length + 1}::uuid) AS my_vote
      FROM clips c

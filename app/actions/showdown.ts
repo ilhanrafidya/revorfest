@@ -41,16 +41,18 @@ export async function voteClip(clipId: string): Promise<Result> {
   const me = await currentPlayer();
   if (!me) return { ok: false, error: "Log in to vote." };
   const sql = db();
-  const [clip] = (await sql`SELECT id, week_key, category, submitted_by FROM clips WHERE id = ${clipId}`) as {
+  const [clip] = (await sql`SELECT id, week_key, category, submitted_by, featuring FROM clips WHERE id = ${clipId}`) as {
     id: string;
     week_key: string;
     category: string;
     submitted_by: string;
+    featuring: string | null;
   }[];
   if (!clip) return { ok: false, error: "Clip not found." };
   const w = windowState();
   if (!w.votingKey || clip.week_key !== w.votingKey) return { ok: false, error: "Voting only happens on Monday, for last week's clips." };
-  if (clip.submitted_by === me.id) return { ok: false, error: "You can't vote for your own clip." };
+  // uploading someone else's clip is fine (PC players record through a mate) — you just can't vote for your own moment
+  if ((clip.featuring ?? clip.submitted_by) === me.id) return { ok: false, error: "You can't vote for your own goal." };
   await sql`INSERT INTO clip_votes (week_key, category, voter_id, clip_id) VALUES (${clip.week_key}, ${clip.category}, ${me.id}, ${clip.id})
             ON CONFLICT (week_key, category, voter_id) DO UPDATE SET clip_id = excluded.clip_id, created_at = now()`;
   revalidatePath("/showdown");

@@ -137,11 +137,11 @@ export async function announcePending() {
 
   // Showdown last call — Monday from 21:00 WIB, once, only to people who still have a category to vote in.
   if (w.votingKey && wibHour >= 21 && (await claimFresh("announced_vote_last", w.votingKey))) {
-    const clips = (await db()`SELECT category, submitted_by FROM clips WHERE week_key = ${w.votingKey}`) as { category: string; submitted_by: string }[];
+    const clips = (await db()`SELECT category, coalesce(featuring, submitted_by) AS submitted_by FROM clips WHERE week_key = ${w.votingKey}`) as { category: string; submitted_by: string }[];
     const votes = (await db()`SELECT category, voter_id FROM clip_votes WHERE week_key = ${w.votingKey}`) as { category: string; voter_id: string }[];
     if (clips.length) {
       await notify((pid) => {
-        // a category counts only if it has a clip that isn't yours
+        // a category counts only if it has a clip that isn't starring you
         const open = ["gotw", "notw"].filter((c) => clips.some((x) => x.category === c && x.submitted_by !== pid));
         const left = open.filter((c) => !votes.some((v) => v.category === c && v.voter_id === pid));
         if (!left.length) return null;
