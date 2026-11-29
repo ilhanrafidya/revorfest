@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { submitClip } from "@/app/actions/showdown";
 import { parseClipUrl } from "@/lib/clip-url";
-import { MAX_CLIP_SEC, QUALITY_LADDER, canTrim, trimClip } from "@/lib/trim-clip";
+import { MAX_CLIP_SEC, QUALITY_LADDER, canTrim, closeTrim, prepareTrim, trimClip } from "@/lib/trim-clip";
 import { ClipTrimmer } from "./clip-trimmer";
 import { Button, ErrorText, Field, Input } from "./ui";
 
@@ -51,20 +51,23 @@ export function SubmitClip({ category, players }: { category: "gotw" | "notw"; p
   async function submitUpload() {
     if (!src) return;
     setError(null);
+    // must run before any await so Safari counts it as part of the tap
+    const session = canTrim() ? prepareTrim(src) : null;
     try {
       let video: File;
       let poster: File | null = null;
-      if (canTrim()) {
+      if (session) {
         setStage("trimming");
         let smallest: File | null = null;
         let firstPoster: File | null = null;
         for (const [i, q] of QUALITY_LADDER.entries()) {
           setProgress(0);
-          const r = await trimClip(src, range.current.start, range.current.end, setProgress, q);
+          const r = await trimClip(session, range.current.start, range.current.end, setProgress, q);
           if (i === 0) firstPoster = r.poster;
           if (!smallest || r.video.size < smallest.size) smallest = r.video;
           if (r.video.size <= TARGET) break; // small enough — done
         }
+        closeTrim(session);
         video = smallest as File;
         poster = firstPoster;
       } else {
@@ -86,6 +89,7 @@ export function SubmitClip({ category, players }: { category: "gotw" | "notw"; p
       reset();
       router.refresh();
     } catch (e) {
+      if (session) closeTrim(session);
       setStage(null);
       setError((e as Error).message || "Something went wrong.");
     }

@@ -29,16 +29,49 @@ export const QUALITY_LADDER: TrimQuality[] = [
   { long: 640, bps: 550_000, fps: 24 }, // ~360p
 ];
 
-export async function trimClip(src: string, start: number, end: number, onProgress: (p: number) => void, q: TrimQuality = QUALITY_LADDER[0]): Promise<TrimResult> {
+type Session = { v: HTMLVideoElement; ctx: AudioContext | null; node: MediaElementAudioSourceNode | null; ready: Promise<void> };
+
+/**
+ * Call this synchronously inside the tap handler (before any await). Safari only lets a video with sound play when
+ * play() comes straight from a user gesture, so the element + audio graph are unlocked here once and reused for
+ * every rung of the quality ladder (the 2nd/3rd rung would otherwise be blocked).
+ */
+export function prepareTrim(src: string): Session {
   const v = document.createElement("video");
   v.src = src;
   v.playsInline = true;
   v.preload = "auto";
   v.crossOrigin = "anonymous";
-  await new Promise<void>((res, rej) => {
+  let ctx: AudioContext | null = null;
+  let node: MediaElementAudioSourceNode | null = null;
+  try {
+    const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    ctx = new AC();
+    node = ctx.createMediaElementSource(v); // audio goes into the graph, not the speaker
+    void ctx.resume().catch(() => null);
+  } catch {
+    ctx = null;
+    node = null;
+  }
+  // unlock playback while we still hold the gesture
+  const unlock = v.play().then(() => v.pause()).catch(() => null);
+  const ready = new Promise<void>((res, rej) => {
+    if (v.readyState >= 1) return res();
     v.onloadedmetadata = () => res();
     v.onerror = () => rej(new Error("Can't read this video."));
-  });
+  }).then(() => unlock.then(() => undefined));
+  return { v, ctx, node, ready };
+}
+
+export function closeTrim(s: Session) {
+  s.v.pause();
+  s.ctx?.close().catch(() => null);
+}
+
+export async function trimClip(s: Session, start: number, end: number, onProgress: (p: number) => void, q: TrimQuality = QUALITY_LADDER[0]): Promise<TrimResult> {
+  const { v } = s;
+  await s.ready;
+  v.pause();
   const { w, h } = fit(v.videoWidth || 1280, v.videoHeight || 720, q.long);
   const canvas = document.createElement("canvas");
   canvas.width = w;
@@ -46,8 +79,10 @@ export async function trimClip(src: string, start: number, end: number, onProgre
   const ctx = canvas.getContext("2d")!;
 
   // seek to start, grab the poster frame
-  v.currentTime = start;
-  await new Promise<void>((res) => (v.onseeked = () => res()));
+  await new Promise<void>((res) => {
+    v.onseeked = () => res();
+    v.currentTime = start;
+  });
   ctx.drawImage(v, 0, 0, w, h);
   const poster = await new Promise<File | null>((res) => {
     const pc = document.createElement("canvas");
@@ -60,16 +95,15 @@ export async function trimClip(src: string, start: number, end: number, onProgre
 
   // video track from the canvas, audio via Web Audio (Safari has no HTMLMediaElement.captureStream)
   const stream = canvas.captureStream(q.fps);
-  let audioCtx: AudioContext | null = null;
-  try {
-    const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    audioCtx = new AC();
-    const srcNode = audioCtx.createMediaElementSource(v);
-    const dest = audioCtx.createMediaStreamDestination();
-    srcNode.connect(dest);
-    dest.stream.getAudioTracks().forEach((t) => stream.addTrack(t));
-  } catch {
-    /* silent clip is fine */
+  let dest: MediaStreamAudioDestinationNode | null = null;
+  if (s.ctx && s.node) {
+    try {
+      dest = s.ctx.createMediaStreamDestination();
+      s.node.connect(dest);
+      dest.stream.getAudioTracks().forEach((t) => stream.addTrack(t));
+    } catch {
+      dest = null; // silent clip is fine
+    }
   }
 
   const mime = pickMime();
@@ -90,14 +124,26 @@ export async function trimClip(src: string, start: number, end: number, onProgre
     raf = requestAnimationFrame(draw);
   };
 
+  await s.ctx?.resume().catch(() => null);
+  try {
+    await v.play();
+  } catch {
+    // browser still refused sound — record it muted rather than failing the whole submit
+    v.muted = true;
+    await v.play();
+  }
   rec.start(250);
-  await audioCtx?.resume().catch(() => null);
-  await v.play();
   raf = requestAnimationFrame(draw);
   await stopped;
   cancelAnimationFrame(raf);
-  stream.getTracks().forEach((t) => t.stop());
-  audioCtx?.close().catch(() => null);
+  stream.getVideoTracks().forEach((t) => t.stop());
+  if (dest) {
+    try {
+      s.node?.disconnect(dest);
+    } catch {
+      /* already gone */
+    }
+  }
   onProgress(1);
 
   const type = mime.split(";")[0] || "video/mp4";
