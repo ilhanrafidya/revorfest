@@ -163,7 +163,62 @@ export function ClipCard({
             )}
           </div>
         )}
-        <div className="mt-4 flex items-center gap-2">
+        <div className="relative mt-4 flex items-center gap-2">
+          <AnimatePresence>
+            {picking && votingOpen && (
+              <m.div
+                key="picker"
+                initial={{ opacity: 0, y: 10, scale: 0.92 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 6, scale: 0.96 }}
+                transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                style={{ transformOrigin: "bottom left", willChange: "transform, opacity" }}
+                className="glass hairline absolute bottom-full left-0 z-20 mb-2 flex items-center gap-1 rounded-full p-1.5 shadow-2xl shadow-black/60"
+              >
+                {REACTIONS.map((r, i) => {
+                  const mine = clip.myVote && clip.myReaction === r.key;
+                  return (
+                    <m.button
+                      key={r.key}
+                      type="button"
+                      aria-label={r.label}
+                      title={r.label}
+                      initial={{ opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: 0.03 + i * 0.03, duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                      whileHover={{ scale: 1.18, y: -3 }}
+                      whileTap={{ scale: 0.85 }}
+                      onClick={() => {
+                        setPicking(false);
+                        startTransition(async () => {
+                          const res = await voteClip(clip.id, r.key);
+                          setError(res.ok ? null : res.error);
+                        });
+                      }}
+                      className="grid size-10 place-items-center rounded-full"
+                      style={{ background: mine ? `${r.color}40` : "transparent", boxShadow: mine ? `0 0 0 2px ${r.color}` : "none", willChange: "transform" }}
+                    >
+                      <ReactionIcon kind={r.key} size={24} />
+                    </m.button>
+                  );
+                })}
+                <span className="mx-1 h-6 w-px bg-white/15" />
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPicking(false);
+                    startTransition(async () => {
+                      const res = clip.myVote ? await unvoteClip(clip.id) : await voteClip(clip.id, null);
+                      setError(res.ok ? null : res.error);
+                    });
+                  }}
+                  className={`whitespace-nowrap rounded-full px-2.5 py-2 text-[11px] font-semibold transition active:scale-95 ${clip.myVote ? "text-depleted" : "text-mute hover:text-chalk"}`}
+                >
+                  {clip.myVote ? "Cancel" : "Just vote"}
+                </button>
+              </m.div>
+            )}
+          </AnimatePresence>
           {votingOpen && meId && !starring && (
             <button
               type="button"
@@ -200,60 +255,6 @@ export function ClipCard({
             </button>
           )}
         </div>
-        <AnimatePresence initial={false}>
-          {picking && votingOpen && (
-            <m.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: "auto" }}
-              exit={{ opacity: 0, height: 0 }}
-              transition={{ duration: 0.25 }}
-              className="overflow-hidden"
-            >
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                {REACTIONS.map((r, i) => {
-                  const mine = clip.myVote && clip.myReaction === r.key;
-                  return (
-                    <m.button
-                      key={r.key}
-                      type="button"
-                      aria-label={r.label}
-                      title={r.label}
-                      disabled={pending}
-                      initial={{ scale: 0.6, opacity: 0 }}
-                      animate={{ scale: 1, opacity: 1 }}
-                      transition={{ delay: i * 0.04, type: "spring", stiffness: 500, damping: 26 }}
-                      onClick={() =>
-                        startTransition(async () => {
-                          const res = await voteClip(clip.id, r.key);
-                          setError(res.ok ? null : res.error);
-                          if (res.ok) setPicking(false);
-                        })
-                      }
-                      className="grid size-12 place-items-center rounded-full transition hover:scale-110 active:scale-90"
-                      style={{ background: `${r.color}${mine ? "40" : "1f"}`, boxShadow: mine ? `0 0 0 2px ${r.color}` : `inset 0 0 0 1px ${r.color}33` }}
-                    >
-                      <ReactionIcon kind={r.key} size={26} />
-                    </m.button>
-                  );
-                })}
-                <button
-                  type="button"
-                  disabled={pending}
-                  onClick={() =>
-                    startTransition(async () => {
-                      const res = clip.myVote ? await unvoteClip(clip.id) : await voteClip(clip.id, null);
-                      setError(res.ok ? null : res.error);
-                      if (res.ok) setPicking(false);
-                    })
-                  }
-                  className={`ml-1 rounded-full px-4 py-2.5 text-xs font-semibold transition active:scale-95 ${clip.myVote ? "text-depleted" : "text-mute hover:text-chalk"}`}
-                >
-                  {clip.myVote ? "Cancel vote" : "Just vote"}
-                </button>
-              </div>
-            </m.div>
-          )}
-        </AnimatePresence>
         {clip.reactions && Object.keys(clip.reactions).length > 0 && (
           <div className="mt-3 flex flex-wrap gap-1.5">
             {REACTIONS.filter((r) => clip.reactions?.[r.key]).map((r) => (
