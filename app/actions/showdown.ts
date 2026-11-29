@@ -99,3 +99,15 @@ export async function setClipAssist(clipId: string, assist: string): Promise<Res
   revalidatePath("/");
   return { ok: true };
 }
+
+/** Takes back your vote in that clip's category (voting day only). */
+export async function unvoteClip(clipId: string): Promise<Result> {
+  const me = await currentPlayer();
+  if (!me) return { ok: false, error: "Log in first." };
+  const w = windowState();
+  if (!w.votingKey) return { ok: false, error: "Voting is closed." };
+  await db()`DELETE FROM clip_votes WHERE clip_id = ${clipId} AND voter_id = ${me.id} AND week_key = ${w.votingKey}`;
+  revalidatePath("/showdown");
+  revalidatePath("/");
+  return { ok: true };
+}

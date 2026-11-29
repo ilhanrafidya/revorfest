@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState, useTransition } from "react";
-import { removeClip, setClipAssist, voteClip } from "@/app/actions/showdown";
+import { removeClip, setClipAssist, unvoteClip, voteClip } from "@/app/actions/showdown";
 import { PROVIDER_LABEL, embedUrl, thumbUrl } from "@/lib/clip-url";
 import { PlayFilled } from "./icons";
 import { PlayerAvatar } from "./player-avatar";
@@ -161,18 +161,19 @@ export function ClipCard({
           {votingOpen && meId && !starring && (
             <button
               type="button"
-              disabled={pending || clip.myVote}
+              disabled={pending}
               onClick={() =>
                 startTransition(async () => {
-                  const res = await voteClip(clip.id);
+                  const res = clip.myVote ? await unvoteClip(clip.id) : await voteClip(clip.id);
                   setError(res.ok ? null : res.error);
                 })
               }
               className={`rounded-full px-5 py-2.5 text-sm font-semibold transition active:scale-95 ${clip.myVote ? accent : "bg-white/[0.08] hover:bg-white/[0.14]"}`}
             >
-              {clip.myVote ? "Your vote ✓" : pending ? "Voting…" : "Vote"}
+              {pending ? (clip.myVote ? "Cancelling…" : "Voting…") : clip.myVote ? "Your vote ✓" : "Vote"}
             </button>
           )}
+          {votingOpen && clip.myVote && !pending && <span className="text-xs text-mute">Tap again to cancel</span>}
           {votingOpen && starring ? (
             <span className="text-xs text-mute">{category === "gotw" ? "Your goal — can't vote" : "Your nyunda — can't vote"}</span>
           ) : (
