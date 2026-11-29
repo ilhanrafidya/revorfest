@@ -124,11 +124,46 @@ export async function matchDetail(id: string) {
 
 export type BoardEntry = MemberStat & { who: Linked };
 
+/**
+ * EA's members/stats sometimes leaves people out (seen with PC players in cross-play) even though they
+ * appear in every match. For those, rebuild career numbers from the matches we've synced.
+ */
+async function careerFromMatches(gamertags: string[]): Promise<MemberStat[]> {
+  if (!gamertags.length) return [];
+  const rows = (await db()`
+    SELECT min(mp.gamertag) AS name, count(*)::int AS games, sum(mp.goals)::int AS goals, sum(mp.assists)::int AS assists,
+           coalesce(avg(mp.rating), 0)::float AS rating, count(*) FILTER (WHERE mp.motm)::int AS motm,
+           count(*) FILTER (WHERE mp.clean_sheet)::int AS cs, count(*) FILTER (WHERE m.result = 'W')::int AS wins,
+           mode() WITHIN GROUP (ORDER BY mp.position) AS position
+    FROM ea_match_players mp JOIN ea_matches m USING (match_id)
+    WHERE lower(mp.gamertag) = ANY(${gamertags.map((g) => g.toLowerCase())})
+    GROUP BY lower(mp.gamertag)`) as { name: string; games: number; goals: number; assists: number; rating: number; motm: number; cs: number; wins: number; position: string | null }[];
+  return rows.map((r) => ({
+    name: r.name,
+    gamesPlayed: r.games,
+    goals: r.goals,
+    assists: r.assists,
+    ratingAve: Math.round(r.rating * 10) / 10,
+    motm: r.motm,
+    cleanSheets: r.cs,
+    position: r.position,
+    winRate: r.games ? Math.round((r.wins / r.games) * 100) : null,
+  }));
+}
+
+/** EA career list + registered players EA left out (filled from synced matches). */
+async function careerList(index: Map<string, PlayerRow>, members: unknown) {
+  const list = parseMembers(members);
+  const have = new Set(list.map((m) => m.name.toLowerCase()));
+  const missing = [...index.keys()].filter((k) => !have.has(k));
+  return [...list, ...(await careerFromMatches(missing))];
+}
+
 /** Leaderboards from EA's member stats (club career), linked to registered players. */
 export async function leaderboards() {
   await ensureSchema();
   const [members, index] = await Promise.all([state("members"), rosterIndex()]);
-  const list: BoardEntry[] = parseMembers(members).map((m) => ({ ...m, who: link(index, m.name) }));
+  const list: BoardEntry[] = (await careerList(index, members)).map((m) => ({ ...m, who: link(index, m.name) }));
   const top = (key: (m: BoardEntry) => number, min = 0) =>
     list
       .filter((m) => m.gamesPlayed >= min && key(m) > 0)
@@ -177,7 +212,7 @@ export async function seasonBoards(table: WeeklyLine[]) {
 export async function memberStats(gamertag: string): Promise<MemberStat | null> {
   await ensureSchema();
   const list = parseMembers(await state("members"));
-  return list.find((m) => m.name.toLowerCase() === gamertag.toLowerCase()) ?? null;
+  return list.find((m) => m.name.toLowerCase() === gamertag.toLowerCase()) ?? (await careerFromMatches([gamertag]))[0] ?? null;
 }
 
 export async function recentRatings(gamertag: string, limit = 8) {
