@@ -20,6 +20,7 @@ export async function POST(req: Request) {
   const category = String(form.get("category") ?? "");
   const caption = String(form.get("caption") ?? "").trim().slice(0, 120);
   const featuring = String(form.get("featuring") ?? "");
+  const assist = String(form.get("assist") ?? "");
   if (!(video instanceof File) || !/^video\/(mp4|webm|quicktime)/.test(video.type || "video/mp4")) return Response.json({ error: "That's not a video." }, { status: 400 });
   if (video.size > MAX_BYTES) return Response.json({ error: "Clip is too big — pick a shorter part." }, { status: 413 });
   if (category !== "gotw" && category !== "notw") return Response.json({ error: "Pick a category." }, { status: 400 });
@@ -38,8 +39,9 @@ export async function POST(req: Request) {
     return Response.json({ error: "Storage is unavailable right now — try a link instead." }, { status: 502 });
   }
   const feat = /^[0-9a-f-]{36}$/i.test(featuring) ? featuring : null;
-  await sql`INSERT INTO clips (week_key, category, submitted_by, featuring, url, provider, embed_id, caption)
-            VALUES (${w.key}, ${category}, ${me.id}, ${feat}, ${stored.url}, 'upload', ${stored.poster}, ${caption || null})`;
+  const ast = category === "gotw" && /^[0-9a-f-]{36}$/i.test(assist) && assist !== feat ? assist : null;
+  await sql`INSERT INTO clips (week_key, category, submitted_by, featuring, assisted_by, url, provider, embed_id, caption)
+            VALUES (${w.key}, ${category}, ${me.id}, ${feat}, ${ast}, ${stored.url}, 'upload', ${stored.poster}, ${caption || null})`;
   revalidatePath("/showdown");
   revalidatePath("/");
   return Response.json({ ok: true });

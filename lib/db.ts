@@ -167,10 +167,12 @@ const SCHEMA = [
        AND (extract(hour from scheduled_at AT TIME ZONE 'Asia/Jakarta') = 0)
        AND scheduled_at >= '2026-11-21T00:00:00+07:00' AND scheduled_at < '2026-12-01T00:00:00+07:00'
        AND scheduled_at <> '2026-11-23T00:00:00+07:00'`,
+  // v12 — Goal of the Week clips can credit the assist
+  `ALTER TABLE clips ADD COLUMN IF NOT EXISTS assisted_by uuid REFERENCES players (id) ON DELETE SET NULL`,
 ];
 
 /** Bump when SCHEMA changes so existing databases get the new tables. */
-const SCHEMA_VERSION = 11;
+const SCHEMA_VERSION = 12;
 
 let ready: Promise<void> | null = null;
 

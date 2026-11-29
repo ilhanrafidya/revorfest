@@ -83,7 +83,7 @@ export function ShowdownTabs({
               {votingList.length === 0 ? (
                 <div className="tile p-8 text-center text-mute">Nothing was submitted last week.</div>
               ) : (
-                <ClipGrid items={votingList} cat={cat} me={me} votingOpen removable={false} />
+                <ClipGrid items={votingList} cat={cat} me={me} votingOpen removable={false} players={players} />
               )}
             </div>
           )}
@@ -111,7 +111,7 @@ export function ShowdownTabs({
                 {gotw ? "No worldies submitted yet this week." : "No nyunda moments yet this week. Suspicious."}
               </div>
             ) : (
-              <ClipGrid items={list} cat={cat} me={me} votingOpen={false} removable />
+              <ClipGrid items={list} cat={cat} me={me} votingOpen={false} removable players={players} />
             )}
           </div>
         </m.div>
@@ -126,12 +126,14 @@ function ClipGrid({
   me,
   votingOpen,
   removable,
+  players,
 }: {
   items: ClipCardData[];
   cat: Cat;
   me: { id: string; admin: boolean } | null;
   votingOpen: boolean;
   removable: boolean;
+  players: { id: string; name: string; number: number }[];
 }) {
   return (
     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -142,7 +144,7 @@ function ClipGrid({
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, ease: EASE, delay: Math.min(i * 0.06, 0.36) }}
         >
-          <ClipCard clip={c} category={cat} meId={me?.id ?? null} isAdmin={!!me?.admin} votingOpen={votingOpen} removable={removable} />
+          <ClipCard clip={c} category={cat} meId={me?.id ?? null} isAdmin={!!me?.admin} votingOpen={votingOpen} removable={removable} players={players} />
         </m.div>
       ))}
     </div>

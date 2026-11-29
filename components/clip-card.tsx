@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState, useTransition } from "react";
-import { removeClip, voteClip } from "@/app/actions/showdown";
+import { removeClip, setClipAssist, voteClip } from "@/app/actions/showdown";
 import { PROVIDER_LABEL, embedUrl, thumbUrl } from "@/lib/clip-url";
 import { PlayFilled } from "./icons";
 import { PlayerAvatar } from "./player-avatar";
@@ -15,6 +15,7 @@ export type ClipCardData = {
   caption: string | null;
   submitter: { id: string; name: string; slug: string; avatar: string | null };
   featuring: { name: string; slug: string } | null;
+  assist?: { name: string; slug: string } | null;
   votes: number | null;
   myVote: boolean;
 };
@@ -73,6 +74,7 @@ export function ClipCard({
   isAdmin,
   votingOpen,
   removable = false,
+  players,
 }: {
   clip: ClipCardData;
   category: "gotw" | "notw";
@@ -80,6 +82,7 @@ export function ClipCard({
   isAdmin: boolean;
   votingOpen: boolean;
   removable?: boolean;
+  players?: { id: string; name: string; number: number }[];
 }) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -98,7 +101,7 @@ export function ClipCard({
             <Link href={`/squad/${clip.submitter.slug}`} className="text-chalk hover:text-accent">
               {clip.submitter.name}
             </Link>
-            {clip.featuring && (
+            {clip.featuring && category === "notw" && (
               <>
                 {" "}
                 · dedicated to{" "}
@@ -109,6 +112,49 @@ export function ClipCard({
             )}
           </span>
         </div>
+        {category === "gotw" && clip.featuring && (
+          <div className="mt-3 flex flex-wrap gap-2 text-xs">
+            <Link href={`/squad/${clip.featuring.slug}`} className="inline-flex items-center gap-1.5 rounded-full bg-accent/15 px-3 py-1.5 font-semibold text-accent">
+              <span className="text-[10px] uppercase tracking-[0.14em] opacity-70">Goal</span>
+              {clip.featuring.name}
+            </Link>
+            {clip.assist ? (
+              <Link href={`/squad/${clip.assist.slug}`} className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.08] px-3 py-1.5 font-semibold text-chalk">
+                <span className="text-[10px] uppercase tracking-[0.14em] text-mute">Assist</span>
+                {clip.assist.name}
+              </Link>
+            ) : (
+              <span className="inline-flex items-center rounded-full bg-white/[0.04] px-3 py-1.5 font-semibold text-mute">Solo</span>
+            )}
+            {(own || isAdmin) && players && (
+              <select
+                aria-label="Change assist"
+                disabled={pending}
+                value=""
+                onChange={(e) => {
+                  const v = e.target.value;
+                  startTransition(async () => {
+                    const res = await setClipAssist(clip.id, v === "none" ? "" : v);
+                    setError(res.ok ? null : res.error);
+                  });
+                }}
+                className="rounded-full bg-transparent px-2 py-1.5 font-semibold text-accent"
+              >
+                <option value="" disabled>
+                  {clip.assist ? "Edit assist" : "+ Add assist"}
+                </option>
+                <option value="none">No assist / solo</option>
+                {players
+                  .filter((p) => p.name !== clip.featuring?.name)
+                  .map((p) => (
+                    <option key={p.id} value={p.id}>
+                      #{p.number} {p.name}
+                    </option>
+                  ))}
+              </select>
+            )}
+          </div>
+        )}
         <div className="mt-4 flex items-center gap-2">
           {votingOpen && meId && !own && (
             <button

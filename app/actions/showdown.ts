@@ -11,7 +11,7 @@ type Result = { ok: true } | { ok: false; error: string };
 
 const MAX_PER_WEEK = 3;
 
-export async function submitClip(category: string, url: string, caption: string, featuring: string): Promise<Result> {
+export async function submitClip(category: string, url: string, caption: string, featuring: string, assist = ""): Promise<Result> {
   const me = await currentPlayer();
   if (!me) return { ok: false, error: "Log in to submit a clip." };
   if (category !== "gotw" && category !== "notw") return { ok: false, error: "Pick a category." };
@@ -29,8 +29,9 @@ export async function submitClip(category: string, url: string, caption: string,
   if (n >= MAX_PER_WEEK) return { ok: false, error: `Max ${MAX_PER_WEEK} clips per category per week.` };
   const feat = /^[0-9a-f-]{36}$/i.test(featuring) ? featuring : null;
   if (!feat) return { ok: false, error: "Pick who it's dedicated to — they get the award if it wins." };
-  await sql`INSERT INTO clips (week_key, category, submitted_by, featuring, url, provider, embed_id, caption)
-            VALUES (${w.key}, ${category}, ${me.id}, ${feat}, ${url.trim()}, ${parsed.provider}, ${parsed.id}, ${caption.trim().slice(0, 120) || null})`;
+  const ast = category === "gotw" && /^[0-9a-f-]{36}$/i.test(assist) && assist !== feat ? assist : null;
+  await sql`INSERT INTO clips (week_key, category, submitted_by, featuring, assisted_by, url, provider, embed_id, caption)
+            VALUES (${w.key}, ${category}, ${me.id}, ${feat}, ${ast}, ${url.trim()}, ${parsed.provider}, ${parsed.id}, ${caption.trim().slice(0, 120) || null})`;
   revalidatePath("/showdown");
   revalidatePath("/");
   return { ok: true };
@@ -69,5 +70,28 @@ export async function removeClip(clipId: string): Promise<Result> {
   }[];
   if (gone[0]?.provider === "upload") await deleteStored([gone[0].url, gone[0].embed_id]);
   revalidatePath("/showdown");
+  return { ok: true };
+}
+
+/** The submitter (or an admin) can add / change the assist on a Goal of the Week clip — until voting closes. */
+export async function setClipAssist(clipId: string, assist: string): Promise<Result> {
+  const me = await currentPlayer();
+  if (!me) return { ok: false, error: "Log in first." };
+  await ensureSchema();
+  const sql = db();
+  const [clip] = (await sql`SELECT submitted_by, featuring, category, week_key FROM clips WHERE id = ${clipId}`) as {
+    submitted_by: string;
+    featuring: string | null;
+    category: string;
+    week_key: string;
+  }[];
+  if (!clip || clip.category !== "gotw") return { ok: false, error: "Clip not found." };
+  if (clip.submitted_by !== me.id && me.role !== "admin") return { ok: false, error: "Only whoever submitted it can change this." };
+  const w = windowState();
+  if (me.role !== "admin" && clip.week_key !== w.key && clip.week_key !== w.votingKey) return { ok: false, error: "This week is closed." };
+  const ast = /^[0-9a-f-]{36}$/i.test(assist) && assist !== clip.featuring ? assist : null;
+  await sql`UPDATE clips SET assisted_by = ${ast} WHERE id = ${clipId}`;
+  revalidatePath("/showdown");
+  revalidatePath("/");
   return { ok: true };
 }

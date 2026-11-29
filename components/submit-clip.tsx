@@ -18,6 +18,7 @@ export function SubmitClip({ category, players }: { category: "gotw" | "notw"; p
   const [url, setUrl] = useState("");
   const [caption, setCaption] = useState("");
   const [featuring, setFeaturing] = useState("");
+  const [assist, setAssist] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -40,6 +41,7 @@ export function SubmitClip({ category, players }: { category: "gotw" | "notw"; p
     setUrl("");
     setCaption("");
     setFeaturing("");
+    setAssist("");
     setError(null);
     if (src) URL.revokeObjectURL(src);
     setSrc(null);
@@ -83,6 +85,7 @@ export function SubmitClip({ category, players }: { category: "gotw" | "notw"; p
       fd.set("category", category);
       fd.set("caption", caption);
       fd.set("featuring", featuring);
+      if (assist) fd.set("assist", assist);
       const res = await fetch("/api/clips/upload", { method: "POST", body: fd });
       const j = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(j.error ?? "Upload failed — try again.");
@@ -170,7 +173,7 @@ export function SubmitClip({ category, players }: { category: "gotw" | "notw"; p
       <Field label="One-line banter" hint="Max 120 characters.">
         <Input value={caption} onChange={(e) => setCaption(e.target.value)} maxLength={120} placeholder={category === "gotw" ? "Top bins from 30 yards 🔥" : "Missed an open goal. Again."} />
       </Field>
-      <Field label="Dedicated to" hint={category === "gotw" ? "They take the Goal of the Week if it wins." : "They wear the Nyunda of the Week crown if it wins 😭"}>
+      <Field label={category === "gotw" ? "Scored by" : "Dedicated to"} hint={category === "gotw" ? "They take the Goal of the Week if it wins." : "They wear the Nyunda of the Week crown if it wins 😭"}>
         <select value={featuring} onChange={(e) => setFeaturing(e.target.value)} className={`hairline w-full rounded-2xl bg-white/[0.05] px-4 py-3.5 text-base ${featuring ? "" : "text-mute"}`}>
           <option value="" disabled>
             Pick a teammate
@@ -182,6 +185,20 @@ export function SubmitClip({ category, players }: { category: "gotw" | "notw"; p
           ))}
         </select>
       </Field>
+      {category === "gotw" && (
+        <Field label="Assisted by" hint="Optional — who set it up.">
+          <select value={assist} onChange={(e) => setAssist(e.target.value)} className={`hairline w-full rounded-2xl bg-white/[0.05] px-4 py-3.5 text-base ${assist ? "" : "text-mute"}`}>
+            <option value="">No assist / solo</option>
+            {players
+              .filter((p) => p.id !== featuring)
+              .map((p) => (
+                <option key={p.id} value={p.id}>
+                  #{p.number} {p.name}
+                </option>
+              ))}
+          </select>
+        </Field>
+      )}
 
       {stage && (
         <div>
@@ -208,7 +225,7 @@ export function SubmitClip({ category, players }: { category: "gotw" | "notw"; p
             disabled={!parseClipUrl(url) || !featuring || busy}
             onClick={() =>
               startTransition(async () => {
-                const res = await submitClip(category, url, caption, featuring);
+                const res = await submitClip(category, url, caption, featuring, assist);
                 if (res.ok) reset();
                 else setError(res.error);
               })
