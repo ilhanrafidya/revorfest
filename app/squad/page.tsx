@@ -6,15 +6,21 @@ import { avatarUrl, listPlayers } from "@/lib/players";
 import { currentPlayer } from "@/lib/session";
 import { allAwards, SEASON_AWARD_LABEL } from "@/lib/awards";
 import { AwardIcon } from "@/components/player-card";
+import { honorsFor, weekStart } from "@/lib/honors";
 
 const SEASON_ICON = { pots: "crown", boot: "boot", assist: "assist" } as const;
 
 export const metadata: Metadata = { title: "Squad" };
 
-const ROLE_LABEL = { admin: "Admin", captain: "Captain", player: null } as const;
+// admins show as Captain — the admin powers are an implementation detail, not a squad title
+const ROLE_LABEL = { admin: "Captain", captain: "Captain", player: null } as const;
 
 export default async function SquadPage() {
-  const [players, me, awards] = await Promise.all([listPlayers(), currentPlayer(), allAwards()]);
+  const lastWeek = new Date(weekStart().getTime() - 7 * 86400000);
+  const [players, me, awards, honors] = await Promise.all([listPlayers(), currentPlayer(), allAwards(), honorsFor(lastWeek).catch(() => null)]);
+  // last week's Player of the Week wears a gold number for the week, the Player of the Weak a red one
+  const potwId = honors?.potw?.playerId ?? null;
+  const weakId = honors?.wpotw?.playerId ?? null;
 
   return (
     <section className="mx-auto max-w-6xl px-4 pb-40 pt-24 md:px-6 md:pt-32">
@@ -45,6 +51,7 @@ export default async function SquadPage() {
         <div className="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-3 md:mt-14 md:gap-4 lg:grid-cols-4">
           {players.map((p, i) => {
             const a = awards.get(p.id);
+            const tone = p.id === potwId ? "gold" : p.id === weakId ? "weak" : null;
             return (
             <Reveal key={p.id} delay={Math.min(i * 0.04, 0.4)}>
               <Link
@@ -55,7 +62,13 @@ export default async function SquadPage() {
               >
                 <span
                   aria-hidden
-                  className="text-display pointer-events-none absolute -right-2 -top-3 text-[6.5rem] text-white/[0.05] transition group-hover:text-accent/15 md:text-[8rem]"
+                  className={`text-display pointer-events-none absolute -right-2 -top-3 text-[6.5rem] transition md:text-[8rem] ${
+                    tone === "gold"
+                      ? "bg-gradient-to-b from-[#F7E2B0]/45 via-[#DDB168]/25 to-transparent bg-clip-text text-transparent"
+                      : tone === "weak"
+                        ? "text-depleted/[0.16]"
+                        : "text-white/[0.05] group-hover:text-accent/15"
+                  }`}
                 >
                   {p.jersey_number}
                 </span>
@@ -80,7 +93,14 @@ export default async function SquadPage() {
                   </div>
                   <div className="mt-auto">
                     <p className="flex items-baseline gap-2">
-                      <span className="text-sm font-semibold tabular-nums text-accent">#{p.jersey_number}</span>
+                      <span
+                        title={tone === "gold" ? `Player of the Week · ${honors?.label}` : tone === "weak" ? `Player of the Weak · ${honors?.label}` : undefined}
+                        className={`text-sm font-bold tabular-nums ${
+                          tone === "gold" ? "bg-gradient-to-b from-[#FFF1C9] to-[#C9973F] bg-clip-text text-transparent" : tone === "weak" ? "text-depleted" : "text-accent"
+                        }`}
+                      >
+                        #{p.jersey_number}
+                      </span>
                       {ROLE_LABEL[p.role] && (
                         <span className="rounded-full bg-gold/15 px-2 py-0.5 text-[10px] font-semibold text-gold">
                           {ROLE_LABEL[p.role]}
