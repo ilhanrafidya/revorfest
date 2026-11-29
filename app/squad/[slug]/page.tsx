@@ -15,6 +15,7 @@ import { weekStart } from "@/lib/honors";
 import { wrappedSeasons } from "@/lib/wrapped";
 import { clipHonours } from "@/lib/clips";
 import { WrappedBadge } from "@/components/wrapped-badge";
+import { FormChart } from "@/components/form-chart";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const p = await getPlayerBySlug((await params).slug);
@@ -33,7 +34,7 @@ export default async function PlayerPage({
   if (!p) notFound();
   const [ea, recent, awards, tricks, wraps] = await Promise.all([
     memberStats(p.ea_gamertag),
-    recentRatings(p.ea_gamertag),
+    recentRatings(p.ea_gamertag, 10),
     allAwards(),
     hattricks(p.ea_gamertag),
     wrappedSeasons(p.ea_gamertag),
@@ -141,11 +142,17 @@ export default async function PlayerPage({
         </Reveal>
       )}
 
+      {recent.filter((r) => r.rating != null).length >= 3 && (
+        <Reveal className="relative mt-10">
+          <FormChart ratings={recent.filter((r) => r.rating != null).map((r) => Number(r.rating)).reverse()} />
+        </Reveal>
+      )}
+
       {recent.length > 0 && (
         <Reveal className="relative mt-10">
           <p className="eyebrow mb-3">Recent matches</p>
           <ul className="tile divide-y divide-white/[0.06] p-1">
-            {recent.map((r) => (
+            {recent.slice(0, 8).map((r) => (
               <li key={r.match_id}>
                 <Link href={`/matches/${r.match_id}`} className="flex items-center gap-4 rounded-2xl px-4 py-3 hover:bg-white/[0.04]">
                   <ResultPill result={r.result} />

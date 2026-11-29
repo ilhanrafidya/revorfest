@@ -4,6 +4,8 @@ import { ClipPlayer } from "@/components/clip-card";
 import { ShowdownTabs } from "@/components/showdown-tabs";
 import { Reveal } from "@/components/motion-primitives";
 import { ShareButton } from "@/components/share-button";
+import { ReactionIcon } from "@/components/reaction-icon";
+import { REACTIONS } from "@/lib/reactions";
 import { weekClips, windowState, winners, type Category } from "@/lib/clips";
 import { listPlayers } from "@/lib/players";
 import { currentPlayer } from "@/lib/session";
@@ -63,6 +65,16 @@ export default async function ShowdownPage({ searchParams }: { searchParams: Pro
                     <p className="mt-1 text-sm text-mute">
                       {x.w.featuring?.name ?? x.w.submitter.name} · {x.w.votes} votes
                     </p>
+                    {x.w.reactions && Object.keys(x.w.reactions).length > 0 && (
+                      <div className="mt-2 flex flex-wrap gap-1.5">
+                        {REACTIONS.filter((r) => x.w.reactions?.[r.key]).map((r) => (
+                          <span key={r.key} className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.06] px-2.5 py-1 text-xs font-semibold tabular-nums">
+                            <ReactionIcon kind={r.key} className="size-3.5" />
+                            {x.w.reactions?.[r.key]}
+                          </span>
+                        ))}
+                      </div>
+                    )}
                     <ShareButton
                       url={`/share/showdown?cat=${x.tone}&week=${x.w.weekKey}`}
                       filename={`revorfest-${x.tone}-${x.w.weekKey}.png`}

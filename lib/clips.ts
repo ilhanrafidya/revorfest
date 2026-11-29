@@ -17,6 +17,9 @@ export type ClipView = {
   assist: { name: string; slug: string } | null;
   votes: number | null;
   myVote: boolean;
+  myReaction: string | null;
+  /** reaction tallies — hidden (null) while voting is open, like the vote counts */
+  reactions: Record<string, number> | null;
 };
 
 const WIB_MS = 7 * 3600 * 1000;
@@ -56,6 +59,8 @@ type Row = {
   ast_slug: string | null;
   votes: number;
   my_vote: boolean;
+  my_reaction: string | null;
+  reactions: Record<string, number> | null;
 };
 
 function view(r: Row, showVotes: boolean): ClipView {
@@ -71,6 +76,8 @@ function view(r: Row, showVotes: boolean): ClipView {
     assist: r.ast_name && r.ast_slug ? { name: r.ast_name, slug: r.ast_slug } : null,
     votes: showVotes ? r.votes : null,
     myVote: r.my_vote,
+    myReaction: r.my_reaction,
+    reactions: showVotes ? (r.reactions ?? {}) : null,
   };
 }
 
@@ -81,7 +88,9 @@ async function query(where: string, params: unknown[], meId: string | null) {
             s.id AS sub_id, s.display_name AS sub_name, s.slug AS sub_slug, s.avatar_version AS sub_av, (s.avatar_b64 IS NOT NULL) AS sub_has,
             f.id AS feat_id, f.display_name AS feat_name, f.slug AS feat_slug, a.display_name AS ast_name, a.slug AS ast_slug,
             (SELECT count(*)::int FROM clip_votes v WHERE v.clip_id = c.id) AS votes,
-            EXISTS (SELECT 1 FROM clip_votes v WHERE v.clip_id = c.id AND v.voter_id = $${params.length + 1}::uuid) AS my_vote
+            EXISTS (SELECT 1 FROM clip_votes v WHERE v.clip_id = c.id AND v.voter_id = $${params.length + 1}::uuid) AS my_vote,
+            (SELECT v.reaction FROM clip_votes v WHERE v.clip_id = c.id AND v.voter_id = $${params.length + 1}::uuid) AS my_reaction,
+            (SELECT json_object_agg(t.reaction, t.n) FROM (SELECT reaction, count(*)::int AS n FROM clip_votes v WHERE v.clip_id = c.id AND reaction IS NOT NULL GROUP BY reaction) t) AS reactions
      FROM clips c
      JOIN players s ON s.id = c.submitted_by
      LEFT JOIN players f ON f.id = c.featuring

@@ -6,6 +6,7 @@ import { currentPlayer } from "@/lib/session";
 import { parseClipUrl } from "@/lib/clip-url";
 import { windowState } from "@/lib/clips";
 import { deleteStored } from "@/lib/clip-storage";
+import { isReaction } from "@/lib/reactions";
 
 type Result = { ok: true } | { ok: false; error: string };
 
@@ -39,7 +40,7 @@ export async function submitClip(category: string, url: string, caption: string,
   return { ok: true };
 }
 
-export async function voteClip(clipId: string): Promise<Result> {
+export async function voteClip(clipId: string, reaction: string | null = null): Promise<Result> {
   const me = await currentPlayer();
   if (!me) return { ok: false, error: "Log in to vote." };
   const sql = db();
@@ -55,8 +56,10 @@ export async function voteClip(clipId: string): Promise<Result> {
   if (!w.votingKey || clip.week_key !== w.votingKey) return { ok: false, error: "Voting only happens on Monday, for last week's clips." };
   // uploading someone else's clip is fine (PC players record through a mate) — you just can't vote for your own moment
   if ((clip.featuring ?? clip.submitted_by) === me.id) return { ok: false, error: "You can't vote for your own goal." };
-  await sql`INSERT INTO clip_votes (week_key, category, voter_id, clip_id) VALUES (${clip.week_key}, ${clip.category}, ${me.id}, ${clip.id})
-            ON CONFLICT (week_key, category, voter_id) DO UPDATE SET clip_id = excluded.clip_id, created_at = now()`;
+  const r = isReaction(reaction) ? reaction : null;
+  await ensureSchema();
+  await sql`INSERT INTO clip_votes (week_key, category, voter_id, clip_id, reaction) VALUES (${clip.week_key}, ${clip.category}, ${me.id}, ${clip.id}, ${r})
+            ON CONFLICT (week_key, category, voter_id) DO UPDATE SET clip_id = excluded.clip_id, reaction = excluded.reaction, created_at = now()`;
   revalidatePath("/showdown");
   return { ok: true };
 }

@@ -5,6 +5,9 @@ import { useState, useTransition } from "react";
 import { removeClip, setClipAssist, unvoteClip, voteClip } from "@/app/actions/showdown";
 import { PROVIDER_LABEL, embedUrl, thumbUrl } from "@/lib/clip-url";
 import { PlayFilled } from "./icons";
+import { ReactionIcon } from "./reaction-icon";
+import { REACTIONS } from "@/lib/reactions";
+import { AnimatePresence, m } from "motion/react";
 import { PlayerAvatar } from "./player-avatar";
 
 export type ClipCardData = {
@@ -18,6 +21,8 @@ export type ClipCardData = {
   assist?: { name: string; slug: string } | null;
   votes: number | null;
   myVote: boolean;
+  myReaction?: string | null;
+  reactions?: Record<string, number> | null;
 };
 
 /** Lightweight facade: shows a thumbnail and only loads the heavy embed on tap. */
@@ -87,6 +92,7 @@ export function ClipCard({
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [confirm, setConfirm] = useState(false);
+  const [picking, setPicking] = useState(false);
   const own = meId === clip.submitter.id;
   const starring = meId != null && meId === (clip.featuring?.id ?? clip.submitter.id);
   const accent = category === "gotw" ? "bg-accent text-on-accent" : "bg-depleted text-white";
@@ -162,18 +168,14 @@ export function ClipCard({
             <button
               type="button"
               disabled={pending}
-              onClick={() =>
-                startTransition(async () => {
-                  const res = clip.myVote ? await unvoteClip(clip.id) : await voteClip(clip.id);
-                  setError(res.ok ? null : res.error);
-                })
-              }
-              className={`rounded-full px-5 py-2.5 text-sm font-semibold transition active:scale-95 ${clip.myVote ? accent : "bg-white/[0.08] hover:bg-white/[0.14]"}`}
+              onClick={() => setPicking((v) => !v)}
+              className={`inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition active:scale-95 ${clip.myVote ? accent : "bg-white/[0.08] hover:bg-white/[0.14]"}`}
             >
-              {pending ? (clip.myVote ? "Cancelling…" : "Voting…") : clip.myVote ? "Your vote ✓" : "Vote"}
+              {clip.myVote && clip.myReaction && <ReactionIcon kind={clip.myReaction} className="size-4" />}
+              {pending ? "Saving…" : clip.myVote ? "Your vote" : picking ? "Pick a reaction" : "Vote"}
             </button>
           )}
-          {votingOpen && clip.myVote && !pending && <span className="text-xs text-mute">Tap again to cancel</span>}
+          {votingOpen && clip.myVote && !pending && !picking && <span className="text-xs text-mute">Tap to change</span>}
           {votingOpen && starring ? (
             <span className="text-xs text-mute">{category === "gotw" ? "Your goal — can't vote" : "Your nyunda — can't vote"}</span>
           ) : (
@@ -198,6 +200,69 @@ export function ClipCard({
             </button>
           )}
         </div>
+        <AnimatePresence initial={false}>
+          {picking && votingOpen && (
+            <m.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: "auto" }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.25 }}
+              className="overflow-hidden"
+            >
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                {REACTIONS.map((r, i) => {
+                  const mine = clip.myVote && clip.myReaction === r.key;
+                  return (
+                    <m.button
+                      key={r.key}
+                      type="button"
+                      aria-label={r.label}
+                      title={r.label}
+                      disabled={pending}
+                      initial={{ scale: 0.6, opacity: 0 }}
+                      animate={{ scale: 1, opacity: 1 }}
+                      transition={{ delay: i * 0.04, type: "spring", stiffness: 500, damping: 26 }}
+                      onClick={() =>
+                        startTransition(async () => {
+                          const res = await voteClip(clip.id, r.key);
+                          setError(res.ok ? null : res.error);
+                          if (res.ok) setPicking(false);
+                        })
+                      }
+                      className={`grid size-11 place-items-center rounded-full transition active:scale-90 ${mine ? accent : "bg-white/[0.08] text-chalk hover:bg-white/[0.16]"}`}
+                    >
+                      <ReactionIcon kind={r.key} />
+                    </m.button>
+                  );
+                })}
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={() =>
+                    startTransition(async () => {
+                      const res = clip.myVote ? await unvoteClip(clip.id) : await voteClip(clip.id, null);
+                      setError(res.ok ? null : res.error);
+                      if (res.ok) setPicking(false);
+                    })
+                  }
+                  className={`ml-1 rounded-full px-4 py-2.5 text-xs font-semibold transition active:scale-95 ${clip.myVote ? "text-depleted" : "text-mute hover:text-chalk"}`}
+                >
+                  {clip.myVote ? "Cancel vote" : "Just vote"}
+                </button>
+              </div>
+            </m.div>
+          )}
+        </AnimatePresence>
+        {clip.reactions && Object.keys(clip.reactions).length > 0 && (
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            {REACTIONS.filter((r) => clip.reactions?.[r.key]).map((r) => (
+              <span key={r.key} className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.06] px-2.5 py-1 text-xs font-semibold tabular-nums" title={r.label}>
+                <ReactionIcon kind={r.key} className="size-3.5" />
+                {clip.reactions?.[r.key]}
+              </span>
+            ))}
+          </div>
+        )}
         {error && <p className="mt-2 text-xs text-depleted">{error}</p>}
       </div>
     </div>

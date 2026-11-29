@@ -169,10 +169,12 @@ const SCHEMA = [
        AND scheduled_at <> '2026-11-23T00:00:00+07:00'`,
   // v12 — Goal of the Week clips can credit the assist
   `ALTER TABLE clips ADD COLUMN IF NOT EXISTS assisted_by uuid REFERENCES players (id) ON DELETE SET NULL`,
+  // v13 — a vote can carry a reaction
+  `ALTER TABLE clip_votes ADD COLUMN IF NOT EXISTS reaction text`,
 ];
 
 /** Bump when SCHEMA changes so existing databases get the new tables. */
-const SCHEMA_VERSION = 12;
+const SCHEMA_VERSION = 13;
 
 let ready: Promise<void> | null = null;
 
