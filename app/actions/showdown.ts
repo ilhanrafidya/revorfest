@@ -11,7 +11,7 @@ type Result = { ok: true } | { ok: false; error: string };
 
 const MAX_PER_WEEK = 3;
 
-export async function submitClip(category: string, url: string, caption: string, featuring: string, assist = ""): Promise<Result> {
+export async function submitClip(category: string, url: string, caption: string, featuring: string, assist = "", toVoting = false): Promise<Result> {
   const me = await currentPlayer();
   if (!me) return { ok: false, error: "Log in to submit a clip." };
   if (category !== "gotw" && category !== "notw") return { ok: false, error: "Pick a category." };
@@ -25,13 +25,15 @@ export async function submitClip(category: string, url: string, caption: string,
   }
   await ensureSchema();
   const sql = db();
-  const [{ n }] = (await sql`SELECT count(*)::int AS n FROM clips WHERE week_key = ${w.key} AND category = ${category} AND submitted_by = ${me.id}`) as { n: number }[];
-  if (n >= MAX_PER_WEEK) return { ok: false, error: `Max ${MAX_PER_WEEK} clips per category per week.` };
+  const into = toVoting && me.role === "admin" && w.votingKey ? w.votingKey : null;
+  const key = into ?? w.key;
+  const [{ n }] = (await sql`SELECT count(*)::int AS n FROM clips WHERE week_key = ${key} AND category = ${category} AND submitted_by = ${me.id}`) as { n: number }[];
+  if (!into && n >= MAX_PER_WEEK) return { ok: false, error: `Max ${MAX_PER_WEEK} clips per category per week.` };
   const feat = /^[0-9a-f-]{36}$/i.test(featuring) ? featuring : null;
   if (!feat) return { ok: false, error: "Pick who it's dedicated to — they get the award if it wins." };
   const ast = category === "gotw" && /^[0-9a-f-]{36}$/i.test(assist) && assist !== feat ? assist : null;
   await sql`INSERT INTO clips (week_key, category, submitted_by, featuring, assisted_by, url, provider, embed_id, caption)
-            VALUES (${w.key}, ${category}, ${me.id}, ${feat}, ${ast}, ${url.trim()}, ${parsed.provider}, ${parsed.id}, ${caption.trim().slice(0, 120) || null})`;
+            VALUES (${key}, ${category}, ${me.id}, ${feat}, ${ast}, ${url.trim()}, ${parsed.provider}, ${parsed.id}, ${caption.trim().slice(0, 120) || null})`;
   revalidatePath("/showdown");
   revalidatePath("/");
   return { ok: true };

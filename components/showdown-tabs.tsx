@@ -96,7 +96,7 @@ export function ShowdownTabs({
             </div>
             <div className="mb-6">
               {me ? (
-                <SubmitClip key={cat} category={cat} players={players} />
+                <SubmitClip key={cat} category={cat} players={players} votingWeek={me.admin ? voting : null} />
               ) : (
                 <p className="text-sm text-mute">
                   <Link href="/login" className="font-semibold text-accent">

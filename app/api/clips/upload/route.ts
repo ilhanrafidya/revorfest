@@ -29,19 +29,22 @@ export async function POST(req: Request) {
   await ensureSchema();
   const w = windowState();
   const sql = db();
-  const [{ n }] = (await sql`SELECT count(*)::int AS n FROM clips WHERE week_key = ${w.key} AND category = ${category} AND submitted_by = ${me.id}`) as { n: number }[];
-  if (n >= MAX_PER_WEEK) return Response.json({ error: `Max ${MAX_PER_WEEK} clips per category per week.` }, { status: 429 });
+  // admins can drop a clip straight into today's vote (e.g. re-adding one removed by mistake)
+  const toVoting = form.get("toVoting") === "1" && me.role === "admin" && !!w.votingKey;
+  const key = toVoting ? (w.votingKey as string) : w.key;
+  const [{ n }] = (await sql`SELECT count(*)::int AS n FROM clips WHERE week_key = ${key} AND category = ${category} AND submitted_by = ${me.id}`) as { n: number }[];
+  if (!toVoting && n >= MAX_PER_WEEK) return Response.json({ error: `Max ${MAX_PER_WEEK} clips per category per week.` }, { status: 429 });
 
   let stored: { url: string; poster: string };
   try {
-    stored = await storeClip(w.key, video, poster instanceof File && poster.size < 500_000 ? poster : null);
+    stored = await storeClip(key, video, poster instanceof File && poster.size < 500_000 ? poster : null);
   } catch {
     return Response.json({ error: "Storage is unavailable right now — try a link instead." }, { status: 502 });
   }
   const feat = /^[0-9a-f-]{36}$/i.test(featuring) ? featuring : null;
   const ast = category === "gotw" && /^[0-9a-f-]{36}$/i.test(assist) && assist !== feat ? assist : null;
   await sql`INSERT INTO clips (week_key, category, submitted_by, featuring, assisted_by, url, provider, embed_id, caption)
-            VALUES (${w.key}, ${category}, ${me.id}, ${feat}, ${ast}, ${stored.url}, 'upload', ${stored.poster}, ${caption || null})`;
+            VALUES (${key}, ${category}, ${me.id}, ${feat}, ${ast}, ${stored.url}, 'upload', ${stored.poster}, ${caption || null})`;
   revalidatePath("/showdown");
   revalidatePath("/");
   return Response.json({ ok: true });

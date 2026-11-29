@@ -86,6 +86,7 @@ export function ClipCard({
 }) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const [confirm, setConfirm] = useState(false);
   const own = meId === clip.submitter.id;
   const starring = meId != null && meId === (clip.featuring?.id ?? clip.submitter.id);
   const accent = category === "gotw" ? "bg-accent text-on-accent" : "bg-depleted text-white";
@@ -182,10 +183,17 @@ export function ClipCard({
             <button
               type="button"
               disabled={pending}
-              onClick={() => startTransition(async () => void (await removeClip(clip.id)))}
-              className="ml-auto text-xs text-mute hover:text-depleted"
+              onClick={() => {
+                if (!confirm) {
+                  setConfirm(true);
+                  setTimeout(() => setConfirm(false), 4000);
+                  return;
+                }
+                startTransition(async () => void (await removeClip(clip.id)));
+              }}
+              className={`ml-auto text-xs transition ${confirm ? "rounded-full bg-depleted px-3 py-1.5 font-semibold text-white" : "text-mute hover:text-depleted"}`}
             >
-              Remove
+              {pending ? "Removing…" : confirm ? (clip.votes || votingOpen ? "Tap again — votes are lost too" : "Tap again to delete") : "Remove"}
             </button>
           )}
         </div>

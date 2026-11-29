@@ -11,7 +11,7 @@ import { Button, ErrorText, Field, Input } from "./ui";
 const MAX_UPLOAD = 4_300_000;
 const TARGET = 3_200_000; // aim for ~2–3 MB: light on storage and on everyone’s data
 
-export function SubmitClip({ category, players }: { category: "gotw" | "notw"; players: { id: string; name: string; number: number }[] }) {
+export function SubmitClip({ category, players, votingWeek = null }: { category: "gotw" | "notw"; players: { id: string; name: string; number: number }[]; votingWeek?: string | null }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<"upload" | "link">("upload");
@@ -19,6 +19,7 @@ export function SubmitClip({ category, players }: { category: "gotw" | "notw"; p
   const [caption, setCaption] = useState("");
   const [featuring, setFeaturing] = useState("");
   const [assist, setAssist] = useState("");
+  const [toVoting, setToVoting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -42,6 +43,7 @@ export function SubmitClip({ category, players }: { category: "gotw" | "notw"; p
     setCaption("");
     setFeaturing("");
     setAssist("");
+    setToVoting(false);
     setError(null);
     if (src) URL.revokeObjectURL(src);
     setSrc(null);
@@ -86,6 +88,7 @@ export function SubmitClip({ category, players }: { category: "gotw" | "notw"; p
       fd.set("caption", caption);
       fd.set("featuring", featuring);
       if (assist) fd.set("assist", assist);
+      if (toVoting) fd.set("toVoting", "1");
       const res = await fetch("/api/clips/upload", { method: "POST", body: fd });
       const j = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(j.error ?? "Upload failed — try again.");
@@ -200,6 +203,16 @@ export function SubmitClip({ category, players }: { category: "gotw" | "notw"; p
         </Field>
       )}
 
+      {votingWeek && (
+        <label className="flex items-start gap-3 rounded-2xl bg-white/[0.04] p-4 text-sm">
+          <input type="checkbox" checked={toVoting} onChange={(e) => setToVoting(e.target.checked)} className="mt-0.5 size-5 accent-[var(--accent)]" />
+          <span>
+            <span className="block font-semibold">Add to today&apos;s vote</span>
+            <span className="block text-mute">Admin only · goes into {votingWeek} instead of this week. Use it to re-add a clip removed by mistake.</span>
+          </span>
+        </label>
+      )}
+
       {stage && (
         <div>
           <div className="h-2 overflow-hidden rounded-full bg-white/10">
@@ -225,7 +238,7 @@ export function SubmitClip({ category, players }: { category: "gotw" | "notw"; p
             disabled={!parseClipUrl(url) || !featuring || busy}
             onClick={() =>
               startTransition(async () => {
-                const res = await submitClip(category, url, caption, featuring, assist);
+                const res = await submitClip(category, url, caption, featuring, assist, toVoting);
                 if (res.ok) reset();
                 else setError(res.error);
               })
