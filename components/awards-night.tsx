@@ -113,7 +113,7 @@ export function AwardsNight({ season, awards, preview }: { season: { n: number; 
       {/* stage lights */}
       <div aria-hidden className="ken-burns absolute -inset-20 opacity-30" style={{ background: "conic-gradient(from 200deg at 50% -10%, transparent, rgba(255,255,255,0.12), transparent 30%)" }} />
 
-      <div className="relative mx-auto flex h-full max-w-md flex-col px-6 pb-[calc(env(safe-area-inset-bottom)+20px)] pt-[calc(env(safe-area-inset-top)+16px)]">
+      <div className="relative mx-auto flex h-[100dvh] max-w-md flex-col px-6 pb-[calc(env(safe-area-inset-bottom)+20px)] pt-[calc(env(safe-area-inset-top)+16px)]">
         <div className="flex items-center justify-between">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-white/70">
             Awards night · {season.name}
@@ -133,7 +133,9 @@ export function AwardsNight({ season, awards, preview }: { season: { n: number; 
           </div>
         )}
 
-        <div className="relative flex flex-1 flex-col justify-center">
+        {/* scrolls on short screens so the buttons below are never pushed off */}
+        <div className="relative -mx-6 flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-6 py-4 [scrollbar-width:none]">
+          <div className="my-auto">
           <AnimatePresence mode="wait">
             {step === -1 && (
               <m.div key="intro" className="text-center" initial={{ opacity: 0, y: 20, filter: "blur(10px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} exit={{ opacity: 0, scale: 1.04, filter: "blur(8px)" }} transition={{ duration: 0.8, ease: EASE }}>
@@ -151,10 +153,7 @@ export function AwardsNight({ season, awards, preview }: { season: { n: number; 
 
             {a && (
               <m.div key={a.key} initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -16, filter: "blur(6px)" }} transition={{ duration: 0.6, ease: EASE }}>
-                <p className="text-sm text-white/60">
-                  Award {step + 1} of {awards.length}
-                </p>
-                <h2 className="text-display mt-2 text-5xl leading-[0.95]" style={{ color: a.color }}>
+                <h2 className="text-display text-[2.75rem] leading-[0.95]" style={{ color: a.color }}>
                   {a.title}
                 </h2>
                 <p className="mt-2 text-white/70">{a.tagline}</p>
@@ -181,10 +180,10 @@ export function AwardsNight({ season, awards, preview }: { season: { n: number; 
                     })}
                   </div>
                 ) : (
-                  <div className="relative mt-8" style={{ perspective: 1200 }}>
+                  <div className="relative mt-6" style={{ perspective: 1200 }}>
                     <Confetti color={a.color} />
                     <m.div
-                      className="gold-sheen relative rounded-[32px] p-7 text-center"
+                      className="gold-sheen relative rounded-[32px] px-6 py-6 text-center"
                       style={{ background: `linear-gradient(160deg, ${a.color}33, rgba(255,255,255,0.04))`, boxShadow: `0 0 0 1px ${a.color}77, 0 30px 90px -20px ${a.color}66` }}
                       initial={{ rotateY: 90, opacity: 0, scale: 0.9 }}
                       animate={{ rotateY: 0, opacity: 1, scale: 1 }}
@@ -194,7 +193,7 @@ export function AwardsNight({ season, awards, preview }: { season: { n: number; 
                         And the winner is
                       </p>
                       <div className="mt-6 flex justify-center">
-                        <Face who={a.nominees[0]} size={132} ring={a.color} />
+                        <Face who={a.nominees[0]} size={116} ring={a.color} />
                       </div>
                       <p className="text-display mt-5 text-5xl">{a.nominees[0].name}</p>
                       <p className="mt-2 text-white/80">
@@ -243,9 +242,10 @@ export function AwardsNight({ season, awards, preview }: { season: { n: number; 
               </m.div>
             )}
           </AnimatePresence>
+          </div>
         </div>
 
-        <div className="flex min-h-12 items-center justify-between gap-3">
+        <div className="flex min-h-12 shrink-0 items-center justify-between gap-3 pt-3">
           {a && phase === "winner" ? (
             <ShareButton
               url={`/share/night?season=${season.n}&key=${a.key}`}
