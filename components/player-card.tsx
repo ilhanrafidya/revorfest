@@ -34,6 +34,10 @@ export function AwardIcon({ kind, className = "size-3.5" }: { kind: string; clas
       return <svg {...p}><circle cx="12" cy="12" r="9" /><path d="M12 7l4 3-1.5 4.5h-5L8 10z" /></svg>;
     case "assist":
       return <svg {...p}><path d="M4 17c4-1 6-5 8-10M12 7l-3 1M12 7l1 3" /><circle cx="18" cy="17" r="3" /></svg>;
+    case "clip":
+      return <svg {...p}><rect x="3" y="5" width="18" height="14" rx="3" /><path d="M10 9.5l4.5 2.5L10 14.5z" /></svg>;
+    case "blunder":
+      return <svg {...p}><circle cx="12" cy="12" r="9" /><path d="M8 9l2 2M10 9l-2 2M14 9l2 2M16 9l-2 2M9 16.5c1.8-1.2 4.2-1.2 6 0" /></svg>;
     case "trophy":
       return <svg {...p}><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M9 20h6" /></svg>;
     default:

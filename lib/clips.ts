@@ -125,3 +125,13 @@ export async function clipCounts(key: string) {
   }[];
   return { gotw: rows.find((r) => r.category === "gotw")?.n ?? 0, notw: rows.find((r) => r.category === "notw")?.n ?? 0 };
 }
+
+/** Showdown wins credited to one player: goals scored, assists made, nyunda moments. */
+export async function clipHonours(slug: string) {
+  const [g, n] = await Promise.all([winners("gotw"), winners("notw")]);
+  return {
+    gotw: g.filter((w) => w.featuring?.slug === slug),
+    assist: g.filter((w) => w.assist?.slug === slug),
+    notw: n.filter((w) => w.featuring?.slug === slug),
+  };
+}

@@ -3,6 +3,9 @@ import { MILESTONES } from "@/lib/awards";
 import { weekFromKey, weekLabel } from "@/lib/honors";
 import { TrophyShelf, type Shelf } from "./trophy-shelf";
 
+type ClipWin = { weekKey: string; weekLabel: string; caption: string | null; votes: number | null };
+export type ClipHonours = { gotw: ClipWin[]; assist: ClipWin[]; notw: ClipWin[] };
+
 export type Item = {
   group: string;
   key: string;
@@ -37,6 +40,7 @@ export function TrophyCabinet({
   hattricks,
   maestros = [],
   milestones,
+  clips,
 }: {
   slug: string;
   name: string;
@@ -44,6 +48,7 @@ export function TrophyCabinet({
   hattricks: Hattrick[];
   maestros?: Maestro[];
   milestones: Milestone[];
+  clips?: ClipHonours;
 }) {
   const items: Item[] = [];
   for (const a of awards?.season ?? [])
@@ -94,6 +99,13 @@ export function TrophyCabinet({
       url: `/share/milestone?slug=${slug}&stat=${m.stat}&n=${m.n}`,
       file: `revorfest-${slug}-${m.n}-${m.stat}.png`,
     });
+  const clipSub = (c: ClipWin) => `${c.weekLabel}${c.votes ? ` · ${c.votes} vote${c.votes === 1 ? "" : "s"}` : ""}`;
+  for (const c of clips?.gotw ?? [])
+    items.push({ group: "gotw", key: `g-${c.weekKey}`, tone: "gold", icon: "clip", title: "Goal of the Week", sub: clipSub(c), url: `/share/showdown?cat=gotw&week=${c.weekKey}`, file: `revorfest-gotw-${c.weekKey}.png` });
+  for (const c of clips?.assist ?? [])
+    items.push({ group: "aotw", key: `a-${c.weekKey}`, tone: "sky", icon: "assist", title: "Assist of the Week", sub: clipSub(c), url: `/share/showdown?cat=gotw&as=assist&week=${c.weekKey}`, file: `revorfest-aotw-${c.weekKey}.png` });
+  for (const c of clips?.notw ?? [])
+    items.push({ group: "notw", key: `n-${c.weekKey}`, tone: "red", icon: "blunder", title: "Nyunda of the Week", sub: clipSub(c), url: `/share/showdown?cat=notw&week=${c.weekKey}`, file: `revorfest-notw-${c.weekKey}.png` });
   for (const w of awards?.weakWeeks ?? [])
     items.push({ group: "weak", key: `w-${w}`, tone: "red", icon: "sad", title: "Player of the Weak", sub: weekLabel(weekFromKey(w)), url: `/share/honors?kind=wpotw&week=${w}`, file: `revorfest-weak-${w}.png` });
 
@@ -102,10 +114,13 @@ export function TrophyCabinet({
     { group: "boot", title: "Golden Boot" },
     { group: "assist", title: "Playmaker" },
     { group: "potw", title: "Player of the Week" },
+    { group: "gotw", title: "Goal of the Week" },
+    { group: "aotw", title: "Assist of the Week" },
     { group: "hattrick", title: "Hattricks this week" },
     { group: "maestro", title: "Maestro this week" },
     { group: "milestone", title: "Career milestones" },
     { group: "weak", title: "Player of the Weak" },
+    { group: "notw", title: "Nyunda of the Week" },
   ];
   const shelves = ORDER.map((o) => {
     const list = items.filter((i) => i.group === o.group);

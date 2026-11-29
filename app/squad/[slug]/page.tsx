@@ -13,6 +13,7 @@ import { TrophyCabinet } from "@/components/trophy-cabinet";
 import { allAwards, hattricks, maestros, milestonesFor } from "@/lib/awards";
 import { weekStart } from "@/lib/honors";
 import { wrappedSeasons } from "@/lib/wrapped";
+import { clipHonours } from "@/lib/clips";
 import { WrappedBadge } from "@/components/wrapped-badge";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
@@ -37,6 +38,7 @@ export default async function PlayerPage({
     hattricks(p.ea_gamertag),
     wrappedSeasons(p.ea_gamertag),
   ]);
+  const clipWins = await clipHonours(p.slug);
   const assistTricks = (await maestros(p.ea_gamertag)).filter((m) => new Date(m.playedAt) >= weekStart());
   const wrapList = wraps.filter((w) => w.finished || me?.role === "admin");
   const isMe = me?.id === p.id;
@@ -114,7 +116,7 @@ export default async function PlayerPage({
       </p>
 
       <Reveal className="relative mt-12">
-        <TrophyCabinet slug={p.slug} name={p.display_name} awards={awards.get(p.id) ?? null} hattricks={tricks.filter((h) => new Date(h.playedAt) >= weekStart())} maestros={assistTricks} milestones={milestonesFor(ea)} />
+        <TrophyCabinet slug={p.slug} name={p.display_name} awards={awards.get(p.id) ?? null} hattricks={tricks.filter((h) => new Date(h.playedAt) >= weekStart())} maestros={assistTricks} milestones={milestonesFor(ea)} clips={clipWins} />
       </Reveal>
 
       {wrapList.length > 0 && (
