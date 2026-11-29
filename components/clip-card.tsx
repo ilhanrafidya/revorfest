@@ -6,7 +6,7 @@ import { removeClip, setClipAssist, unvoteClip, voteClip } from "@/app/actions/s
 import { PROVIDER_LABEL, embedUrl, thumbUrl } from "@/lib/clip-url";
 import { PlayFilled } from "./icons";
 import { ReactionIcon } from "./reaction-icon";
-import { REACTIONS } from "@/lib/reactions";
+import { REACTIONS, reactionColor } from "@/lib/reactions";
 import { AnimatePresence, m } from "motion/react";
 import { PlayerAvatar } from "./player-avatar";
 
@@ -171,7 +171,7 @@ export function ClipCard({
               onClick={() => setPicking((v) => !v)}
               className={`inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition active:scale-95 ${clip.myVote ? accent : "bg-white/[0.08] hover:bg-white/[0.14]"}`}
             >
-              {clip.myVote && clip.myReaction && <ReactionIcon kind={clip.myReaction} className="size-4" />}
+              {clip.myVote && clip.myReaction && <ReactionIcon kind={clip.myReaction} className="-ml-1 size-5" />}
               {pending ? "Saving…" : clip.myVote ? "Your vote" : picking ? "Pick a reaction" : "Vote"}
             </button>
           )}
@@ -229,9 +229,10 @@ export function ClipCard({
                           if (res.ok) setPicking(false);
                         })
                       }
-                      className={`grid size-11 place-items-center rounded-full transition active:scale-90 ${mine ? accent : "bg-white/[0.08] text-chalk hover:bg-white/[0.16]"}`}
+                      className="grid size-12 place-items-center rounded-full transition hover:scale-110 active:scale-90"
+                      style={{ background: `${r.color}${mine ? "40" : "1f"}`, boxShadow: mine ? `0 0 0 2px ${r.color}` : `inset 0 0 0 1px ${r.color}33` }}
                     >
-                      <ReactionIcon kind={r.key} />
+                      <ReactionIcon kind={r.key} className="size-7" />
                     </m.button>
                   );
                 })}
@@ -256,8 +257,8 @@ export function ClipCard({
         {clip.reactions && Object.keys(clip.reactions).length > 0 && (
           <div className="mt-3 flex flex-wrap gap-1.5">
             {REACTIONS.filter((r) => clip.reactions?.[r.key]).map((r) => (
-              <span key={r.key} className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.06] px-2.5 py-1 text-xs font-semibold tabular-nums" title={r.label}>
-                <ReactionIcon kind={r.key} className="size-3.5" />
+              <span key={r.key} className="inline-flex items-center gap-1.5 rounded-full py-1 pl-1.5 pr-2.5 text-xs font-semibold tabular-nums" title={r.label} style={{ background: `${reactionColor(r.key)}1f`, color: reactionColor(r.key) }}>
+                <ReactionIcon kind={r.key} className="size-5" />
                 {clip.reactions?.[r.key]}
               </span>
             ))}

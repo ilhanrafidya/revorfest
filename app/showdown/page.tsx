@@ -5,7 +5,7 @@ import { ShowdownTabs } from "@/components/showdown-tabs";
 import { Reveal } from "@/components/motion-primitives";
 import { ShareButton } from "@/components/share-button";
 import { ReactionIcon } from "@/components/reaction-icon";
-import { REACTIONS } from "@/lib/reactions";
+import { REACTIONS, reactionColor } from "@/lib/reactions";
 import { weekClips, windowState, winners, type Category } from "@/lib/clips";
 import { listPlayers } from "@/lib/players";
 import { currentPlayer } from "@/lib/session";
@@ -68,8 +68,8 @@ export default async function ShowdownPage({ searchParams }: { searchParams: Pro
                     {x.w.reactions && Object.keys(x.w.reactions).length > 0 && (
                       <div className="mt-2 flex flex-wrap gap-1.5">
                         {REACTIONS.filter((r) => x.w.reactions?.[r.key]).map((r) => (
-                          <span key={r.key} className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.06] px-2.5 py-1 text-xs font-semibold tabular-nums">
-                            <ReactionIcon kind={r.key} className="size-3.5" />
+                          <span key={r.key} className="inline-flex items-center gap-1.5 rounded-full py-1 pl-1.5 pr-2.5 text-xs font-semibold tabular-nums" style={{ background: `${reactionColor(r.key)}1f`, color: reactionColor(r.key) }}>
+                            <ReactionIcon kind={r.key} className="size-5" />
                             {x.w.reactions?.[r.key]}
                           </span>
                         ))}
