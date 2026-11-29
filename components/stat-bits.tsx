@@ -23,6 +23,6 @@ export function WhoLink({ who, size = "size-9 text-xs" }: { who: Linked; size?: 
 
 export function ResultPill({ result }: { result: "W" | "D" | "L" | string }) {
   const s =
-    result === "W" ? "bg-accent text-on-accent" : result === "L" ? "bg-depleted/15 text-depleted" : "bg-white/12 text-chalk";
+    result === "W" ? "bg-win text-black" : result === "L" ? "bg-depleted/15 text-depleted" : "bg-white/12 text-chalk";
   return <span className={`grid size-8 shrink-0 place-items-center rounded-full text-xs font-bold ${s}`}>{result}</span>;
 }

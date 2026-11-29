@@ -370,7 +370,7 @@ export async function Overview() {
                       {club.road.leagueForm.map((r, k) => (
                         <span
                           key={k}
-                          className={`grid size-7 place-items-center rounded-full text-[11px] font-bold ${r === "W" ? "bg-accent text-black" : r === "L" ? "bg-depleted/80 text-white" : "bg-white/15"}`}
+                          className={`grid size-7 place-items-center rounded-full text-[11px] font-bold ${r === "W" ? "bg-win text-black" : r === "L" ? "bg-depleted/80 text-white" : "bg-white/15"}`}
                         >
                           {r}
                         </span>

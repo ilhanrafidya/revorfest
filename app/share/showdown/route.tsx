@@ -1,6 +1,6 @@
 import { winners } from "@/lib/clips";
 import { thumbUrl } from "@/lib/clip-url";
-import { C, Frame, asset, remoteImage, story } from "@/lib/share";
+import { C, Frame, Mini, asset, avatarBySlug, remoteImage, story } from "@/lib/share";
 
 export async function GET(req: Request) {
   const u = new URL(req.url);
@@ -12,8 +12,9 @@ export async function GET(req: Request) {
   if (!w) return new Response("No winner", { status: 404 });
   const fame = cat === "gotw";
   const accent = fame ? C.gold : C.red;
-  const [crest, thumb] = await Promise.all([asset(req, "/brand/crest.png"), remoteImage(thumbUrl(w.provider, w.embedId))]);
-  const who = asAssist && w.assist ? w.assist.name : (w.featuring?.name ?? w.submitter.name);
+  const star = asAssist && w.assist ? w.assist : (w.featuring ?? { name: w.submitter.name, slug: w.submitter.slug });
+  const [crest, thumb, av] = await Promise.all([asset(req, "/brand/crest.png"), remoteImage(thumbUrl(w.provider, w.embedId)), avatarBySlug(star.slug)]);
+  const who = star.name;
   const sideNote = asAssist ? `Goal by ${w.featuring?.name ?? w.submitter.name}` : fame && w.assist ? `Assist by ${w.assist.name}` : null;
 
   return story(
@@ -29,7 +30,10 @@ export async function GET(req: Request) {
       {w.caption && (
         <div style={{ display: "flex", marginTop: 60, width: 900, justifyContent: "center", textAlign: "center", fontSize: 64, fontWeight: 800, letterSpacing: -2, lineHeight: 1.1 }}>{`“${w.caption}”`}</div>
       )}
-      <div style={{ display: "flex", marginTop: 40, fontSize: 90, fontWeight: 800, letterSpacing: -3, color: fame ? "#F7E2B0" : C.chalk }}>{who}</div>
+      <div style={{ display: "flex", alignItems: "center", marginTop: 50, gap: 30 }}>
+        <Mini src={av} name={who} size={150} ring={accent} />
+        <div style={{ display: "flex", fontSize: who.length > 10 ? 76 : 96, fontWeight: 900, letterSpacing: -3, color: fame ? "#F7E2B0" : C.chalk }}>{who}</div>
+      </div>
       {sideNote && <div style={{ display: "flex", marginTop: 14, fontSize: 40, fontWeight: 700, color: C.mute }}>{sideNote}</div>}
       <div style={{ display: "flex", marginTop: "auto", marginBottom: 50, fontSize: 44, fontWeight: 800, color: "#000", background: accent, padding: "14px 44px", borderRadius: 60 }}>
         {`${w.votes ?? 0} VOTES`}

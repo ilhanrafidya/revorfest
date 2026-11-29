@@ -57,6 +57,49 @@ export async function avatarData(playerId: string | null) {
   return r?.avatar_b64 && r.avatar_type && r.avatar_type !== "image/webp" ? `data:${r.avatar_type};base64,${r.avatar_b64}` : null;
 }
 
+/** Avatar by player slug (for places that only carry Linked players). */
+export async function avatarBySlug(slug: string | null) {
+  if (!slug) return null;
+  const [r] = (await db()`SELECT id FROM players WHERE slug = ${slug}`) as { id: string }[];
+  return r ? avatarData(r.id) : null;
+}
+
+/** A score like "3 — 5": big digits with a short rounded bar between them (never touching). */
+export function Score({ gf, ga, size = 300, color = C.chalk, fade }: { gf: number; ga: number; size?: number; color?: string; fade?: string }) {
+  const digit = (v: number) => (
+    <div
+      style={{
+        display: "flex",
+        fontSize: size,
+        fontWeight: 900,
+        letterSpacing: -Math.round(size * 0.05),
+        lineHeight: 1,
+        color: fade ? "transparent" : color,
+        backgroundImage: fade ? `linear-gradient(180deg, ${color} 0%, ${color} 55%, ${fade} 100%)` : undefined,
+        backgroundClip: fade ? "text" : undefined,
+      }}
+    >
+      {String(v)}
+    </div>
+  );
+  return (
+    <div style={{ display: "flex", alignItems: "center" }}>
+      {digit(gf)}
+      <div style={{ display: "flex", width: Math.round(size * 0.28), height: Math.round(size * 0.07), borderRadius: 99, background: "rgba(255,255,255,0.28)", margin: `0 ${Math.round(size * 0.16)}px` }} />
+      {digit(ga)}
+    </div>
+  );
+}
+
+/** Small round avatar or initials — for lists. */
+export function Mini({ src, name, size = 76, ring = "rgba(255,255,255,0.15)" }: { src: string | null; name: string; size?: number; ring?: string }) {
+  return (
+    <div style={{ display: "flex", width: size, height: size, borderRadius: size, overflow: "hidden", border: `3px solid ${ring}`, background: "#1C1C1F", alignItems: "center", justifyContent: "center", fontSize: size * 0.36, fontWeight: 800, color: C.mute }}>
+      {src ? <img src={src} width={size} height={size} alt="" style={{ objectFit: "cover" }} /> : name.slice(0, 2).toUpperCase()}
+    </div>
+  );
+}
+
 /** Shared story frame: glow, crest header, footer. NB Satori: any element with >1 child needs display:flex. */
 export function Frame({
   crest,

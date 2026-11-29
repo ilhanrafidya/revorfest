@@ -1,5 +1,5 @@
 import { db } from "@/lib/db";
-import { C, Frame, Stat, asset, story } from "@/lib/share";
+import { C, Frame, Mini, Score, asset, avatarData, story } from "@/lib/share";
 
 /** Head-to-head story vs one opponent club. */
 export async function GET(req: Request) {
@@ -10,50 +10,82 @@ export async function GET(req: Request) {
         WHERE opponent_id = ${opp} ORDER BY played_at DESC` as unknown as Promise<
       { match_id: string; goals_for: number; goals_against: number; result: "W" | "D" | "L"; opponent_name: string | null; played_at: string }[]
     >,
-    sql`SELECT coalesce(p.display_name, mp.gamertag) AS name, sum(mp.goals)::int AS goals
+    sql`SELECT coalesce(p.display_name, mp.gamertag) AS name, p.id, sum(mp.goals)::int AS goals
         FROM ea_match_players mp JOIN ea_matches m USING (match_id)
         LEFT JOIN players p ON lower(p.ea_gamertag) = lower(mp.gamertag) AND p.active
         WHERE m.opponent_id = ${opp}
-        GROUP BY 1 HAVING sum(mp.goals) > 0 ORDER BY 2 DESC LIMIT 1` as unknown as Promise<{ name: string; goals: number }[]>,
+        GROUP BY 1, 2 HAVING sum(mp.goals) > 0 ORDER BY 3 DESC LIMIT 1` as unknown as Promise<{ name: string; id: string | null; goals: number }[]>,
     asset(req, "/brand/crest.png"),
   ]);
   if (!matches.length) return new Response("No matches", { status: 404 });
   const name = matches[0].opponent_name ?? "Unknown";
   const n = (r: string) => matches.filter((m) => m.result === r).length;
+  const [w, d, l] = [n("W"), n("D"), n("L")];
   const gf = matches.reduce((a, m) => a + m.goals_for, 0);
   const ga = matches.reduce((a, m) => a + m.goals_against, 0);
-  const shown = matches.slice(0, 6);
+  const last = matches[0];
+  const form = matches.slice(0, 8).reverse();
+  const top = scorers[0];
+  const topAv = top?.id ? await avatarData(top.id) : null;
+  const verdict = w > l ? { t: "WE OWN THIS ONE", c: C.volt } : l > w ? { t: "UNFINISHED BUSINESS", c: C.red } : { t: "DEAD EVEN", c: C.chalk };
+  const total = matches.length;
 
   return story(
-    <Frame crest={crest} eyebrow="HEAD TO HEAD" accent={C.volt} glow="rgba(255,69,58,0.22)">
-      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", marginTop: 90 }}>
-        <div style={{ display: "flex", fontSize: 96, fontWeight: 800, letterSpacing: -4 }}>{"Revorfest"}</div>
-        <div style={{ display: "flex", fontSize: 44, fontWeight: 800, letterSpacing: 10, color: C.mute, margin: "10px 0" }}>{"VS"}</div>
-        <div style={{ display: "flex", fontSize: name.length > 14 ? 76 : 96, fontWeight: 800, letterSpacing: -4, textAlign: "center" }}>{name}</div>
+    <Frame crest={crest} eyebrow="HEAD TO HEAD" accent={verdict.c} glow={w >= l ? "rgba(215,255,58,0.2)" : "rgba(255,69,58,0.24)"}>
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", marginTop: 70 }}>
+        <div style={{ display: "flex", fontSize: 92, fontWeight: 900, letterSpacing: -4, lineHeight: 1 }}>{"Revorfest"}</div>
+        <div style={{ display: "flex", alignItems: "center", margin: "22px 0", gap: 24 }}>
+          <div style={{ display: "flex", width: 120, height: 3, background: "rgba(255,255,255,0.2)" }} />
+          <div style={{ display: "flex", fontSize: 34, fontWeight: 800, letterSpacing: 10, color: C.mute }}>{"VS"}</div>
+          <div style={{ display: "flex", width: 120, height: 3, background: "rgba(255,255,255,0.2)" }} />
+        </div>
+        <div style={{ display: "flex", fontSize: name.length > 14 ? 70 : 92, fontWeight: 900, letterSpacing: -4, lineHeight: 1, color: C.mute, textAlign: "center" }}>{name}</div>
       </div>
-      <div style={{ display: "flex", marginTop: 80 }}>
-        <Stat label="WINS" value={String(n("W"))} color={C.volt} />
-        <Stat label="DRAWS" value={String(n("D"))} />
-        <Stat label="LOSSES" value={String(n("L"))} color={C.red} />
-        <Stat label="GOALS" value={`${gf}:${ga}`} />
+
+      <div style={{ display: "flex", marginTop: 56, fontSize: 30, fontWeight: 800, letterSpacing: 7, color: verdict.c }}>{verdict.t}</div>
+
+      {/* W / D / L split bar */}
+      <div style={{ display: "flex", width: 940, height: 26, marginTop: 30, borderRadius: 26, overflow: "hidden", background: "rgba(255,255,255,0.06)" }}>
+        {w > 0 && <div style={{ display: "flex", width: `${(w / total) * 100}%`, background: C.volt }} />}
+        {d > 0 && <div style={{ display: "flex", width: `${(d / total) * 100}%`, background: "rgba(255,255,255,0.35)" }} />}
+        {l > 0 && <div style={{ display: "flex", width: `${(l / total) * 100}%`, background: C.red }} />}
       </div>
-      <div style={{ display: "flex", flexDirection: "column", width: 920, marginTop: 60, borderRadius: 40, background: "rgba(255,255,255,0.05)", padding: "14px 40px" }}>
-        {shown.map((m, i) => (
-          <div key={m.match_id} style={{ display: "flex", alignItems: "center", padding: "14px 0", borderBottom: i < shown.length - 1 ? "1px solid rgba(255,255,255,0.08)" : "none" }}>
-            <div style={{ display: "flex", width: 54, height: 54, borderRadius: 54, alignItems: "center", justifyContent: "center", fontSize: 26, fontWeight: 800, background: m.result === "W" ? C.volt : m.result === "L" ? C.red : "rgba(255,255,255,0.2)", color: m.result === "L" ? "#fff" : "#000" }}>
-              {m.result}
-            </div>
-            <div style={{ display: "flex", flex: 1, marginLeft: 24, fontSize: 32, color: C.mute }}>
-              {new Date(m.played_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Asia/Jakarta" })}
-            </div>
-            <div style={{ display: "flex", fontSize: 40, fontWeight: 800 }}>{`${m.goals_for}–${m.goals_against}`}</div>
+      <div style={{ display: "flex", width: 940, marginTop: 28 }}>
+        {[
+          { k: "WINS", v: String(w), c: C.volt },
+          { k: "DRAWS", v: String(d), c: C.chalk },
+          { k: "LOSSES", v: String(l), c: C.red },
+          { k: "GOALS", v: `${gf}:${ga}`, c: C.chalk },
+        ].map((x) => (
+          <div key={x.k} style={{ display: "flex", flexDirection: "column", alignItems: "center", flex: 1 }}>
+            <div style={{ display: "flex", fontSize: 88, fontWeight: 900, letterSpacing: -3, color: x.c, lineHeight: 1 }}>{x.v}</div>
+            <div style={{ display: "flex", fontSize: 22, letterSpacing: 5, color: C.mute, marginTop: 10 }}>{x.k}</div>
           </div>
         ))}
       </div>
-      {scorers[0] && (
-        <div style={{ display: "flex", marginTop: "auto", marginBottom: 50, fontSize: 36 }}>
-          <div style={{ display: "flex", color: C.mute }}>{"Nemesis killer · "}</div>
-          <div style={{ display: "flex", fontWeight: 800, marginLeft: 10 }}>{`${scorers[0].name} (${scorers[0].goals} goals)`}</div>
+
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: 940, marginTop: 64, padding: "36px 40px", borderRadius: 44, background: "rgba(255,255,255,0.05)" }}>
+        <div style={{ display: "flex", fontSize: 24, letterSpacing: 6, color: C.mute, fontWeight: 700 }}>{"LAST MEETING"}</div>
+        <div style={{ display: "flex", marginTop: 14 }}>
+          <Score gf={last.goals_for} ga={last.goals_against} size={130} color={last.result === "W" ? C.volt : last.result === "L" ? C.red : C.chalk} />
+        </div>
+        <div style={{ display: "flex", gap: 14, marginTop: 30 }}>
+          {form.map((m) => (
+            <div key={m.match_id} style={{ display: "flex", width: 72, height: 72, borderRadius: 72, alignItems: "center", justifyContent: "center", fontSize: 30, fontWeight: 900, background: m.result === "W" ? C.volt : m.result === "L" ? C.red : "rgba(255,255,255,0.18)", color: m.result === "L" ? "#fff" : m.result === "W" ? "#000" : C.chalk }}>
+              {m.result}
+            </div>
+          ))}
+        </div>
+        <div style={{ display: "flex", marginTop: 14, fontSize: 24, color: C.dim }}>{"oldest → latest"}</div>
+      </div>
+
+      {top && (
+        <div style={{ display: "flex", alignItems: "center", marginTop: "auto", marginBottom: 50, gap: 24 }}>
+          <Mini src={topAv} name={top.name} size={92} ring={C.volt} />
+          <div style={{ display: "flex", flexDirection: "column" }}>
+            <div style={{ display: "flex", fontSize: 24, letterSpacing: 6, color: C.volt, fontWeight: 800 }}>{"THEIR NIGHTMARE"}</div>
+            <div style={{ display: "flex", fontSize: 44, fontWeight: 800, marginTop: 4 }}>{`${top.name} · ${top.goals} goal${top.goals === 1 ? "" : "s"}`}</div>
+          </div>
         </div>
       )}
     </Frame>,

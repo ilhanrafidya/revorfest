@@ -28,10 +28,11 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
           <div className="flex-1 text-right">
             <p className="text-xl font-semibold md:text-3xl">Revorfest</p>
           </div>
-          <p className="text-display text-7xl tabular-nums md:text-9xl">
-            {m.goals_for}
-            <span className="text-mute">–</span>
-            {m.goals_against}
+          <p className="text-display flex items-center text-7xl tabular-nums md:text-9xl">
+            <span>{m.goals_for}</span>
+            <span aria-hidden className="mx-3 h-[0.08em] w-[0.32em] rounded-full bg-white/25 md:mx-5" />
+            <span className="sr-only">–</span>
+            <span>{m.goals_against}</span>
           </p>
           <div className="flex-1 text-left">
             <p className="text-xl font-semibold md:text-3xl">{m.opponent_name ?? "Unknown"}</p>
@@ -47,7 +48,7 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
       <Reveal delay={0.1} className="tile mt-10 p-5 text-center">
         <p className="eyebrow">Head-to-head vs {m.opponent_name ?? "this club"}</p>
         <p className="mt-3 text-lg">
-          <span className="font-semibold text-accent">{h2h.W}W</span> · <span className="font-semibold">{h2h.D}D</span> ·{" "}
+          <span className="font-semibold text-win">{h2h.W}W</span> · <span className="font-semibold">{h2h.D}D</span> ·{" "}
           <span className="font-semibold text-depleted">{h2h.L}L</span>
           <span className="text-mute"> in archived matches</span>
         </p>
