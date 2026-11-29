@@ -101,10 +101,10 @@ async function query(where: string, params: unknown[], meId: string | null) {
   )) as (Row & { week_key: string; category: Category })[];
 }
 
-/** A week's clips. Vote counts stay hidden until voting for that week is over. */
-export async function weekClips(key: string, category: Category, meId: string | null) {
+/** A week's clips. Pass live=true on voting day to show vote + reaction tallies as they come in. */
+export async function weekClips(key: string, category: Category, meId: string | null, live = false) {
   const rows = await query(`c.week_key = $1 AND c.category = $2`, [key, category], meId);
-  return rows.map((r) => view(r, false));
+  return rows.map((r) => view(r, live));
 }
 
 export type Winner = ClipView & { weekKey: string; weekLabel: string };

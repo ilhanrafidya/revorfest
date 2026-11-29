@@ -20,8 +20,8 @@ export default async function ShowdownPage({ searchParams }: { searchParams: Pro
   const [gList, nList, gVote, nVote, players, lastGotw, lastNotw] = await Promise.all([
     weekClips(w.key, "gotw", meId),
     weekClips(w.key, "notw", meId),
-    w.votingKey ? weekClips(w.votingKey, "gotw", meId) : Promise.resolve([]),
-    w.votingKey ? weekClips(w.votingKey, "notw", meId) : Promise.resolve([]),
+    w.votingKey ? weekClips(w.votingKey, "gotw", meId, true) : Promise.resolve([]),
+    w.votingKey ? weekClips(w.votingKey, "notw", meId, true) : Promise.resolve([]),
     listPlayers(),
     winners("gotw", 1),
     winners("notw", 1),
@@ -38,7 +38,7 @@ export default async function ShowdownPage({ searchParams }: { searchParams: Pro
         </h1>
         <p className="mt-4 max-w-xl text-mute">
           Drop clips all week, Monday to Sunday 23:59. Voting is every <span className="font-semibold text-chalk">Monday</span>, all day —
-          one vote per category, tallies hidden. Winners are revealed Tuesday.
+          one vote per category, with a reaction. Tallies are live all day; winners are crowned Tuesday.
         </p>
       </Reveal>
 

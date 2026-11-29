@@ -181,7 +181,7 @@ export function ClipCard({
           ) : (
             own && <span className="text-xs text-mute">Uploaded by you</span>
           )}
-          {clip.votes != null && <span className="text-sm font-semibold tabular-nums">{clip.votes} votes</span>}
+          {clip.votes != null && <span className="text-sm font-semibold tabular-nums">{clip.votes} vote{clip.votes === 1 ? "" : "s"}</span>}
           {(isAdmin || (own && removable)) && (
             <button
               type="button"
