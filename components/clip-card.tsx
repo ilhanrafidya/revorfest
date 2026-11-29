@@ -171,7 +171,7 @@ export function ClipCard({
               onClick={() => setPicking((v) => !v)}
               className={`inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition active:scale-95 ${clip.myVote ? accent : "bg-white/[0.08] hover:bg-white/[0.14]"}`}
             >
-              {clip.myVote && clip.myReaction && <ReactionIcon kind={clip.myReaction} className="-ml-1 size-5" />}
+              {clip.myVote && clip.myReaction && <ReactionIcon kind={clip.myReaction} size={18} className="-ml-1" />}
               {pending ? "Saving…" : clip.myVote ? "Your vote" : picking ? "Pick a reaction" : "Vote"}
             </button>
           )}
@@ -232,7 +232,7 @@ export function ClipCard({
                       className="grid size-12 place-items-center rounded-full transition hover:scale-110 active:scale-90"
                       style={{ background: `${r.color}${mine ? "40" : "1f"}`, boxShadow: mine ? `0 0 0 2px ${r.color}` : `inset 0 0 0 1px ${r.color}33` }}
                     >
-                      <ReactionIcon kind={r.key} className="size-7" />
+                      <ReactionIcon kind={r.key} size={26} />
                     </m.button>
                   );
                 })}
@@ -258,7 +258,7 @@ export function ClipCard({
           <div className="mt-3 flex flex-wrap gap-1.5">
             {REACTIONS.filter((r) => clip.reactions?.[r.key]).map((r) => (
               <span key={r.key} className="inline-flex items-center gap-1.5 rounded-full py-1 pl-1.5 pr-2.5 text-xs font-semibold tabular-nums" title={r.label} style={{ background: `${reactionColor(r.key)}1f`, color: reactionColor(r.key) }}>
-                <ReactionIcon kind={r.key} className="size-5" />
+                <ReactionIcon kind={r.key} size={16} />
                 {clip.reactions?.[r.key]}
               </span>
             ))}

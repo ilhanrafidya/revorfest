@@ -69,7 +69,7 @@ export default async function ShowdownPage({ searchParams }: { searchParams: Pro
                       <div className="mt-2 flex flex-wrap gap-1.5">
                         {REACTIONS.filter((r) => x.w.reactions?.[r.key]).map((r) => (
                           <span key={r.key} className="inline-flex items-center gap-1.5 rounded-full py-1 pl-1.5 pr-2.5 text-xs font-semibold tabular-nums" style={{ background: `${reactionColor(r.key)}1f`, color: reactionColor(r.key) }}>
-                            <ReactionIcon kind={r.key} className="size-5" />
+                            <ReactionIcon kind={r.key} size={16} />
                             {x.w.reactions?.[r.key]}
                           </span>
                         ))}
