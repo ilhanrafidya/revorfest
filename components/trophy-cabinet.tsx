@@ -24,7 +24,7 @@ const TONE: Tone = {
   goldSolid: { box: "ring-1 ring-gold/50 bg-gold/[0.08]", icon: "bg-gold text-[#2b1d03]", btn: "bg-gold/20 text-gold" },
   gold: { box: "ring-1 ring-gold/25", icon: "bg-gold/15 text-gold", btn: "bg-gold/15 text-gold" },
   red: { box: "ring-1 ring-depleted/25", icon: "bg-depleted/15 text-[#FF6B61]", btn: "bg-depleted/15 text-[#FF6B61]" },
-  volt: { box: "ring-1 ring-accent/25", icon: "bg-accent/15 text-accent", btn: "bg-accent/15 text-accent" },
+  volt: { box: "ring-1 ring-win/25", icon: "bg-win/15 text-win", btn: "bg-win/15 text-win" },
   blue: { box: "ring-1 ring-white/10", icon: "bg-white/10 text-chalk", btn: "bg-white/[0.08] text-chalk" },
   sky: { box: "ring-1 ring-[#8AB4FF]/30", icon: "bg-[#8AB4FF]/15 text-[#8AB4FF]", btn: "bg-[#8AB4FF]/15 text-[#8AB4FF]" },
 };
@@ -71,7 +71,7 @@ export function TrophyCabinet({
       group: "hattrick",
       key: `h-${h.matchId}`,
       tone: "volt",
-      icon: "boot",
+      icon: "hat3",
       title: h.goals >= 5 ? "Five-star show" : h.goals === 4 ? "Poker" : "Hattrick Hero",
       sub: `${h.goals} goals vs ${h.opponent} · ${h.gf}–${h.ga}`,
       url: `/share/hattrick?match=${h.matchId}&tag=${encodeURIComponent(h.gamertag)}`,
@@ -82,7 +82,7 @@ export function TrophyCabinet({
       group: "maestro",
       key: `ma-${m.matchId}`,
       tone: "sky",
-      icon: "assist",
+      icon: "maestro",
       title: m.assists >= 5 ? "Assist machine" : m.assists === 4 ? "Grand Maestro" : "Maestro",
       sub: `${m.assists} assists vs ${m.opponent} · ${m.gf}–${m.ga}`,
       url: `/share/hattrick?kind=assist&match=${m.matchId}&tag=${encodeURIComponent(m.gamertag)}`,
@@ -103,9 +103,9 @@ export function TrophyCabinet({
     });
   const clipSub = (c: ClipWin) => `${c.weekLabel}${c.votes ? ` · ${c.votes} vote${c.votes === 1 ? "" : "s"}` : ""}`;
   for (const c of clips?.gotw ?? [])
-    items.push({ group: "gotw", key: `g-${c.weekKey}`, tone: "gold", icon: "ball", title: "Goal of the Week", sub: clipSub(c), url: `/share/showdown?cat=gotw&week=${c.weekKey}`, file: `revorfest-gotw-${c.weekKey}.png`, video: clipVideo(c) });
+    items.push({ group: "gotw", key: `g-${c.weekKey}`, tone: "volt", icon: "ball", title: "Goal of the Week", sub: clipSub(c), url: `/share/showdown?cat=gotw&week=${c.weekKey}`, file: `revorfest-gotw-${c.weekKey}.png`, video: clipVideo(c) });
   for (const c of clips?.assist ?? [])
-    items.push({ group: "aotw", key: `a-${c.weekKey}`, tone: "sky", icon: "cleat", title: "Assist of the Week", sub: clipSub(c), url: `/share/showdown?cat=gotw&as=assist&week=${c.weekKey}`, file: `revorfest-aotw-${c.weekKey}.png`, video: clipVideo(c) });
+    items.push({ group: "aotw", key: `a-${c.weekKey}`, tone: "sky", icon: "pass", title: "Assist of the Week", sub: clipSub(c), url: `/share/showdown?cat=gotw&as=assist&week=${c.weekKey}`, file: `revorfest-aotw-${c.weekKey}.png`, video: clipVideo(c) });
   for (const c of clips?.notw ?? [])
     items.push({ group: "notw", key: `n-${c.weekKey}`, tone: "red", icon: "banana", title: "Nyunda of the Week", sub: clipSub(c), url: `/share/showdown?cat=notw&week=${c.weekKey}`, file: `revorfest-notw-${c.weekKey}.png`, video: clipVideo(c) });
   for (const w of awards?.weakWeeks ?? [])

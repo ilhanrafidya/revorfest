@@ -140,14 +140,14 @@ export default async function SquadPage() {
                           </span>
                         )}
                         {goals.has(p.slug) && (
-                          <span title="Goal of the Week" className="flex items-center gap-0.5 rounded-full bg-gold/15 px-1.5 py-0.5 text-[10px] font-semibold text-gold">
+                          <span title="Goal of the Week" className="flex items-center gap-0.5 rounded-full bg-win/15 px-1.5 py-0.5 text-[10px] font-semibold text-win">
                             <AwardIcon kind="ball" className="size-3" />
                             {goals.get(p.slug)}
                           </span>
                         )}
                         {assists.has(p.slug) && (
                           <span title="Assist of the Week" className="flex items-center gap-0.5 rounded-full bg-[#8AB4FF]/15 px-1.5 py-0.5 text-[10px] font-semibold text-[#8AB4FF]">
-                            <AwardIcon kind="cleat" className="size-3" />
+                            <AwardIcon kind="pass" className="size-3" />
                             {assists.get(p.slug)}
                           </span>
                         )}
