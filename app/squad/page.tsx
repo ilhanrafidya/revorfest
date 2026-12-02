@@ -9,7 +9,7 @@ import { AwardIcon } from "@/components/player-card";
 import { honorsFor, weekStart } from "@/lib/honors";
 import { winners } from "@/lib/clips";
 
-const SEASON_ICON = { pots: "crown", boot: "boot", assist: "assist" } as const;
+const SEASON_ICON = { pots: "crown", boot: "cleat", assist: "assist" } as const;
 
 export const metadata: Metadata = { title: "Squad" };
 

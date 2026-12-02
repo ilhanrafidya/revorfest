@@ -31,7 +31,7 @@ const TONE: Tone = {
 
 const SEASON = {
   pots: { title: "Player of the Season", icon: "crown" },
-  boot: { title: "Golden Boot", icon: "boot" },
+  boot: { title: "Golden Boot", icon: "cleat" },
   assist: { title: "Playmaker", icon: "assist" },
 } as const;
 

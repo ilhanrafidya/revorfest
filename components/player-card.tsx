@@ -21,7 +21,7 @@ export type CardData = {
 
 const AWARD: Record<SeasonAward["kind"], { label: string; icon: string }> = {
   pots: { label: "Player of the Season", icon: "crown" },
-  boot: { label: "Golden Boot", icon: "boot" },
+  boot: { label: "Golden Boot", icon: "cleat" },
   assist: { label: "Playmaker", icon: "assist" },
 };
 
