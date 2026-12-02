@@ -39,7 +39,14 @@ export function AwardIcon({ kind, className = "size-3.5" }: { kind: string; clas
     case "cleat":
       return <svg {...p}><path d="M3 15.5V8h5l1 3.2c3.6.5 7.4 1.6 10 3.2.9.6.6 2.1-.5 2.1H3z" /><path d="M6 17v2M10 17v2M14 17v2M18 17v2" /></svg>;
     case "banana":
-      return <svg {...p}><path d="M12 3.5c.6 3.4.4 6.3-.2 9" /><path d="M11.8 12.5c-3.2-1.3-6.2-.4-8 2.3 2.6.2 5.2-.3 8-2.3z" /><path d="M11.8 12.5c3.2-1.3 6.2-.4 8 2.3-2.6.2-5.2-.3-8-2.3z" /><path d="M11.8 12.5c-.9 2.8-.6 5.6.9 8" /></svg>;
+      return (
+        <svg {...p}>
+          <path d="M12 3v3" />
+          <path d="M11 6C8 8 5.6 11.4 4.6 16.6c-.2 1 .8 1.7 1.6 1.1C8 16.2 9.9 12.6 11.2 9.6" />
+          <path d="M13 6c3 2 5.4 5.4 6.4 10.6.2 1-.8 1.7-1.6 1.1-1.8-1.5-3.7-5.1-5-8.1" />
+          <path d="M10.8 9.4c-.7 3.9-.3 7.6 1.2 11.1 1.5-3.5 1.9-7.2 1.2-11.1" />
+        </svg>
+      );
     case "clip":
       return <svg {...p}><rect x="3" y="5" width="18" height="14" rx="3" /><path d="M10 9.5l4.5 2.5L10 14.5z" /></svg>;
     case "blunder":
