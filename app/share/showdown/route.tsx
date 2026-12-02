@@ -1,6 +1,8 @@
 import { winners } from "@/lib/clips";
 import { thumbUrl } from "@/lib/clip-url";
-import { C, Frame, Mini, asset, avatarBySlug, remoteImage, story } from "@/lib/share";
+import { C, Frame, Hero, Mini, asset, avatarBySlug, avatarData, remoteImage, story } from "@/lib/share";
+import { getPlayerBySlug } from "@/lib/players";
+import { REACTIONS } from "@/lib/reactions";
 import { CLIP_RECT as R } from "@/lib/story-layout";
 
 export async function GET(req: Request) {
@@ -10,6 +12,8 @@ export async function GET(req: Request) {
   const asAssist = cat === "gotw" && u.searchParams.get("as") === "assist";
   // hole=1: leave the clip window empty — the phone paints the playing video into it
   const hole = u.searchParams.get("hole") === "1";
+  // poster: archive weeks — a player poster instead of the clip window (old thumbnails are often blank)
+  const poster = u.searchParams.get("style") === "poster";
   const list = await winners(cat);
   const w = week ? list.find((x) => x.weekKey === week) : list[0];
   if (!w) return new Response("No winner", { status: 404 });
@@ -19,6 +23,30 @@ export async function GET(req: Request) {
   const [crest, thumb, av] = await Promise.all([asset(req, "/brand/crest.png"), hole ? Promise.resolve(null) : remoteImage(thumbUrl(w.provider, w.embedId)), avatarBySlug(star.slug)]);
   const who = star.name;
   const sideNote = asAssist ? `Goal by ${w.featuring?.name ?? w.submitter.name}` : fame && w.assist ? `Assist by ${w.assist.name}` : null;
+
+  if (poster) {
+    const p = await getPlayerBySlug(star.slug);
+    const [crest2, avatar] = await Promise.all([asset(req, "/brand/crest.png"), p ? avatarData(p.id) : Promise.resolve(null)]);
+    const top = REACTIONS.filter((r) => w.reactions?.[r.key]).sort((a, b) => (w.reactions?.[b.key] ?? 0) - (w.reactions?.[a.key] ?? 0)).slice(0, 3);
+    return story(
+      <Frame crest={crest2} art={asAssist ? "aotw" : fame ? "gotw" : "notw"} eyebrow={asAssist ? "ASSIST OF THE WEEK" : fame ? "GOAL OF THE WEEK" : "NYUNDA OF THE WEEK"} accent={accent} glow={fame ? "rgba(221,177,104,0.38)" : "rgba(255,69,58,0.32)"}>
+        <div style={{ display: "flex", marginTop: 14, fontSize: 30, color: C.mute }}>{w.weekLabel}</div>
+        <Hero avatar={avatar} name={who} gamertag={p?.ea_gamertag ?? null} number={p?.jersey_number ?? null} size={400} ring={accent} nameColor={fame ? "#F7E2B0" : C.chalk} tint={fame ? "rgba(221,177,104,0.5)" : "rgba(255,69,58,0.42)"} nameSize={120} marginTop={150} />
+        {w.caption && (
+          <div style={{ display: "flex", marginTop: 46, width: 900, justifyContent: "center", textAlign: "center", fontSize: 56, fontWeight: 800, letterSpacing: -2, lineHeight: 1.1 }}>{`“${w.caption}”`}</div>
+        )}
+        {sideNote && <div style={{ display: "flex", marginTop: 18, fontSize: 38, fontWeight: 700, color: C.mute }}>{sideNote}</div>}
+        <div style={{ display: "flex", alignItems: "center", gap: 18, marginTop: "auto", marginBottom: 50 }}>
+          <div style={{ display: "flex", fontSize: 42, fontWeight: 800, color: "#000", background: accent, padding: "14px 40px", borderRadius: 60 }}>{`${w.votes ?? 0} VOTES`}</div>
+          {top.map((r) => (
+            <div key={r.key} style={{ display: "flex", alignItems: "center", gap: 12, fontSize: 30, fontWeight: 800, letterSpacing: 2, color: r.color, background: "rgba(255,255,255,0.07)", padding: "16px 24px", borderRadius: 60 }}>
+              {`${r.label.toUpperCase()} ${w.reactions?.[r.key]}`}
+            </div>
+          ))}
+        </div>
+      </Frame>,
+    );
+  }
 
   return story(
     <Frame crest={crest} art={asAssist ? "aotw" : fame ? "gotw" : "notw"} eyebrow={asAssist ? "ASSIST OF THE WEEK" : fame ? "GOAL OF THE WEEK" : "NYUNDA OF THE WEEK"} accent={accent} glow={fame ? "rgba(221,177,104,0.38)" : "rgba(255,69,58,0.32)"}
