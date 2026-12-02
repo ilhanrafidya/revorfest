@@ -39,8 +39,8 @@ export async function GET(req: Request) {
         <div style={{ display: "flex", alignItems: "center", gap: 18, marginTop: "auto", marginBottom: 50 }}>
           <div style={{ display: "flex", fontSize: 42, fontWeight: 800, color: "#000", background: accent, padding: "14px 40px", borderRadius: 60 }}>{`${w.votes ?? 0} VOTES`}</div>
           {top.map((r) => (
-            <div key={r.key} style={{ display: "flex", alignItems: "center", gap: 12, fontSize: 30, fontWeight: 800, letterSpacing: 2, color: r.color, background: "rgba(255,255,255,0.07)", padding: "16px 24px", borderRadius: 60 }}>
-              {`${r.label.toUpperCase()} ${w.reactions?.[r.key]}`}
+            <div key={r.key} style={{ display: "flex", alignItems: "center", gap: 12, fontSize: 40, fontWeight: 800, color: C.chalk, background: "rgba(255,255,255,0.08)", padding: "10px 26px 10px 18px", borderRadius: 60 }}>
+              {`${r.emoji} ${w.reactions?.[r.key]}`}
             </div>
           ))}
         </div>

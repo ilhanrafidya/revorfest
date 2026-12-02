@@ -353,5 +353,5 @@ function resolve(n: unknown): unknown {
 }
 
 export function story(node: ReactNode) {
-  return new ImageResponse(resolve(node) as React.ReactElement, { ...STORY, headers: { "cache-control": "no-store" } });
+  return new ImageResponse(resolve(node) as React.ReactElement, { ...STORY, emoji: "twemoji", headers: { "cache-control": "no-store" } });
 }
