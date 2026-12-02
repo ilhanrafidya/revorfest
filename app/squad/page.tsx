@@ -141,13 +141,13 @@ export default async function SquadPage() {
                         )}
                         {goals.has(p.slug) && (
                           <span title="Goal of the Week" className="flex items-center gap-0.5 rounded-full bg-gold/15 px-1.5 py-0.5 text-[10px] font-semibold text-gold">
-                            <AwardIcon kind="clip" className="size-3" />
+                            <AwardIcon kind="ball" className="size-3" />
                             {goals.get(p.slug)}
                           </span>
                         )}
                         {assists.has(p.slug) && (
                           <span title="Assist of the Week" className="flex items-center gap-0.5 rounded-full bg-[#8AB4FF]/15 px-1.5 py-0.5 text-[10px] font-semibold text-[#8AB4FF]">
-                            <AwardIcon kind="assist" className="size-3" />
+                            <AwardIcon kind="cleat" className="size-3" />
                             {assists.get(p.slug)}
                           </span>
                         )}
@@ -159,7 +159,7 @@ export default async function SquadPage() {
                         )}
                         {nyunda.has(p.slug) && (
                           <span title="Nyunda of the Week" className="flex items-center gap-0.5 rounded-full bg-depleted/15 px-1.5 py-0.5 text-[10px] font-semibold text-[#FF6B61]">
-                            <AwardIcon kind="blunder" className="size-3" />
+                            <AwardIcon kind="banana" className="size-3" />
                             {nyunda.get(p.slug)}
                           </span>
                         )}

@@ -34,6 +34,12 @@ export function AwardIcon({ kind, className = "size-3.5" }: { kind: string; clas
       return <svg {...p}><circle cx="12" cy="12" r="9" /><path d="M12 7l4 3-1.5 4.5h-5L8 10z" /></svg>;
     case "assist":
       return <svg {...p}><path d="M4 17c4-1 6-5 8-10M12 7l-3 1M12 7l1 3" /><circle cx="18" cy="17" r="3" /></svg>;
+    case "ball":
+      return <svg {...p}><circle cx="12" cy="12" r="9" /><path d="M12 7.5l3.6 2.6-1.4 4.2H9.8l-1.4-4.2zM12 7.5V3.2M15.6 10.1l4-1.4M14.2 14.3l2.6 3.6M9.8 14.3l-2.6 3.6M8.4 10.1l-4-1.4" /></svg>;
+    case "cleat":
+      return <svg {...p}><path d="M3 15.5V8h5l1 3.2c3.6.5 7.4 1.6 10 3.2.9.6.6 2.1-.5 2.1H3z" /><path d="M6 17v2M10 17v2M14 17v2M18 17v2" /></svg>;
+    case "banana":
+      return <svg {...p}><path d="M12 3.5c.6 3.4.4 6.3-.2 9" /><path d="M11.8 12.5c-3.2-1.3-6.2-.4-8 2.3 2.6.2 5.2-.3 8-2.3z" /><path d="M11.8 12.5c3.2-1.3 6.2-.4 8 2.3-2.6.2-5.2-.3-8-2.3z" /><path d="M11.8 12.5c-.9 2.8-.6 5.6.9 8" /></svg>;
     case "clip":
       return <svg {...p}><rect x="3" y="5" width="18" height="14" rx="3" /><path d="M10 9.5l4.5 2.5L10 14.5z" /></svg>;
     case "blunder":

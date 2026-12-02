@@ -67,7 +67,8 @@ export function ShareButton({
   function renderVideo() {
     if (!video) return load();
     // must start inside the tap so Safari allows the clip's sound
-    const session = prepareStoryVideo(video);
+    // go through our own origin — Blob has no CORS, which would block recording the canvas
+    const session = prepareStoryVideo(`/api/clips/file?u=${encodeURIComponent(video)}`);
     setSt({ s: "loading", p: 0 });
     const frameUrl = `${url}${url.includes("?") ? "&" : "?"}hole=1`;
     renderStoryVideo(session, frameUrl, (p) => setSt({ s: "loading", p }))
