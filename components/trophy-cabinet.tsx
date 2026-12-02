@@ -3,7 +3,8 @@ import { MILESTONES } from "@/lib/awards";
 import { weekFromKey, weekLabel } from "@/lib/honors";
 import { TrophyShelf, type Shelf } from "./trophy-shelf";
 
-type ClipWin = { weekKey: string; weekLabel: string; caption: string | null; votes: number | null };
+type ClipWin = { weekKey: string; weekLabel: string; caption: string | null; votes: number | null; provider?: string; url?: string };
+const clipVideo = (c: ClipWin) => (c.provider === "upload" && c.url ? c.url : null);
 export type ClipHonours = { gotw: ClipWin[]; assist: ClipWin[]; notw: ClipWin[] };
 
 export type Item = {
@@ -15,6 +16,7 @@ export type Item = {
   sub: string;
   url: string;
   file: string;
+  video?: string | null;
 };
 
 export type Tone = Record<Item["tone"], { box: string; icon: string; btn: string }>;
@@ -101,11 +103,11 @@ export function TrophyCabinet({
     });
   const clipSub = (c: ClipWin) => `${c.weekLabel}${c.votes ? ` · ${c.votes} vote${c.votes === 1 ? "" : "s"}` : ""}`;
   for (const c of clips?.gotw ?? [])
-    items.push({ group: "gotw", key: `g-${c.weekKey}`, tone: "gold", icon: "clip", title: "Goal of the Week", sub: clipSub(c), url: `/share/showdown?cat=gotw&week=${c.weekKey}`, file: `revorfest-gotw-${c.weekKey}.png` });
+    items.push({ group: "gotw", key: `g-${c.weekKey}`, tone: "gold", icon: "clip", title: "Goal of the Week", sub: clipSub(c), url: `/share/showdown?cat=gotw&week=${c.weekKey}`, file: `revorfest-gotw-${c.weekKey}.png`, video: clipVideo(c) });
   for (const c of clips?.assist ?? [])
-    items.push({ group: "aotw", key: `a-${c.weekKey}`, tone: "sky", icon: "assist", title: "Assist of the Week", sub: clipSub(c), url: `/share/showdown?cat=gotw&as=assist&week=${c.weekKey}`, file: `revorfest-aotw-${c.weekKey}.png` });
+    items.push({ group: "aotw", key: `a-${c.weekKey}`, tone: "sky", icon: "assist", title: "Assist of the Week", sub: clipSub(c), url: `/share/showdown?cat=gotw&as=assist&week=${c.weekKey}`, file: `revorfest-aotw-${c.weekKey}.png`, video: clipVideo(c) });
   for (const c of clips?.notw ?? [])
-    items.push({ group: "notw", key: `n-${c.weekKey}`, tone: "red", icon: "blunder", title: "Nyunda of the Week", sub: clipSub(c), url: `/share/showdown?cat=notw&week=${c.weekKey}`, file: `revorfest-notw-${c.weekKey}.png` });
+    items.push({ group: "notw", key: `n-${c.weekKey}`, tone: "red", icon: "blunder", title: "Nyunda of the Week", sub: clipSub(c), url: `/share/showdown?cat=notw&week=${c.weekKey}`, file: `revorfest-notw-${c.weekKey}.png`, video: clipVideo(c) });
   for (const w of awards?.weakWeeks ?? [])
     items.push({ group: "weak", key: `w-${w}`, tone: "red", icon: "sad", title: "Player of the Weak", sub: weekLabel(weekFromKey(w)), url: `/share/honors?kind=wpotw&week=${w}`, file: `revorfest-weak-${w}.png` });
 

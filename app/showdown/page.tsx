@@ -78,6 +78,7 @@ export default async function ShowdownPage({ searchParams }: { searchParams: Pro
                     <ShareButton
                       url={`/share/showdown?cat=${x.tone}&week=${x.w.weekKey}`}
                       filename={`revorfest-${x.tone}-${x.w.weekKey}.png`}
+                      video={x.w.provider === "upload" && x.w.url ? x.w.url : null}
                       title={x.title}
                       className={`mt-3 ${x.tone === "gotw" ? "bg-gold/15 text-gold" : "bg-depleted/15 text-depleted"}`}
                     />

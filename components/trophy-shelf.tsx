@@ -7,7 +7,7 @@ import { EASE } from "@/lib/motion";
 import { AwardIcon } from "./player-card";
 import { ShareButton } from "./share-button";
 
-type Item = { key: string; tone: string; icon: string; title: string; sub: string; url: string; file: string };
+type Item = { key: string; tone: string; icon: string; title: string; sub: string; url: string; file: string; video?: string | null };
 export type Shelf = { group: string; title: string; tone: string; icon: string; items: Item[] };
 type Tones = Record<string, { box: string; icon: string; btn: string }>;
 
@@ -100,7 +100,7 @@ export function TrophyShelf({ name, shelves, tones }: { name: string; shelves: S
                           <p className="truncate text-sm font-semibold">{it.title}</p>
                           <p className="truncate text-xs text-mute">{it.sub}</p>
                         </div>
-                        <ShareButton url={it.url} filename={it.file} title={`Revorfest · ${it.title}`} label="Share" className={`shrink-0 px-3 ${tones[it.tone].btn}`} />
+                        <ShareButton url={it.url} video={it.video} filename={it.file} title={`Revorfest · ${it.title}`} label="Share" className={`shrink-0 px-3 ${tones[it.tone].btn}`} />
                       </li>
                     ))}
                   </ul>

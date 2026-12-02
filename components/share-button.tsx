@@ -4,8 +4,12 @@ import { AnimatePresence, m } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { EASE } from "@/lib/motion";
+import { closeStoryVideo, prepareStoryVideo, renderStoryVideo } from "@/lib/story-video";
+import { pickMime } from "@/lib/trim-clip";
 
-type State = { s: "idle" } | { s: "loading" } | { s: "ready"; file: File; src: string } | { s: "error" };
+type State = { s: "idle" } | { s: "loading"; p?: number } | { s: "ready"; file: File; src: string; video?: boolean } | { s: "error" };
+
+const canRecord = () => typeof window !== "undefined" && typeof MediaRecorder !== "undefined" && !!pickMime() && "captureStream" in HTMLCanvasElement.prototype;
 
 /**
  * "Share image" → opens a preview sheet with the generated IG-story image,
@@ -18,12 +22,15 @@ export function ShareButton({
   title,
   className = "",
   label = "Share image",
+  video,
 }: {
   url: string;
   filename: string;
   title: string;
   className?: string;
   label?: string;
+  /** uploaded clip URL — when set (and the phone can record), the story is a video with the clip playing */
+  video?: string | null;
 }) {
   const [open, setOpen] = useState(false);
   const [st, setSt] = useState<State>({ s: "idle" });
@@ -57,9 +64,30 @@ export function ShareButton({
     }
   }
 
+  function renderVideo() {
+    if (!video) return load();
+    // must start inside the tap so Safari allows the clip's sound
+    const session = prepareStoryVideo(video);
+    setSt({ s: "loading", p: 0 });
+    const frameUrl = `${url}${url.includes("?") ? "&" : "?"}hole=1`;
+    renderStoryVideo(session, frameUrl, (p) => setSt({ s: "loading", p }))
+      .then((f) => {
+        closeStoryVideo(session);
+        cleanup();
+        objUrl.current = URL.createObjectURL(f);
+        setSt({ s: "ready", file: new File([f], filename.replace(/\.png$/, f.type.includes("webm") ? ".webm" : ".mp4"), { type: f.type }), src: objUrl.current, video: true });
+      })
+      .catch(() => {
+        closeStoryVideo(session);
+        load(); // fall back to the still image
+      });
+  }
+
   function openSheet() {
     setOpen(true);
-    if (st.s !== "ready" && st.s !== "loading") load();
+    if (st.s === "ready" || st.s === "loading") return;
+    if (video && canRecord()) renderVideo();
+    else load();
   }
 
   function save(f: File) {
@@ -116,7 +144,11 @@ export function ShareButton({
                   className="relative aspect-[9/16] h-[min(70svh,640px)] max-w-full overflow-hidden rounded-[22px] bg-white/[0.04] ring-1 ring-white/10"
                 >
                   {st.s === "ready" ? (
-                    <img src={st.src} alt="Story preview" className="size-full object-contain" />
+                    st.video ? (
+                      <video src={st.src} autoPlay loop muted playsInline className="size-full object-contain" />
+                    ) : (
+                      <img src={st.src} alt="Story preview" className="size-full object-contain" />
+                    )
                   ) : st.s === "error" ? (
                     <div className="grid size-full place-items-center p-6 text-center text-sm text-mute">
                       <div>
@@ -129,8 +161,20 @@ export function ShareButton({
                   ) : (
                     <div className="grid size-full place-items-center">
                       <div className="flex flex-col items-center gap-3 text-xs text-mute">
-                        <span className="size-7 animate-spin rounded-full border-2 border-white/15 border-t-accent" />
-                        Rendering story…
+                        {st.s === "loading" && st.p != null ? (
+                          <>
+                            <div className="h-1.5 w-40 overflow-hidden rounded-full bg-white/10">
+                              <div className="h-full rounded-full bg-accent transition-[width] duration-200" style={{ width: `${Math.round(st.p * 100)}%` }} />
+                            </div>
+                            Recording video story… {Math.round(st.p * 100)}%
+                            <span className="max-w-48 text-center text-[11px] text-mute/80">Keep this screen open — it plays the clip once.</span>
+                          </>
+                        ) : (
+                          <>
+                            <span className="size-7 animate-spin rounded-full border-2 border-white/15 border-t-accent" />
+                            Rendering story…
+                          </>
+                        )}
                       </div>
                     </div>
                   )}
