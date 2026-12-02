@@ -7,6 +7,7 @@ import { currentPlayer } from "@/lib/session";
 import { allAwards, SEASON_AWARD_LABEL } from "@/lib/awards";
 import { AwardIcon } from "@/components/player-card";
 import { honorsFor, weekStart } from "@/lib/honors";
+import { winners } from "@/lib/clips";
 
 const SEASON_ICON = { pots: "crown", boot: "boot", assist: "assist" } as const;
 
@@ -17,7 +18,26 @@ const ROLE_LABEL = { admin: "Captain", captain: "Captain", player: null } as con
 
 export default async function SquadPage() {
   const lastWeek = new Date(weekStart().getTime() - 7 * 86400000);
-  const [players, me, awards, honors] = await Promise.all([listPlayers(), currentPlayer(), allAwards(), honorsFor(lastWeek).catch(() => null)]);
+  const [players, me, awards, honors, gotw, notw] = await Promise.all([
+    listPlayers(),
+    currentPlayer(),
+    allAwards(),
+    honorsFor(lastWeek).catch(() => null),
+    winners("gotw").catch(() => []),
+    winners("notw").catch(() => []),
+  ]);
+  // Showdown wins per player slug
+  const count = (list: { featuring: { slug: string } | null; assist?: { slug: string } | null }[], pick: "featuring" | "assist") => {
+    const m = new Map<string, number>();
+    for (const w of list) {
+      const s = pick === "assist" ? w.assist?.slug : w.featuring?.slug;
+      if (s) m.set(s, (m.get(s) ?? 0) + 1);
+    }
+    return m;
+  };
+  const goals = count(gotw, "featuring");
+  const assists = count(gotw, "assist");
+  const nyunda = count(notw, "featuring");
   // last week's Player of the Week wears a gold number for the week, the Player of the Weak a red one
   const potwId = honors?.potw?.playerId ?? null;
   const weakId = honors?.wpotw?.playerId ?? null;
@@ -111,18 +131,36 @@ export default async function SquadPage() {
                     <p className="mt-1 truncate text-xs text-mute">
                       {[p.primary_position, ...p.secondary_positions].join(" · ")}
                     </p>
-                    {a && (a.potw > 0 || a.weak > 0) && (
+                    {((a && (a.potw > 0 || a.weak > 0)) || goals.has(p.slug) || assists.has(p.slug) || nyunda.has(p.slug)) && (
                       <p className="mt-2 flex flex-wrap gap-1">
-                        {a.potw > 0 && (
+                        {a && a.potw > 0 && (
                           <span title="Player of the Week" className="flex items-center gap-0.5 rounded-full bg-gold/15 px-1.5 py-0.5 text-[10px] font-semibold text-gold">
                             <AwardIcon kind="trophy" className="size-3" />
                             {a.potw}
                           </span>
                         )}
-                        {a.weak > 0 && (
+                        {goals.has(p.slug) && (
+                          <span title="Goal of the Week" className="flex items-center gap-0.5 rounded-full bg-gold/15 px-1.5 py-0.5 text-[10px] font-semibold text-gold">
+                            <AwardIcon kind="clip" className="size-3" />
+                            {goals.get(p.slug)}
+                          </span>
+                        )}
+                        {assists.has(p.slug) && (
+                          <span title="Assist of the Week" className="flex items-center gap-0.5 rounded-full bg-[#8AB4FF]/15 px-1.5 py-0.5 text-[10px] font-semibold text-[#8AB4FF]">
+                            <AwardIcon kind="assist" className="size-3" />
+                            {assists.get(p.slug)}
+                          </span>
+                        )}
+                        {a && a.weak > 0 && (
                           <span title="Player of the Weak" className="flex items-center gap-0.5 rounded-full bg-depleted/15 px-1.5 py-0.5 text-[10px] font-semibold text-[#FF6B61]">
                             <AwardIcon kind="sad" className="size-3" />
                             {a.weak}
+                          </span>
+                        )}
+                        {nyunda.has(p.slug) && (
+                          <span title="Nyunda of the Week" className="flex items-center gap-0.5 rounded-full bg-depleted/15 px-1.5 py-0.5 text-[10px] font-semibold text-[#FF6B61]">
+                            <AwardIcon kind="blunder" className="size-3" />
+                            {nyunda.get(p.slug)}
                           </span>
                         )}
                       </p>
