@@ -21,9 +21,9 @@ export async function GET(req: Request) {
   const sideNote = asAssist ? `Goal by ${w.featuring?.name ?? w.submitter.name}` : fame && w.assist ? `Assist by ${w.assist.name}` : null;
 
   return story(
-    <Frame crest={crest} art={asAssist ? "aotw" : fame ? "gotw" : "notw"} eyebrow={asAssist ? "ASSIST OF THE WEEK" : fame ? "GOAL OF THE WEEK" : "NYUNDA OF THE WEEK"} accent={accent} glow={fame ? "rgba(221,177,104,0.38)" : "rgba(255,69,58,0.32)"}>
-      <div style={{ display: "flex", marginTop: 14, fontSize: 30, color: C.mute }}>{w.weekLabel}</div>
-      {/* fixed positions so the video renderer knows exactly where the clip window is */}
+    <Frame crest={crest} art={asAssist ? "aotw" : fame ? "gotw" : "notw"} eyebrow={asAssist ? "ASSIST OF THE WEEK" : fame ? "GOAL OF THE WEEK" : "NYUNDA OF THE WEEK"} accent={accent} glow={fame ? "rgba(221,177,104,0.38)" : "rgba(255,69,58,0.32)"}
+      overlay={
+        <div style={{ display: "flex", position: "absolute", left: 0, top: 0, width: 1080, height: 1920 }}>
       <div style={{ display: "flex", position: "absolute", left: R.x, top: R.y, width: R.w, height: R.h, borderRadius: R.radius, overflow: "hidden", border: `${R.border}px solid ${accent}`, background: "#000", alignItems: "center", justifyContent: "center" }}>
         {thumb ? (
           <img src={thumb} width={R.w} height={R.h} alt="" style={{ objectFit: "cover" }} />
@@ -33,7 +33,7 @@ export async function GET(req: Request) {
           <div style={{ display: "flex", fontSize: 44, fontWeight: 800, letterSpacing: 6, color: C.mute }}>{fame ? "WORLDIE" : "NYUNDA"}</div>
         )}
       </div>
-      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", position: "absolute", left: 0, right: 0, top: R.y + R.h + 50, bottom: 130 }}>
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", position: "absolute", left: 0, width: 1080, top: R.y + R.h + 50, height: 1920 - 140 - (R.y + R.h + 50) }}>
         {w.caption && (
           <div style={{ display: "flex", width: 900, justifyContent: "center", textAlign: "center", fontSize: 60, fontWeight: 800, letterSpacing: -2, lineHeight: 1.1 }}>{`“${w.caption}”`}</div>
         )}
@@ -46,6 +46,10 @@ export async function GET(req: Request) {
           {`${w.votes ?? 0} VOTES`}
         </div>
       </div>
+        </div>
+      }
+    >
+      <div style={{ display: "flex", marginTop: 14, fontSize: 30, color: C.mute }}>{w.weekLabel}</div>
     </Frame>,
   );
 }

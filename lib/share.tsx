@@ -198,6 +198,7 @@ export function Frame({
   accent = C.volt,
   glow = "rgba(215,255,58,0.18)",
   art = "plain",
+  overlay,
   children,
 }: {
   crest: string | null;
@@ -205,6 +206,8 @@ export function Frame({
   accent?: string;
   glow?: string;
   art?: Art;
+  /** absolutely positioned layer measured from the canvas' top-left corner (not the content column) */
+  overlay?: ReactNode;
   children: ReactNode;
 }) {
   const layer = artLayer(art, accent);
@@ -234,6 +237,7 @@ export function Frame({
       </div>
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", flex: 1, width: "100%" }}>{children}</div>
       <div style={{ display: "flex", fontSize: 30, fontWeight: 700, color: C.mute, letterSpacing: 1 }}>{"#WeAreRevorfest"}</div>
+      {overlay}
     </div>
   );
 }
