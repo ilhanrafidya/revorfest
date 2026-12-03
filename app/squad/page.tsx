@@ -4,12 +4,11 @@ import { Reveal } from "@/components/motion-primitives";
 import { PlayerAvatar } from "@/components/player-avatar";
 import { avatarUrl, listPlayers } from "@/lib/players";
 import { currentPlayer } from "@/lib/session";
-import { allAwards, SEASON_AWARD_LABEL } from "@/lib/awards";
+import { allAwards } from "@/lib/awards";
 import { AwardIcon } from "@/components/player-card";
 import { honorsFor, weekStart } from "@/lib/honors";
 import { winners } from "@/lib/clips";
 
-const SEASON_ICON = { pots: "crown", boot: "cleat", assist: "assist" } as const;
 
 export const metadata: Metadata = { title: "Squad" };
 
@@ -38,6 +37,10 @@ export default async function SquadPage() {
   const goals = count(gotw, "featuring");
   const assists = count(gotw, "assist");
   const nyunda = count(notw, "featuring");
+  const latestSeason = Math.max(0, ...[...awards.values()].flatMap((a) => a.season.map((s) => s.n)));
+  const champion = [...awards.entries()].find(([, a]) => a.season.some((s) => s.kind === "pots" && s.n === latestSeason));
+  const championId = champion?.[0] ?? null;
+  const championLabel = champion?.[1].season.find((s) => s.kind === "pots" && s.n === latestSeason)?.season.replace(/^Season\s*/i, "S") ?? null;
   // last week's Player of the Week wears a gold number for the week, the Player of the Weak a red one
   const potwId = honors?.potw?.playerId ?? null;
   const weakId = honors?.wpotw?.playerId ?? null;
@@ -72,18 +75,26 @@ export default async function SquadPage() {
           {players.map((p, i) => {
             const a = awards.get(p.id);
             const tone = p.id === potwId ? "gold" : p.id === weakId ? "weak" : null;
+            const champ = p.id === championId;
+            const seasonCount = (k: "pots" | "boot" | "assist") => a?.season.filter((s) => s.kind === k).length ?? 0;
             return (
             <Reveal key={p.id} delay={Math.min(i * 0.04, 0.4)}>
               <Link
                 href={`/squad/${p.slug}`}
                 className={`tile group block h-full p-4 transition hover:border-white/20 active:scale-[0.98] md:p-5 ${
-                  me?.id === p.id ? "ring-1 ring-accent/40" : ""
+                  champ
+                    ? "!border-[#A78BFA]/55 bg-[radial-gradient(120%_70%_at_100%_0%,rgba(139,92,246,0.16),transparent_60%)] shadow-[0_0_0_1px_rgba(167,139,250,0.12),0_0_32px_rgba(139,92,246,0.25)]"
+                    : me?.id === p.id
+                      ? "ring-1 ring-accent/40"
+                      : ""
                 }`}
               >
                 <span
                   aria-hidden
                   className={`text-display pointer-events-none absolute -right-2 -top-3 text-[6.5rem] transition md:text-[8rem] ${
-                    tone === "gold"
+                    champ
+                      ? "bg-gradient-to-b from-[#C4B5FD]/55 via-[#7C3AED]/15 to-transparent bg-clip-text text-transparent"
+                      : tone === "gold"
                       ? "bg-gradient-to-b from-[#F7E2B0]/45 via-[#DDB168]/25 to-transparent bg-clip-text text-transparent"
                       : tone === "weak"
                         ? "text-depleted/[0.16]"
@@ -94,22 +105,7 @@ export default async function SquadPage() {
                 </span>
                 <div className="relative flex h-full flex-col gap-4">
                   <div className="flex items-start justify-between gap-2">
-                    <PlayerAvatar name={p.display_name} src={avatarUrl(p)} className="size-16 text-lg md:size-20" />
-                    {a && a.season.length > 0 && (
-                      <div className="flex flex-col items-end gap-1.5">
-                        {a.season.slice(0, 3).map((s, k) => (
-                          <span
-                            key={k}
-                            title={`${SEASON_AWARD_LABEL[s.kind]} · ${s.season}`}
-                            className={`grid size-9 place-items-center rounded-full md:size-10 ${
-                              s.kind === "pots" ? "bg-gold text-[#2b1d03] shadow-[0_0_24px_rgba(221,177,104,0.45)]" : "bg-gold/15 text-gold ring-1 ring-gold/40"
-                            }`}
-                          >
-                            <AwardIcon kind={SEASON_ICON[s.kind]} className="size-5" />
-                          </span>
-                        ))}
-                      </div>
-                    )}
+                    <PlayerAvatar name={p.display_name} src={avatarUrl(p)} className={`size-16 text-lg md:size-20 ${champ ? "ring-2 ring-[#A78BFA]/60" : ""}`} />
                   </div>
                   <div className="mt-auto">
                     <p className="flex items-baseline gap-2">
@@ -121,6 +117,9 @@ export default async function SquadPage() {
                       >
                         #{p.jersey_number}
                       </span>
+                      {champ && championLabel && (
+                        <span className="rounded-full bg-gradient-to-r from-[#C4B5FD] to-[#8B5CF6] px-2 py-0.5 text-[10px] font-semibold text-[#1a0b3d]">{championLabel} Champion</span>
+                      )}
                       {ROLE_LABEL[p.role] && (
                         <span className="rounded-full bg-gold/15 px-2 py-0.5 text-[10px] font-semibold text-gold">
                           {ROLE_LABEL[p.role]}
@@ -131,8 +130,26 @@ export default async function SquadPage() {
                     <p className="mt-1 truncate text-xs text-mute">
                       {[p.primary_position, ...p.secondary_positions].join(" · ")}
                     </p>
-                    {((a && (a.potw > 0 || a.weak > 0)) || goals.has(p.slug) || assists.has(p.slug) || nyunda.has(p.slug)) && (
+                    {((a && (a.potw > 0 || a.weak > 0 || a.season.length > 0)) || goals.has(p.slug) || assists.has(p.slug) || nyunda.has(p.slug)) && (
                       <p className="mt-2 flex flex-wrap gap-1">
+                        {seasonCount("pots") > 0 && (
+                          <span title="Player of the Season" className="flex items-center gap-0.5 rounded-full bg-gradient-to-r from-[#C4B5FD] to-[#8B5CF6] px-1.5 py-0.5 text-[10px] font-semibold text-[#1a0b3d]">
+                            <AwardIcon kind="crown" className="size-3" />
+                            {seasonCount("pots")}
+                          </span>
+                        )}
+                        {seasonCount("boot") > 0 && (
+                          <span title="Golden Boot" className="flex items-center gap-0.5 rounded-full bg-[#A78BFA]/15 px-1.5 py-0.5 text-[10px] font-semibold text-[#C4B5FD]">
+                            <AwardIcon kind="cleat" className="size-3" />
+                            {seasonCount("boot")}
+                          </span>
+                        )}
+                        {seasonCount("assist") > 0 && (
+                          <span title="Playmaker" className="flex items-center gap-0.5 rounded-full bg-[#A78BFA]/15 px-1.5 py-0.5 text-[10px] font-semibold text-[#C4B5FD]">
+                            <AwardIcon kind="assist" className="size-3" />
+                            {seasonCount("assist")}
+                          </span>
+                        )}
                         {a && a.potw > 0 && (
                           <span title="Player of the Week" className="flex items-center gap-0.5 rounded-full bg-gold/15 px-1.5 py-0.5 text-[10px] font-semibold text-gold">
                             <AwardIcon kind="trophy" className="size-3" />

@@ -4,10 +4,14 @@ import { seasonByNumber } from "@/lib/seasons";
 import { C, Hero, Frame, Stat, asset, avatarData, story } from "@/lib/share";
 
 const META = {
-  pots: { eyebrow: "PLAYER OF THE SEASON", glow: "rgba(221,177,104,0.42)" },
-  boot: { eyebrow: "GOLDEN BOOT", glow: "rgba(221,177,104,0.36)" },
-  assist: { eyebrow: "PLAYMAKER", glow: "rgba(221,177,104,0.36)" },
+  pots: { eyebrow: "PLAYER OF THE SEASON", glow: "rgba(139,92,246,0.42)" },
+  boot: { eyebrow: "GOLDEN BOOT", glow: "rgba(139,92,246,0.36)" },
+  assist: { eyebrow: "PLAYMAKER", glow: "rgba(139,92,246,0.36)" },
 } as const;
+
+// season awards are violet (gold is the weekly prestige colour)
+const V = "#A78BFA";
+const VHI = "#D9CCFF";
 
 /** One season award, one player — only once the EA season has finished. */
 export async function GET(req: Request) {
@@ -26,12 +30,12 @@ export async function GET(req: Request) {
   const hero = kind === "boot" ? { v: String(l.goals), k: "GOALS" } : kind === "assist" ? { v: String(l.assists), k: "ASSISTS" } : { v: l.avgRating.toFixed(1), k: "AVG RATING" };
 
   return story(
-    <Frame crest={crest} art={kind === "pots" ? "pots" : kind === "boot" ? "boot" : "playmaker"} eyebrow={META[kind].eyebrow} accent={C.gold} glow={META[kind].glow}>
+    <Frame crest={crest} art={kind === "pots" ? "pots" : kind === "boot" ? "boot" : "playmaker"} eyebrow={META[kind].eyebrow} accent={V} glow={META[kind].glow}>
       <div style={{ display: "flex", marginTop: 14, fontSize: 30, color: C.mute }}>{`EA FC 27 · ${season.name}`}</div>
-      <Hero avatar={av} name={l.name} gamertag={l.gamertag} number={l.number} size={460} ring={C.gold} nameColor="#F7E2B0" tint="rgba(221,177,104,0.5)" />
+      <Hero avatar={av} name={l.name} gamertag={l.gamertag} number={l.number} size={460} ring={V} nameColor="#EDE7FF" tint="rgba(167,139,250,0.55)" />
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", marginTop: 60 }}>
-        <div style={{ display: "flex", fontSize: 200, fontWeight: 800, letterSpacing: -8, lineHeight: 1, color: C.goldHi }}>{hero.v}</div>
-        <div style={{ display: "flex", fontSize: 30, letterSpacing: 8, color: C.gold, fontWeight: 700 }}>{hero.k}</div>
+        <div style={{ display: "flex", fontSize: 200, fontWeight: 800, letterSpacing: -8, lineHeight: 1, color: VHI }}>{hero.v}</div>
+        <div style={{ display: "flex", fontSize: 30, letterSpacing: 8, color: V, fontWeight: 700 }}>{hero.k}</div>
       </div>
       <div style={{ display: "flex", marginTop: "auto", marginBottom: 70 }}>
         {kind === "pots" ? (

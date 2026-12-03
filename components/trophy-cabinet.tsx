@@ -20,6 +20,8 @@ export type Item = {
 
 export type Tone = Record<Item["tone"], { box: string; icon: string; btn: string }>;
 const TONE: Tone = {
+  violetSolid: { box: "ring-1 ring-[#A78BFA]/50 bg-[#8B5CF6]/[0.08]", icon: "bg-gradient-to-br from-[#C4B5FD] to-[#8B5CF6] text-[#1a0b3d]", btn: "bg-[#A78BFA]/20 text-[#C4B5FD]" },
+  violet: { box: "ring-1 ring-[#A78BFA]/30", icon: "bg-[#A78BFA]/15 text-[#C4B5FD]", btn: "bg-[#A78BFA]/15 text-[#C4B5FD]" },
   goldSolid: { box: "ring-1 ring-gold/50 bg-gold/[0.08]", icon: "bg-gold text-[#2b1d03]", btn: "bg-gold/20 text-gold" },
   gold: { box: "ring-1 ring-gold/25", icon: "bg-gold/15 text-gold", btn: "bg-gold/15 text-gold" },
   red: { box: "ring-1 ring-depleted/25", icon: "bg-depleted/15 text-[#FF6B61]", btn: "bg-depleted/15 text-[#FF6B61]" },
@@ -56,7 +58,7 @@ export function TrophyCabinet({
     items.push({
       group: a.kind,
       key: `s-${a.kind}-${a.n}`,
-      tone: a.kind === "pots" ? "goldSolid" : "gold",
+      tone: a.kind === "pots" ? "violetSolid" : "violet",
       icon: SEASON[a.kind].icon,
       title: SEASON[a.kind].title,
       sub: `${a.season}${a.kind === "boot" ? ` · ${a.value} goals` : a.kind === "assist" ? ` · ${a.value} assists` : ""}`,

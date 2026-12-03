@@ -136,20 +136,21 @@ const frame = (color: string, o: number, inset = 40, r = 44, w = 2) =>
 /** Kept deliberately quiet: one hairline frame + at most one faint motif per award. */
 function artLayer(art: Art, accent: string): string | null {
   const GOLD = "#DDB168";
+  const VIOLET = "#A78BFA"; // season awards
   switch (art) {
     case "pots":
-      return svg(rays(GOLD, 16, 0.035) + frame(GOLD, 0.55, 36, 46, 2.5) + frame(GOLD, 0.2, 54, 32, 1.5));
+      return svg(rays(VIOLET, 16, 0.04) + frame(VIOLET, 0.6, 36, 46, 2.5) + frame(VIOLET, 0.22, 54, 32, 1.5));
     case "potw":
       return svg(rays(GOLD, 14, 0.03) + frame(GOLD, 0.32));
     case "boot":
       return svg(
-        frame(GOLD, 0.32) +
-          `<g transform="translate(600 1260) rotate(-18)" fill="none" stroke="${GOLD}" stroke-opacity="0.07" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"><path d="M-380 40 L-380 -180 L-160 -180 L-120 -40 C40 -10 220 20 330 90 C370 115 360 170 320 170 L-380 170 Z"/></g>`,
+        frame(VIOLET, 0.34) +
+          `<g transform="translate(600 1260) rotate(-18)" fill="none" stroke="${VIOLET}" stroke-opacity="0.07" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"><path d="M-380 40 L-380 -180 L-160 -180 L-120 -40 C40 -10 220 20 330 90 C370 115 360 170 320 170 L-380 170 Z"/></g>`,
       );
     case "playmaker":
     case "maestro":
     case "aotw": {
-      const c = art === "playmaker" ? GOLD : "#8AB4FF";
+      const c = art === "playmaker" ? VIOLET : "#8AB4FF";
       const nodes: [number, number][] = [[170, 1560], [420, 1290], [260, 900], [700, 1080], [880, 700]];
       let paths = "";
       for (let k = 0; k < nodes.length - 1; k++) {
