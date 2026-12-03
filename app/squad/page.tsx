@@ -108,7 +108,7 @@ export default async function SquadPage() {
                     <PlayerAvatar name={p.display_name} src={avatarUrl(p)} className={`size-16 text-lg md:size-20 ${champ ? "ring-2 ring-[#A78BFA]/60" : ""}`} />
                   </div>
                   <div className="mt-auto">
-                    <p className="flex items-baseline gap-2">
+                    <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
                       <span
                         title={tone === "gold" ? `Player of the Week · ${honors?.label}` : tone === "weak" ? `Player of the Weak · ${honors?.label}` : undefined}
                         className={`text-sm font-bold tabular-nums ${
@@ -118,10 +118,10 @@ export default async function SquadPage() {
                         #{p.jersey_number}
                       </span>
                       {champ && championLabel && (
-                        <span className="rounded-full bg-gradient-to-r from-[#C4B5FD] to-[#8B5CF6] px-2 py-0.5 text-[10px] font-semibold text-[#1a0b3d]">{championLabel} Champion</span>
+                        <span className="whitespace-nowrap rounded-full bg-gradient-to-r from-[#C4B5FD] to-[#8B5CF6] px-2 py-0.5 text-[10px] font-semibold leading-4 text-[#1a0b3d]">{championLabel} Champion</span>
                       )}
                       {ROLE_LABEL[p.role] && (
-                        <span className="rounded-full bg-gold/15 px-2 py-0.5 text-[10px] font-semibold text-gold">
+                        <span className="whitespace-nowrap rounded-full bg-gold/15 px-2 py-0.5 text-[10px] font-semibold leading-4 text-gold">
                           {ROLE_LABEL[p.role]}
                         </span>
                       )}
