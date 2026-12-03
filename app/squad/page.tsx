@@ -121,8 +121,13 @@ export default async function SquadPage() {
                         <span className="whitespace-nowrap rounded-full bg-gradient-to-r from-[#C4B5FD] to-[#8B5CF6] px-2 py-0.5 text-[10px] font-semibold leading-4 text-[#1a0b3d]">{championLabel} Champion</span>
                       )}
                       {ROLE_LABEL[p.role] && (
-                        <span className="whitespace-nowrap rounded-full bg-gold/15 px-2 py-0.5 text-[10px] font-semibold leading-4 text-gold">
-                          {ROLE_LABEL[p.role]}
+                        // armband-style "C", like the captain marker in-game
+                        <span
+                          title={ROLE_LABEL[p.role] ?? undefined}
+                          aria-label={ROLE_LABEL[p.role] ?? undefined}
+                          className="grid size-[18px] shrink-0 place-items-center rounded-[5px] bg-gold text-[11px] font-extrabold leading-none text-[#2b1d03]"
+                        >
+                          C
                         </span>
                       )}
                     </p>
