@@ -9,7 +9,7 @@ export type ClipHonours = { gotw: ClipWin[]; assist: ClipWin[]; notw: ClipWin[] 
 export type Item = {
   group: string;
   key: string;
-  tone: "gold" | "goldSolid" | "red" | "volt" | "blue" | "sky";
+  tone: "gold" | "goldSolid" | "violet" | "violetSolid" | "red" | "volt" | "blue" | "sky";
   icon: string;
   title: string;
   sub: string;
