@@ -120,6 +120,9 @@ export default async function SquadPage() {
                       {champ && championLabel && (
                         <span className="whitespace-nowrap rounded-full bg-gradient-to-r from-[#C4B5FD] to-[#8B5CF6] px-2 py-0.5 text-[10px] font-semibold leading-4 text-[#1a0b3d]">{championLabel} Champion</span>
                       )}
+                    </p>
+                    <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-lg font-semibold tracking-tight">
+                      <span className="truncate">{p.display_name}</span>
                       {ROLE_LABEL[p.role] && (
                         // armband-style "C", like the captain marker in-game
                         <span
@@ -131,7 +134,6 @@ export default async function SquadPage() {
                         </span>
                       )}
                     </p>
-                    <p className="mt-0.5 truncate text-lg font-semibold tracking-tight">{p.display_name}</p>
                     <p className="mt-1 truncate text-xs text-mute">
                       {[p.primary_position, ...p.secondary_positions].join(" · ")}
                     </p>
