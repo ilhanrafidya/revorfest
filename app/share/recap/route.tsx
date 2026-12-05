@@ -23,7 +23,7 @@ export async function GET(req: Request) {
     { k: "TOP SCORER", l: a.scorer, v: a.scorer && `${a.scorer.goals} G` },
     { k: "TOP ASSIST", l: a.assister, v: a.assister && `${a.assister.assists} A` },
     { k: "MOST MOTM", l: a.motm, v: a.motm && `${a.motm.motm}×` },
-    { k: "MATCHES", l: null, v: String(r.matches.length) },
+    { k: "BEST TACKLER", l: a.tackling, v: a.tackling && a.tackling.tacklePct != null ? `${Math.round(a.tackling.tacklePct)}%` : null },
   ];
 
   return story(

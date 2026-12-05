@@ -22,6 +22,9 @@ export type RecapLine = {
   passMade: number;
   passAtt: number;
   passPct: number | null;
+  tackles: number;
+  tackleAtt: number;
+  tacklePct: number | null;
   score: number;
 };
 
@@ -36,6 +39,7 @@ export type Recap = {
     mvp: RecapLine | null;
     rating: RecapLine | null;
     passing: RecapLine | null;
+    tackling: RecapLine | null;
     scorer: RecapLine | null;
     assister: RecapLine | null;
     motm: RecapLine | null;
@@ -68,7 +72,7 @@ export async function rangeRecap(start: Date, end: Date, closed = true): Promise
                sum(mp.goals)::int AS goals, sum(mp.assists)::int AS assists,
                sum(CASE WHEN mp.motm THEN 1 ELSE 0 END)::int AS motm,
                sum(CASE WHEN mp.clean_sheet THEN 1 ELSE 0 END)::int AS clean_sheets,
-               sum(mp.tackles_made)::int AS tackles, sum(mp.saves)::int AS saves,
+               sum(mp.tackles_made)::int AS tackles, sum(mp.tackle_attempts)::int AS tackle_att, sum(mp.saves)::int AS saves,
                sum(mp.passes_made)::int AS pass_made, sum(mp.pass_attempts)::int AS pass_att,
                mode() WITHIN GROUP (ORDER BY mp.position) AS position,
                p.id AS player_id, p.slug, p.display_name, p.jersey_number, p.avatar_version, (p.avatar_b64 IS NOT NULL) AS has_avatar
@@ -87,6 +91,7 @@ export async function rangeRecap(start: Date, end: Date, closed = true): Promise
       motm: number;
       clean_sheets: number;
       tackles: number;
+      tackle_att: number;
       saves: number;
       pass_made: number;
       pass_att: number;
@@ -123,6 +128,9 @@ export async function rangeRecap(start: Date, end: Date, closed = true): Promise
     passMade: r.pass_made,
     passAtt: r.pass_att,
     passPct: r.pass_att > 0 ? (r.pass_made / r.pass_att) * 100 : null,
+    tackles: r.tackles,
+    tackleAtt: r.tackle_att,
+    tacklePct: r.tackle_att > 0 ? (r.tackles / r.tackle_att) * 100 : null,
     score: potwScore({
       gamertag: r.gamertag,
       matches: r.matches,
@@ -144,6 +152,9 @@ export async function rangeRecap(start: Date, end: Date, closed = true): Promise
   const passMadeAll = lines.reduce((a, l) => a + l.passMade, 0);
   const passAttAll = lines.reduce((a, l) => a + l.passAtt, 0);
   const teamPass = passAttAll ? passMadeAll / passAttAll : 0;
+  const tackMadeAll = lines.reduce((a, l) => a + l.tackles, 0);
+  const tackAttAll = lines.reduce((a, l) => a + l.tackleAtt, 0);
+  const teamTackle = tackAttAll ? tackMadeAll / tackAttAll : 0;
   const shrink = (value: number, n: number, team: number) => (n * value + PRIOR * team) / (n + PRIOR);
   const best = (key: (l: RecapLine) => number | null) =>
     lines.reduce<RecapLine | null>((top, l) => {
@@ -178,6 +189,8 @@ export async function rangeRecap(start: Date, end: Date, closed = true): Promise
       mvp: best((l) => shrink(l.score, l.matches, teamScore)),
       rating: best((l) => shrink(l.avgRating, l.matches, teamRating)),
       passing: best((l) => (l.passAtt >= 1 ? shrink(l.passMade / l.passAtt, l.matches, teamPass) : null)),
+      // success rate pulled toward the team rate by attempts, so 1/1 doesn't beat 9/11
+      tackling: best((l) => (l.tackleAtt >= 1 ? (l.tackles + 3 * teamTackle) / (l.tackleAtt + 3) : null)),
       scorer: mostBy("goals"),
       assister: mostBy("assists"),
       motm: mostBy("motm"),

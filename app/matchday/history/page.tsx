@@ -33,6 +33,7 @@ function RecapBlock({ r, lineup }: { r: Recap | null; lineup: ReactNode }) {
     ? ([
         a.rating && { k: "Best rating", l: a.rating, v: a.rating.avgRating.toFixed(1) },
         a.passing && a.passing.passPct != null && { k: "Best passing", l: a.passing, v: `${Math.round(a.passing.passPct)}%` },
+        a.tackling && a.tackling.tacklePct != null && { k: "Best tackler", l: a.tackling, v: `${Math.round(a.tackling.tacklePct)}% · ${a.tackling.tackles}/${a.tackling.tackleAtt}` },
         a.scorer && { k: "Top scorer", l: a.scorer, v: `${a.scorer.goals} G` },
         a.assister && { k: "Top assist", l: a.assister, v: `${a.assister.assists} A` },
         a.motm && { k: "Most MOTM", l: a.motm, v: `${a.motm.motm}×` },
