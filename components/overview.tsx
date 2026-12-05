@@ -9,7 +9,7 @@ import { currentDivision } from "@/lib/club-division";
 import { finishedSeasons, seasonAt } from "@/lib/seasons";
 import { MIN_SEASON_MATCHES, seasonWinners } from "@/lib/awards";
 import { Countdown } from "./countdown";
-import { seasonTable } from "@/lib/honors";
+import { seasonTable as tableForSeason } from "@/lib/honors";
 import { honorsFor, weekStart } from "@/lib/honors";
 import { timeAgo } from "@/lib/format";
 import { currentMatchday, matchdayRoster } from "@/lib/matchday";
@@ -58,7 +58,7 @@ async function loadOverview() {
       honorsFor(thisWeek),
       honorsFor(new Date(thisWeek.getTime() - 7 * 86400000)),
       lastSync(),
-      seasonTable(season, new Date()),
+      tableForSeason(season, new Date()),
       clubHistory(30),
       leagueForm(5),
       recordBetween(season.start, new Date()),
@@ -168,12 +168,12 @@ function Spark({ values }: { values: number[] }) {
     <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" className="h-14 w-full" aria-hidden>
       <defs>
         <linearGradient id="spark-fill" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stopColor={up ? "#D7FF3A" : "#FF453A"} stopOpacity="0.25" />
-          <stop offset="1" stopColor={up ? "#D7FF3A" : "#FF453A"} stopOpacity="0" />
+          <stop offset="0" style={{ stopColor: up ? "var(--accent)" : "#FF453A", stopOpacity: 0.25 }} />
+          <stop offset="1" style={{ stopColor: up ? "var(--accent)" : "#FF453A", stopOpacity: 0 }} />
         </linearGradient>
       </defs>
       <polygon points={`0,${h} ${pts.join(" ")} ${w},${h}`} fill="url(#spark-fill)" />
-      <polyline points={pts.join(" ")} fill="none" stroke={up ? "#D7FF3A" : "#FF453A"} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" className="spark-draw" />
+      <polyline points={pts.join(" ")} fill="none" style={{ stroke: up ? "var(--accent)" : "#FF453A" }} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" className="spark-draw" />
     </svg>
   );
 }
@@ -378,7 +378,7 @@ export async function Overview() {
                       {club.road.leagueForm.map((r, k) => (
                         <span
                           key={k}
-                          className={`grid size-7 place-items-center rounded-full text-[11px] font-bold ${r === "W" ? "bg-win text-black" : r === "L" ? "bg-depleted/80 text-white" : "bg-white/15"}`}
+                          className={`grid size-7 place-items-center rounded-full text-[11px] font-bold ${r === "W" ? "bg-win text-on-accent" : r === "L" ? "bg-depleted/15 text-depleted" : "bg-white/12 text-chalk"}`}
                         >
                           {r}
                         </span>

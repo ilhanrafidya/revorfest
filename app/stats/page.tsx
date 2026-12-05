@@ -12,7 +12,7 @@ import { ResultPill, WhoLink } from "@/components/stat-bits";
 import { MIN_MATCHES, honorsFor, weekStart, type WeeklyLine } from "@/lib/honors";
 import { MATCH_TYPE_LABEL, matchDate, timeAgo } from "@/lib/format";
 import { lastSync, leaderboards, recentMatches, seasonBoards, type BoardEntry } from "@/lib/stats";
-import { seasonTable } from "@/lib/honors";
+import { seasonTable as tableForSeason } from "@/lib/honors";
 import { finishedSeasons, seasonAt } from "@/lib/seasons";
 import { Countdown } from "@/components/countdown";
 import { seasonWinners, MIN_SEASON_MATCHES } from "@/lib/awards";
@@ -31,8 +31,8 @@ export default async function StatsPage() {
     recentMatches(15),
     honorsFor(thisWeek),
     honorsFor(lastWeek),
-    seasonTable(season, new Date()),
-    lastSeason ? seasonTable(lastSeason, lastSeason.end) : Promise.resolve([]),
+    tableForSeason(season, new Date()),
+    lastSeason ? tableForSeason(lastSeason, lastSeason.end) : Promise.resolve([]),
   ]);
   const history = await clubSeasons().catch(() => null);
   const [wk] = (await db()`SELECT count(*) FILTER (WHERE result = 'W')::int AS w, count(*) FILTER (WHERE result = 'D')::int AS d,

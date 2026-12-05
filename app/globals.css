@@ -23,7 +23,7 @@
   --color-accent-2: var(--accent-2);
   --color-on-accent: var(--on-accent);
   --color-glow: var(--glow);
-  --color-win: #d7ff3a;
+  --color-win: var(--accent); /* wins follow the kit accent */
 }
 
 /* Kit-aware theme: the active matchday kit re-tints the accent layer */
