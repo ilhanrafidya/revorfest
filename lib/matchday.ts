@@ -31,7 +31,7 @@ export async function currentMatchday(): Promise<Matchday | null> {
   const rows = (await db()`
     SELECT id, scheduled_at, formation, kit, note, status FROM matchdays
     WHERE status = 'open'
-    ORDER BY (scheduled_at < now() - interval '6 hours'), scheduled_at ASC
+    ORDER BY (scheduled_at < now() - interval '10 hours'), scheduled_at ASC
     LIMIT 1`) as Matchday[];
   const m = rows[0];
   return m ? { ...m, scheduled_at: new Date(m.scheduled_at).toISOString() } : null;
