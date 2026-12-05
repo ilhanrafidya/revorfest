@@ -4,7 +4,7 @@ import { potwScore } from "./honors";
 import { avatarUrl } from "./players";
 
 export const EARLY_MS = 60 * 60_000; // count matches up to 1h before the scheduled kick-off
-export const MAX_SESSION_MS = 6 * 3600_000; // forgot "Full time"? the session closes 6h after kick-off
+export const MAX_SESSION_MS = 10 * 3600_000; // forgot "Full time"? the session closes 10h after kick-off (long nights run past midnight)
 const PRIOR = 2; // "phantom" team-average matches each player gets, so 1 lucky match can't top a 7-match night
 
 export type RecapLine = {
