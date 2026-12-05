@@ -10,7 +10,8 @@ import { memberStats, recentRatings } from "@/lib/stats";
 import { ResultPill } from "@/components/stat-bits";
 import { ViewCardButton } from "@/components/view-card-button";
 import { TrophyCabinet } from "@/components/trophy-cabinet";
-import { allAwards, hattricks, maestros, milestonesFor } from "@/lib/awards";
+import { allAwards, hattricks, maestros, milestonesFor, seasonStats } from "@/lib/awards";
+import { seasonAt } from "@/lib/seasons";
 import { weekStart } from "@/lib/honors";
 import { wrappedSeasons } from "@/lib/wrapped";
 import { clipHonours } from "@/lib/clips";
@@ -32,12 +33,14 @@ export default async function PlayerPage({
   const [{ slug }, { welcome }] = await Promise.all([params, searchParams]);
   const [p, me] = await Promise.all([getPlayerBySlug(slug), currentPlayer()]);
   if (!p) notFound();
-  const [ea, recent, awards, tricks, wraps] = await Promise.all([
+  const season = seasonAt();
+  const [ea, recent, awards, tricks, wraps, sz] = await Promise.all([
     memberStats(p.ea_gamertag),
     recentRatings(p.ea_gamertag, 10),
     allAwards(),
     hattricks(p.ea_gamertag),
     wrappedSeasons(p.ea_gamertag),
+    seasonStats(p.ea_gamertag, season),
   ]);
   const clipWins = await clipHonours(p.slug);
   const assistTricks = (await maestros(p.ea_gamertag)).filter((m) => new Date(m.playedAt) >= weekStart());
@@ -87,7 +90,7 @@ export default async function PlayerPage({
           </span>
         ))}
         {p.role !== "player" && (
-          <span className="rounded-full bg-gold/15 px-4 py-2 text-sm font-semibold capitalize text-gold">{p.role}</span>
+          <span className="rounded-full bg-gold/15 px-4 py-2 text-sm font-semibold text-gold">Captain</span>
         )}
       </Reveal>
 
@@ -95,12 +98,14 @@ export default async function PlayerPage({
         <ViewCardButton slug={p.slug} />
       </Reveal>
 
-      <div className="relative mt-12 grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
+      {/* this season first (league + playoff), all-time in the club underneath */}
+      <p className="eyebrow relative mt-12">{season.name} · league + playoff</p>
+      <div className="relative mt-3 grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
         {[
-          { label: "Matches", value: ea ? String(ea.gamesPlayed) : "—" },
-          { label: "Goals", value: ea ? String(ea.goals) : "—" },
-          { label: "Assists", value: ea ? String(ea.assists) : "—" },
-          { label: "Avg rating", value: ea && ea.ratingAve ? ea.ratingAve.toFixed(1) : "—" },
+          { label: "Matches", value: String(sz.matches) },
+          { label: "Goals", value: String(sz.goals) },
+          { label: "Assists", value: String(sz.assists) },
+          { label: "Avg rating", value: sz.rating ? sz.rating.toFixed(1) : "—" },
         ].map((t, i) => (
           <Reveal key={t.label} delay={0.05 * i}>
             <div className="tile p-5">
@@ -111,8 +116,10 @@ export default async function PlayerPage({
         ))}
       </div>
       <p className="relative mt-4 text-sm text-mute">
+        {sz.matches > 0 && `${season.name}: ${sz.motm} Man of the Match${sz.winRate != null ? ` · ${sz.winRate}% won` : ""}`}
+        {sz.matches > 0 && <br />}
         {ea
-          ? `Club career stats from EA · ${ea.motm} Man of the Match · ${ea.cleanSheets} clean sheets`
+          ? `All-time in the club: ${ea.gamesPlayed} matches · ${ea.goals} goals · ${ea.assists} assists · ${ea.ratingAve ? ea.ratingAve.toFixed(1) : "—"} avg · ${ea.motm} MOTM`
           : `No EA stats found for "${p.ea_gamertag}" yet — check the EA ID matches in-game exactly.`}
       </p>
 

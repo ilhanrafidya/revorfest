@@ -175,10 +175,22 @@ const SCHEMA = [
   // meaning between seasons, so a known result is stored here and wins over anything derived.
   `CREATE TABLE IF NOT EXISTS season_finish (season int PRIMARY KEY, division int NOT NULL, note text)`,
   `INSERT INTO season_finish (season, division, note) VALUES (2, 3, 'confirmed by captain') ON CONFLICT (season) DO NOTHING`,
+  // v15 — current division = a known anchor + promotions/relegations since then (EA's all-time leaderboard
+  // division is frozen between seasons, so it can't be trusted). Seeded: Div 3 after the 5th promotion.
+  `CREATE TABLE IF NOT EXISTS division_anchor (
+    id serial PRIMARY KEY,
+    at timestamptz NOT NULL DEFAULT now(),
+    division int NOT NULL,
+    promotions int NOT NULL,
+    relegations int,
+    note text
+  )`,
+  `INSERT INTO division_anchor (division, promotions, note)
+   SELECT 3, 5, 'captain: Div 3 on 6 Dec 2026' WHERE NOT EXISTS (SELECT 1 FROM division_anchor)`,
 ];
 
 /** Bump when SCHEMA changes so existing databases get the new tables. */
-const SCHEMA_VERSION = 14;
+const SCHEMA_VERSION = 15;
 
 let ready: Promise<void> | null = null;
 

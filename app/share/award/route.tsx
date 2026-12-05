@@ -1,5 +1,5 @@
 import { seasonWinners } from "@/lib/awards";
-import { rangeTable } from "@/lib/honors";
+import { seasonTable } from "@/lib/honors";
 import { seasonByNumber } from "@/lib/seasons";
 import { C, Hero, Frame, Stat, asset, avatarData, story } from "@/lib/share";
 
@@ -22,7 +22,7 @@ export async function GET(req: Request) {
   // ?preview=1 renders a running season so far (internal QA only — the UI never links it)
   const preview = u.searchParams.get("preview") === "1";
   if (season.end > new Date() && !preview) return new Response("Season still running", { status: 404 });
-  const w = seasonWinners(await rangeTable(season.start, season.end > new Date() ? new Date() : season.end));
+  const w = seasonWinners(await seasonTable(season, season.end > new Date() ? new Date() : season.end));
   const l = w[kind];
   if (!l) return new Response("No winner", { status: 404 });
   const [crest, av] = await Promise.all([asset(req, "/brand/crest.png"), avatarData(l.playerId)]);

@@ -5,10 +5,11 @@ import { HomeClipTile } from "./home-clip-tile";
 import { club as demo, gotw, nextMatchday, potw as demoPotw, topAssist as demoAssist, topScorer as demoScorer, wpotw as demoWpotw } from "@/lib/mock";
 import { PlayerAvatar } from "./player-avatar";
 import { clubHistory, clubOverall, lastSync, leagueForm, recentMatches, recordBetween } from "@/lib/stats";
+import { currentDivision } from "@/lib/club-division";
 import { finishedSeasons, seasonAt } from "@/lib/seasons";
 import { MIN_SEASON_MATCHES, seasonWinners } from "@/lib/awards";
 import { Countdown } from "./countdown";
-import { rangeTable } from "@/lib/honors";
+import { seasonTable } from "@/lib/honors";
 import { honorsFor, weekStart } from "@/lib/honors";
 import { timeAgo } from "@/lib/format";
 import { currentMatchday, matchdayRoster } from "@/lib/matchday";
@@ -57,7 +58,7 @@ async function loadOverview() {
       honorsFor(thisWeek),
       honorsFor(new Date(thisWeek.getTime() - 7 * 86400000)),
       lastSync(),
-      rangeTable(season.start, new Date()),
+      seasonTable(season, new Date()),
       clubHistory(30),
       leagueForm(5),
       recordBetween(season.start, new Date()),
@@ -81,7 +82,7 @@ async function loadOverview() {
         winRate: rec.gp ? Math.round((rec.w / rec.gp) * 1000) / 10 : 0,
         seasonName: season.name,
         allTime: overall.gamesPlayed,
-        division: clampDiv(overall.currentDivision),
+        division: await currentDivision(overall).catch(() => clampDiv(overall.currentDivision)),
         bestDivision: clampDiv(overall.bestDivision),
         form: recent.map((m) => m.result).reverse(),
         motm: lastMotm

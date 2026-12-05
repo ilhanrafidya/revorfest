@@ -1,6 +1,6 @@
 import "server-only";
 import { MIN_SEASON_MATCHES } from "./awards";
-import { MIN_MATCHES, rangeTable, type WeeklyLine } from "./honors";
+import { MIN_MATCHES, seasonTable, type WeeklyLine } from "./honors";
 import { finishedSeasons, seasonAt, seasonByNumber } from "./seasons";
 import type { NightAward } from "./awards-night-meta";
 
@@ -33,7 +33,7 @@ export async function awardsNight(n: number): Promise<{ season: { n: number; nam
   const ns = nightSeason(n);
   if (!ns) return null;
   const { season, finished } = ns;
-  const table = await rangeTable(season.start, finished ? season.end : new Date());
+  const table = await seasonTable(season, finished ? season.end : new Date());
   const linked = table.filter((l) => l.playerId && l.matches >= MIN_MATCHES);
   const regulars = table.filter((l) => l.playerId && l.matches >= MIN_SEASON_MATCHES);
   const top3 = (list: WeeklyLine[], cmp: (a: WeeklyLine, b: WeeklyLine) => number) => [...list].sort(cmp).slice(0, 3);

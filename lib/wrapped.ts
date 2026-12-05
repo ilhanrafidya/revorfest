@@ -1,9 +1,9 @@
 import "server-only";
 import { db, ensureSchema } from "./db";
 import { allAwards, hattricks, maestros } from "./awards";
-import { MIN_MATCHES, rangeTable, weekKey, weekStart } from "./honors";
+import { MIN_MATCHES, rangeTable, seasonTable, weekKey, weekStart } from "./honors";
 import { avatarUrl } from "./players";
-import { finishedSeasons, seasonAt, seasonByNumber, type Season } from "./seasons";
+import { competitiveSeason, finishedSeasons, seasonAt, seasonByNumber, type Season } from "./seasons";
 import type { Archetype, Mate, Wrapped } from "./wrapped-meta";
 
 /** How long the Home banner advertises a fresh Wrapped. The Wrapped itself never expires. */
@@ -90,6 +90,7 @@ export async function buildWrapped(seasonN: number, gamertag: string): Promise<W
   const end = finished ? season.end : new Date();
   const s = season.start.toISOString();
   const e = end.toISOString();
+  const all = !competitiveSeason(season); // Season 3+: league + playoff only
   const sql = db();
 
   const [rows, aggs, partners, roster, table] = (await Promise.all([
@@ -98,6 +99,7 @@ export async function buildWrapped(seasonN: number, gamertag: string): Promise<W
                mp.saves, mp.clean_sheet, mp.motm, mp.red_cards, mp.position
         FROM ea_match_players mp JOIN ea_matches m USING (match_id)
         WHERE lower(mp.gamertag) = lower(${gamertag}) AND m.played_at >= ${s} AND m.played_at < ${e}
+          AND (${all} OR m.match_type IN ('leagueMatch', 'playoffMatch'))
         ORDER BY m.played_at`,
     sql`SELECT mp.gamertag, count(*)::int AS matches, sum(mp.goals)::int AS goals, sum(mp.assists)::int AS assists,
                sum(mp.shots)::int AS shots, sum(mp.passes_made)::int AS pm, sum(mp.pass_attempts)::int AS pa,
@@ -106,6 +108,7 @@ export async function buildWrapped(seasonN: number, gamertag: string): Promise<W
                coalesce(avg(mp.rating), 0)::float8 AS rating, coalesce(stddev_pop(mp.rating), 0)::float8 AS sd
         FROM ea_match_players mp JOIN ea_matches m USING (match_id)
         WHERE m.played_at >= ${s} AND m.played_at < ${e}
+          AND (${all} OR m.match_type IN ('leagueMatch', 'playoffMatch'))
         GROUP BY mp.gamertag`,
     sql`SELECT o.gamertag, count(*)::int AS together, sum(CASE WHEN m.result = 'W' THEN 1 ELSE 0 END)::int AS wins,
                (sum(me.goals) + sum(o.goals))::int AS goals, (sum(me.assists) + sum(o.assists))::int AS assists
@@ -113,10 +116,11 @@ export async function buildWrapped(seasonN: number, gamertag: string): Promise<W
         JOIN ea_match_players o ON o.match_id = me.match_id AND lower(o.gamertag) <> lower(me.gamertag)
         JOIN ea_matches m ON m.match_id = me.match_id
         WHERE lower(me.gamertag) = lower(${gamertag}) AND m.played_at >= ${s} AND m.played_at < ${e}
+          AND (${all} OR m.match_type IN ('leagueMatch', 'playoffMatch'))
         GROUP BY o.gamertag`,
     sql`SELECT id, slug, display_name, ea_gamertag, jersey_number, avatar_version, (avatar_b64 IS NOT NULL) AS has_avatar
         FROM players WHERE active`,
-    rangeTable(season.start, end),
+    seasonTable(season, end),
   ])) as [Row[], Agg[], { gamertag: string; together: number; wins: number; goals: number; assists: number }[], P[], Awaited<ReturnType<typeof rangeTable>>];
 
   if (!rows.length) return null;
@@ -348,7 +352,8 @@ export async function buildWrapped(seasonN: number, gamertag: string): Promise<W
     SELECT count(*) FILTER (WHERE result = 'W')::int AS w, count(*) FILTER (WHERE result = 'D')::int AS d,
            count(*) FILTER (WHERE result = 'L')::int AS l, coalesce(sum(goals_for), 0)::int AS gf, coalesce(sum(goals_against), 0)::int AS ga,
            count(*)::int AS n
-    FROM ea_matches WHERE played_at >= ${s} AND played_at < ${e}`) as { w: number; d: number; l: number; gf: number; ga: number; n: number }[];
+    FROM ea_matches WHERE played_at >= ${s} AND played_at < ${e}
+      AND (${all} OR match_type IN ('leagueMatch', 'playoffMatch'))`) as { w: number; d: number; l: number; gf: number; ga: number; n: number }[];
   const top = table
     .filter((l) => l.matches >= MIN_MATCHES)
     .slice(0, 3)

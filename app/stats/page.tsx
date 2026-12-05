@@ -5,13 +5,14 @@ import { TrophyIcon } from "@/components/icons";
 import { Reveal, Ticker } from "@/components/motion-primitives";
 import { BoardTabs } from "@/components/board-tabs";
 import { clubSeasons } from "@/lib/club-history";
+import { DivisionFix } from "@/components/division-fix";
 import { PlayerAvatar } from "@/components/player-avatar";
 import { ShareButton } from "@/components/share-button";
 import { ResultPill, WhoLink } from "@/components/stat-bits";
 import { MIN_MATCHES, honorsFor, weekStart, type WeeklyLine } from "@/lib/honors";
 import { MATCH_TYPE_LABEL, matchDate, timeAgo } from "@/lib/format";
 import { lastSync, leaderboards, recentMatches, seasonBoards, type BoardEntry } from "@/lib/stats";
-import { rangeTable } from "@/lib/honors";
+import { seasonTable } from "@/lib/honors";
 import { finishedSeasons, seasonAt } from "@/lib/seasons";
 import { Countdown } from "@/components/countdown";
 import { seasonWinners, MIN_SEASON_MATCHES } from "@/lib/awards";
@@ -30,8 +31,8 @@ export default async function StatsPage() {
     recentMatches(15),
     honorsFor(thisWeek),
     honorsFor(lastWeek),
-    rangeTable(season.start, new Date()),
-    lastSeason ? rangeTable(lastSeason.start, lastSeason.end) : Promise.resolve([]),
+    seasonTable(season, new Date()),
+    lastSeason ? seasonTable(lastSeason, lastSeason.end) : Promise.resolve([]),
   ]);
   const history = await clubSeasons().catch(() => null);
   const [wk] = (await db()`SELECT count(*) FILTER (WHERE result = 'W')::int AS w, count(*) FILTER (WHERE result = 'D')::int AS d,
@@ -306,6 +307,11 @@ export default async function StatsPage() {
             )}
           </ul>
           <p className="mt-2 px-1 text-xs text-mute">Seasons count league + playoff matches synced since the app went live; all-time is EA&apos;s own total.</p>
+          {me?.role === "admin" && (
+            <div className="mt-3 px-1">
+              <DivisionFix current={history.rows.find((r) => r.live)?.division ?? null} />
+            </div>
+          )}
         </Reveal>
       )}
 

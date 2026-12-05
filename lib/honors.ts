@@ -1,4 +1,5 @@
 import "server-only";
+import { competitiveSeason } from "./seasons";
 import { db, ensureSchema } from "./db";
 import { avatarUrl } from "./players";
 
@@ -80,7 +81,8 @@ export function weeklyTable(start: Date): Promise<WeeklyLine[]> {
 }
 
 /** Per-player aggregates for any window (a week, an EA season…), best POTW score first. */
-export async function rangeTable(start: Date, end: Date): Promise<WeeklyLine[]> {
+export async function rangeTable(start: Date, end: Date, opts: { competitive?: boolean } = {}): Promise<WeeklyLine[]> {
+  const comp = !!opts.competitive;
   await ensureSchema();
   const rows = (await db()`
     SELECT mp.gamertag,
@@ -96,6 +98,7 @@ export async function rangeTable(start: Date, end: Date): Promise<WeeklyLine[]> 
     JOIN ea_matches m USING (match_id)
     LEFT JOIN players p ON lower(p.ea_gamertag) = lower(mp.gamertag) AND p.active
     WHERE m.played_at >= ${start.toISOString()} AND m.played_at < ${end.toISOString()}
+      AND (${!comp} OR m.match_type IN ('leagueMatch', 'playoffMatch'))
     GROUP BY mp.gamertag, p.id`) as {
     gamertag: string;
     matches: number;
@@ -157,4 +160,9 @@ export function pickHonors(table: WeeklyLine[]) {
 export async function honorsFor(start: Date) {
   const table = await weeklyTable(start);
   return { start, key: weekKey(start), label: weekLabel(start), table, ...pickHonors(table) };
+}
+
+/** A season's table, competitive-only from Season 3 (see COMPETITIVE_FROM). */
+export function seasonTable(season: { n: number; start: Date }, end: Date) {
+  return rangeTable(season.start, end, { competitive: competitiveSeason(season) });
 }

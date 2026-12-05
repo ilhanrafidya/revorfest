@@ -49,3 +49,10 @@ export function seasonByNumber(n: number): Season | null {
   while (s.n < n) s = seasonAt(new Date(s.end.getTime() + 1));
   return s;
 }
+
+/**
+ * From Season 3 on, "season" stats count only competitive matches (league + playoff). Earlier seasons keep
+ * counting everything so their published awards (POTS, Golden Boot, Playmaker, Wrapped) never change.
+ */
+export const COMPETITIVE_FROM = 3;
+export const competitiveSeason = (s: { n: number }) => s.n >= COMPETITIVE_FROM;

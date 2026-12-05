@@ -1,7 +1,7 @@
 import "server-only";
 import { db, ensureSchema } from "./db";
-import { MIN_MATCHES, pickHonors, rangeTable, weekKey, weekStart, type WeeklyLine } from "./honors";
-import { finishedSeasons, seasonAt, type Season } from "./seasons";
+import { MIN_MATCHES, pickHonors, rangeTable, seasonTable, weekKey, weekStart, type WeeklyLine } from "./honors";
+import { competitiveSeason, finishedSeasons, seasonAt, type Season } from "./seasons";
 
 export const MIN_SEASON_MATCHES = 8;
 
@@ -50,7 +50,7 @@ export async function allAwards(): Promise<Map<string, PlayerAwards>> {
     const seasons = finishedSeasons();
     const [weekly, seasonal] = await Promise.all([
       Promise.all(weeks.map((w) => rangeTable(w, new Date(w.getTime() + 7 * 86400000)))),
-      Promise.all(seasons.map((s) => rangeTable(s.start, s.end))),
+      Promise.all(seasons.map((s) => seasonTable(s, s.end))),
     ]);
     weekly.forEach((t, i) => {
       const key = weekKey(weeks[i]);
@@ -98,7 +98,8 @@ export async function seasonStats(gamertag: string, season: Season = seasonAt())
            avg(mp.rating)::float8 AS rating
     FROM ea_match_players mp JOIN ea_matches m USING (match_id)
     WHERE lower(mp.gamertag) = lower(${gamertag})
-      AND m.played_at >= ${season.start.toISOString()} AND m.played_at < ${season.end.toISOString()}`) as {
+      AND m.played_at >= ${season.start.toISOString()} AND m.played_at < ${season.end.toISOString()}
+      AND (${!competitiveSeason(season)} OR m.match_type IN ('leagueMatch', 'playoffMatch'))`) as {
     matches: number;
     goals: number;
     assists: number;

@@ -158,6 +158,7 @@ export type ClubOverall = {
   bestDivision: number | null;
   points: number | null;
   promotions: number | null;
+  relegations: number | null;
 };
 
 /** Merges overallStats + allTimeLeaderboard search into one summary. */
@@ -183,6 +184,7 @@ export function parseOverall(overall: unknown, leaderboard: unknown): ClubOveral
     bestDivision: maybe(o.bestDivision ?? lb.bestDivision),
     points: maybe(lb.points),
     promotions: maybe(o.promotions ?? lb.promotions),
+    relegations: maybe(o.relegations ?? lb.relegations),
   };
 }
 

@@ -3,7 +3,7 @@ import { matchdayRecap } from "./recap";
 import { matchdayById } from "./matchday";
 import { seasonWinners } from "./awards";
 import { db, ensureSchema } from "./db";
-import { pickHonors, rangeTable, weekKey, weekLabel, weekStart } from "./honors";
+import { pickHonors, rangeTable, seasonTable, weekKey, weekLabel, weekStart } from "./honors";
 import { finishedSeasons } from "./seasons";
 import { clipCounts, windowState } from "./clips";
 import { sendPush, type PushSub } from "./webpush";
@@ -196,7 +196,7 @@ export async function announcePending() {
   // Season awards — once per finished EA season.
   const season = finishedSeasons()[0];
   if (season && (await claim("announced_season", String(season.n))) === "claimed") {
-    const w = seasonWinners(await rangeTable(season.start, season.end));
+    const w = seasonWinners(await seasonTable(season, season.end));
     const awards = [
       w.pots && { who: w.pots, title: `👑 Player of ${season.name}`, other: `${w.pots.name} is Player of ${season.name} · ${w.pots.avgRating.toFixed(1)} avg`, me: `You're Player of ${season.name}, ${w.pots.name}! 👑` },
       w.boot && { who: w.boot, title: "⚽ Golden Boot", other: `${w.boot.name} wins the ${season.name} Golden Boot · ${w.boot.goals} goals`, me: `Golden Boot is yours, ${w.boot.name}! ${w.boot.goals} goals in ${season.name}` },

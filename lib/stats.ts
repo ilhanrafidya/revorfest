@@ -275,6 +275,8 @@ export async function recordClubHistory() {
   const changed = !last || last.skill !== o.skillRating || last.points !== o.points || last.division !== o.currentDivision;
   const stale = !last || Date.now() - new Date(last.at).getTime() > 6 * 3600_000;
   if (changed || stale) await db()`INSERT INTO club_history (skill, points, division) VALUES (${o.skillRating}, ${o.points}, ${o.currentDivision}) ON CONFLICT DO NOTHING`;
+  const { lockSeasonFinish } = await import("./club-division");
+  await lockSeasonFinish(o).catch(() => null);
 }
 
 export async function clubHistory(days = 30) {

@@ -1,9 +1,10 @@
 import "server-only";
 import { seasonWinners } from "./awards";
 import { db, ensureSchema } from "./db";
-import { rangeTable } from "./honors";
+import { seasonTable } from "./honors";
 import { finishedSeasons, seasonAt } from "./seasons";
 import { clubOverall, recordBetween } from "./stats";
+import { currentDivision } from "./club-division";
 
 /** EA's division field → in-game division (0 = Elite). Same mapping as the Home tiles. */
 const toDiv = (d: number | null) => (d == null ? null : Math.min(Math.max(d - 1, 0), 5));
@@ -42,6 +43,8 @@ async function divisionAt(end: Date) {
 export async function clubSeasons() {
   await ensureSchema();
   const now = new Date();
+  const o = await clubOverall();
+  const nowDiv = await currentDivision(o);
   const current = seasonAt(now);
   const seasons = [current, ...finishedSeasons(now)];
   const rows: SeasonRow[] = await Promise.all(
@@ -50,8 +53,8 @@ export async function clubSeasons() {
       const end = live ? now : s.end;
       const [rec, division, table] = await Promise.all([
         recordBetween(s.start, end),
-        live ? divisionAt(end) : finishedDivision(s.n, s.start, s.end),
-        live ? Promise.resolve(null) : rangeTable(s.start, s.end),
+        live ? Promise.resolve(nowDiv) : finishedDivision(s.n, s.start, s.end),
+        live ? Promise.resolve(null) : seasonTable(s, s.end),
       ]);
       const win = table ? seasonWinners(table) : null;
       return {
@@ -64,7 +67,6 @@ export async function clubSeasons() {
       };
     }),
   );
-  const o = await clubOverall();
   const allTime = o
     ? { gp: o.gamesPlayed, w: o.wins, d: o.ties, l: o.losses, gf: o.goals, ga: o.goalsAgainst, best: toDiv(o.bestDivision) }
     : null;
