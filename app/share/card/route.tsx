@@ -5,12 +5,14 @@ import { C, Frame, asset, avatarData, story } from "@/lib/share";
 const AWARD = { pots: "Player of the Season", boot: "Golden Boot", assist: "Playmaker" } as const;
 
 export async function GET(req: Request) {
-  const slug = new URL(req.url).searchParams.get("slug") ?? "";
+  const u = new URL(req.url);
+  const slug = u.searchParams.get("slug") ?? "";
+  const allTime = u.searchParams.get("scope") === "all";
   const p = await getPlayerBySlug(slug);
   if (!p) return new Response("Not found", { status: 404 });
   const [c, crest, avatar] = await Promise.all([cardFor(p), asset(req, "/brand/crest.png"), avatarData(p.id)]);
   const gold = c.gold;
-  const s = c.stats;
+  const s = allTime && c.career ? c.career : c.stats;
   const ink = gold ? C.goldHi : C.volt;
   const edge = gold ? C.gold : "rgba(61,111,217,0.8)";
   const bg = gold ? "#1f1708" : "#0d1a33";

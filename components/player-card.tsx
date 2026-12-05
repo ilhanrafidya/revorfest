@@ -15,6 +15,7 @@ export type CardData = {
   positions: string[];
   avatar: string | null;
   stats: Stats;
+  career?: Stats | null;
   awards: { potw: number; weak: number; season: SeasonAward[] };
   gold: boolean;
 };
@@ -167,15 +168,22 @@ export function PlayerCardView({ c }: { c: CardData }) {
 export function CardSheet({ slug, onClose, showProfile = true }: { slug: string | null; onClose: () => void; showProfile?: boolean }) {
   const [data, setData] = useState<CardData | null>(null);
   const [failed, setFailed] = useState(false);
+  const [scope, setScope] = useState<"season" | "all">("season");
+  const view = data ? (scope === "all" && data.career ? { ...data, stats: data.career } : data) : null;
 
   useEffect(() => {
     if (!slug) return;
+    setScope("season");
     let live = true;
     setData(null);
     setFailed(false);
     fetch(`/api/card/${slug}`)
       .then((r) => (r.ok ? r.json() : Promise.reject()))
-      .then((d) => live && setData(d))
+      .then((d: CardData) => {
+        if (!live) return;
+        setData(d);
+        if (!d.stats.matches && d.career) setScope("all"); // nothing this season yet
+      })
       .catch(() => live && setFailed(true));
     return () => {
       live = false;
@@ -199,8 +207,24 @@ export function CardSheet({ slug, onClose, showProfile = true }: { slug: string 
             transition={{ duration: 0.5, ease: EASE }}
             onClick={(e) => e.stopPropagation()}
           >
-            {data ? (
-              <PlayerCardView c={data} />
+            {data?.career && (
+              <div className="mb-3 flex justify-center">
+                <div className="glass hairline inline-flex rounded-full p-1 text-xs font-semibold">
+                  {(["season", "all"] as const).map((k) => (
+                    <button
+                      key={k}
+                      type="button"
+                      onClick={() => setScope(k)}
+                      className={`rounded-full px-4 py-1.5 transition ${scope === k ? "bg-chalk text-black" : "text-mute"}`}
+                    >
+                      {k === "season" ? data.stats.scope : "All-time"}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+            {view ? (
+              <PlayerCardView c={view} />
             ) : (
               <div className="grid h-[520px] w-[300px] place-items-center rounded-[28px] border border-white/10 bg-white/[0.04] text-sm text-mute">
                 {failed ? "Couldn't load this card." : <span className="size-6 animate-spin rounded-full border-2 border-white/20 border-t-accent" />}
@@ -208,7 +232,7 @@ export function CardSheet({ slug, onClose, showProfile = true }: { slug: string 
             )}
           </m.div>
           <div className="flex flex-wrap justify-center gap-2" onClick={(e) => e.stopPropagation()}>
-            <ShareButton url={`/share/card?slug=${slug}`} filename={`revorfest-card-${slug}.png`} title="Revorfest player card" className="glass hairline px-5 py-2.5" />
+            <ShareButton key={scope} url={`/share/card?slug=${slug}${scope === "all" ? "&scope=all" : ""}`} filename={`revorfest-card-${slug}${scope === "all" ? "-alltime" : ""}.png`} title="Revorfest player card" className="glass hairline px-5 py-2.5" />
             {showProfile && (
               <Link href={`/squad/${slug}`} className="glass hairline rounded-full px-5 py-2.5 text-sm font-semibold">
                 Full profile
