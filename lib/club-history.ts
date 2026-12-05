@@ -1,0 +1,59 @@
+import "server-only";
+import { seasonWinners } from "./awards";
+import { db, ensureSchema } from "./db";
+import { rangeTable } from "./honors";
+import { finishedSeasons, seasonAt } from "./seasons";
+import { clubOverall, recordBetween } from "./stats";
+
+/** EA's division field → in-game division (0 = Elite). Same mapping as the Home tiles. */
+const toDiv = (d: number | null) => (d == null ? null : Math.min(Math.max(d - 1, 0), 5));
+
+export type SeasonRow = {
+  n: number;
+  name: string;
+  live: boolean;
+  gp: number;
+  w: number;
+  d: number;
+  l: number;
+  gf: number;
+  ga: number;
+  division: number | null;
+  winners: { pots: string | null; boot: string | null; assist: string | null } | null;
+};
+
+async function divisionAt(end: Date) {
+  const [r] = (await db()`SELECT division FROM club_history WHERE at < ${end.toISOString()} AND division IS NOT NULL ORDER BY at DESC LIMIT 1`) as {
+    division: number | null;
+  }[];
+  return toDiv(r?.division ?? null);
+}
+
+/** One row per EA season (current first) from synced matches, plus EA's all-time totals. */
+export async function clubSeasons() {
+  await ensureSchema();
+  const now = new Date();
+  const current = seasonAt(now);
+  const seasons = [current, ...finishedSeasons(now)];
+  const rows: SeasonRow[] = await Promise.all(
+    seasons.map(async (s) => {
+      const live = s.n === current.n;
+      const end = live ? now : s.end;
+      const [rec, division, table] = await Promise.all([recordBetween(s.start, end), divisionAt(end), live ? Promise.resolve(null) : rangeTable(s.start, s.end)]);
+      const win = table ? seasonWinners(table) : null;
+      return {
+        n: s.n,
+        name: s.name,
+        live,
+        ...rec,
+        division,
+        winners: win ? { pots: win.pots?.name ?? null, boot: win.boot?.name ?? null, assist: win.assist?.name ?? null } : null,
+      };
+    }),
+  );
+  const o = await clubOverall();
+  const allTime = o
+    ? { gp: o.gamesPlayed, w: o.wins, d: o.ties, l: o.losses, gf: o.goals, ga: o.goalsAgainst, best: toDiv(o.bestDivision) }
+    : null;
+  return { rows: rows.filter((r) => r.gp > 0 || r.live), allTime };
+}

@@ -4,6 +4,7 @@ import { currentPlayer } from "@/lib/session";
 import { TrophyIcon } from "@/components/icons";
 import { Reveal, Ticker } from "@/components/motion-primitives";
 import { BoardTabs } from "@/components/board-tabs";
+import { clubSeasons } from "@/lib/club-history";
 import { PlayerAvatar } from "@/components/player-avatar";
 import { ShareButton } from "@/components/share-button";
 import { ResultPill, WhoLink } from "@/components/stat-bits";
@@ -32,6 +33,7 @@ export default async function StatsPage() {
     rangeTable(season.start, new Date()),
     lastSeason ? rangeTable(lastSeason.start, lastSeason.end) : Promise.resolve([]),
   ]);
+  const history = await clubSeasons().catch(() => null);
   const [wk] = (await db()`SELECT count(*) FILTER (WHERE result = 'W')::int AS w, count(*) FILTER (WHERE result = 'D')::int AS d,
                                  count(*) FILTER (WHERE result = 'L')::int AS l, coalesce(sum(goals_for), 0)::int AS gf, coalesce(sum(goals_against), 0)::int AS ga
                           FROM ea_matches WHERE played_at >= ${lastWeek.toISOString()} AND played_at < ${thisWeek.toISOString()}`) as {
@@ -222,6 +224,90 @@ export default async function StatsPage() {
           ]}
         />
       </Reveal>
+
+      {/* Club history per season */}
+      {history && history.rows.length > 0 && (
+        <Reveal className="mt-16">
+          <SectionTitle eyebrow="Club history" title="Season by season" />
+          <ul className="tile divide-y divide-white/[0.06] p-1">
+            {history.rows.map((r) => {
+              const pct = r.gp ? Math.round((r.w / r.gp) * 100) : 0;
+              return (
+                <li key={r.n} className="px-4 py-4 md:px-5">
+                  <div className="flex items-center justify-between gap-3">
+                    <p className="flex items-center gap-2 font-semibold tracking-tight">
+                      {r.name}
+                      {r.live && (
+                        <span className="flex items-center gap-1.5 rounded-full bg-win/15 px-2 py-0.5 text-[10px] font-semibold text-win">
+                          <span className="size-1.5 animate-pulse rounded-full bg-win" />
+                          Live
+                        </span>
+                      )}
+                    </p>
+                    <p className="text-sm tabular-nums text-mute">
+                      {r.gp} MP · <span className="font-semibold text-chalk">{pct}%</span> won
+                    </p>
+                  </div>
+                  {/* W / D / L split */}
+                  <div className="mt-3 flex h-2 overflow-hidden rounded-full bg-white/[0.06]">
+                    {r.w > 0 && <span className="bg-win" style={{ width: `${(r.w / Math.max(r.gp, 1)) * 100}%` }} />}
+                    {r.d > 0 && <span className="bg-white/35" style={{ width: `${(r.d / Math.max(r.gp, 1)) * 100}%` }} />}
+                    {r.l > 0 && <span className="bg-depleted" style={{ width: `${(r.l / Math.max(r.gp, 1)) * 100}%` }} />}
+                  </div>
+                  <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs tabular-nums text-mute">
+                    <span>
+                      <span className="font-semibold text-win">{r.w}W</span> · <span className="font-semibold text-chalk">{r.d}D</span> ·{" "}
+                      <span className="font-semibold text-[#FF6B61]">{r.l}L</span>
+                    </span>
+                    <span>
+                      Goals <span className="font-semibold text-chalk">{r.gf}:{r.ga}</span>
+                    </span>
+                    {r.division != null && (
+                      <span>
+                        {r.live ? "Now" : "Finished"} <span className="font-semibold text-chalk">{r.division === 0 ? "Elite" : `Div ${r.division}`}</span>
+                      </span>
+                    )}
+                  </div>
+                  {r.winners && (r.winners.pots || r.winners.boot || r.winners.assist) && (
+                    <p className="mt-2 flex flex-wrap gap-1.5 text-[11px]">
+                      {r.winners.pots && <span className="rounded-full bg-gradient-to-r from-[#C4B5FD] to-[#8B5CF6] px-2 py-0.5 font-semibold text-[#1a0b3d]">POTS · {r.winners.pots}</span>}
+                      {r.winners.boot && <span className="rounded-full bg-[#A78BFA]/15 px-2 py-0.5 font-semibold text-[#C4B5FD]">Boot · {r.winners.boot}</span>}
+                      {r.winners.assist && <span className="rounded-full bg-[#A78BFA]/15 px-2 py-0.5 font-semibold text-[#C4B5FD]">Playmaker · {r.winners.assist}</span>}
+                    </p>
+                  )}
+                </li>
+              );
+            })}
+            {history.allTime && (
+              <li className="rounded-b-[inherit] bg-white/[0.03] px-4 py-4 md:px-5">
+                <div className="flex items-center justify-between gap-3">
+                  <p className="font-semibold tracking-tight">All-time</p>
+                  <p className="text-sm tabular-nums text-mute">
+                    {history.allTime.gp} MP ·{" "}
+                    <span className="font-semibold text-chalk">{history.allTime.gp ? Math.round((history.allTime.w / history.allTime.gp) * 100) : 0}%</span> won
+                  </p>
+                </div>
+                <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs tabular-nums text-mute">
+                  <span>
+                    <span className="font-semibold text-win">{history.allTime.w}W</span> · <span className="font-semibold text-chalk">{history.allTime.d}D</span> ·{" "}
+                    <span className="font-semibold text-[#FF6B61]">{history.allTime.l}L</span>
+                  </span>
+                  <span>
+                    Goals <span className="font-semibold text-chalk">{history.allTime.gf}:{history.allTime.ga}</span>
+                  </span>
+                  {history.allTime.best != null && (
+                    <span>
+                      Best <span className="font-semibold text-chalk">{history.allTime.best === 0 ? "Elite" : `Div ${history.allTime.best}`}</span>
+                    </span>
+                  )}
+                  <span className="text-mute/70">from EA</span>
+                </div>
+              </li>
+            )}
+          </ul>
+          <p className="mt-2 px-1 text-xs text-mute">Seasons count league + playoff matches synced since the app went live; all-time is EA&apos;s own total.</p>
+        </Reveal>
+      )}
 
       {/* Matches */}
       <Reveal className="mt-16">
