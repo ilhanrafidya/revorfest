@@ -59,6 +59,22 @@ export type MatchRow = {
   opponent_name: string | null;
 };
 
+/** Competitive record (league + playoff) between two dates, from synced matches — resets each EA season. */
+export async function recordBetween(start: Date, end: Date) {
+  await ensureSchema();
+  const [r] = (await db()`
+    SELECT count(*)::int AS gp,
+           count(*) FILTER (WHERE result = 'W')::int AS w,
+           count(*) FILTER (WHERE result = 'D')::int AS d,
+           count(*) FILTER (WHERE result = 'L')::int AS l,
+           coalesce(sum(goals_for), 0)::int AS gf,
+           coalesce(sum(goals_against), 0)::int AS ga
+    FROM ea_matches
+    WHERE played_at >= ${start.toISOString()} AND played_at < ${end.toISOString()}
+      AND match_type IN ('leagueMatch', 'playoffMatch')`) as { gp: number; w: number; d: number; l: number; gf: number; ga: number }[];
+  return r;
+}
+
 export async function recentMatches(limit = 20): Promise<MatchRow[]> {
   await ensureSchema();
   const rows = (await db()`

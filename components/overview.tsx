@@ -4,7 +4,7 @@ import { PlayFilled, TrophyIcon } from "./icons";
 import { HomeClipTile } from "./home-clip-tile";
 import { club as demo, gotw, nextMatchday, potw as demoPotw, topAssist as demoAssist, topScorer as demoScorer, wpotw as demoWpotw } from "@/lib/mock";
 import { PlayerAvatar } from "./player-avatar";
-import { clubHistory, clubOverall, lastSync, leagueForm, recentMatches } from "@/lib/stats";
+import { clubHistory, clubOverall, lastSync, leagueForm, recentMatches, recordBetween } from "@/lib/stats";
 import { finishedSeasons, seasonAt } from "@/lib/seasons";
 import { MIN_SEASON_MATCHES, seasonWinners } from "@/lib/awards";
 import { Countdown } from "./countdown";
@@ -51,7 +51,7 @@ async function loadOverview() {
   try {
     const thisWeek = weekStart();
     const season = seasonAt();
-    const [overall, recent, now, prev, sync, seasonTable, history, lform] = await Promise.all([
+    const [overall, recent, now, prev, sync, seasonTable, history, lform, rec] = await Promise.all([
       clubOverall(),
       recentMatches(5),
       honorsFor(thisWeek),
@@ -60,6 +60,7 @@ async function loadOverview() {
       rangeTable(season.start, new Date()),
       clubHistory(30),
       leagueForm(5),
+      recordBetween(season.start, new Date()),
     ]);
     const lastMotm = recent[0] ? await lastMatchStar(recent[0].match_id) : null;
     const race = seasonWinners(seasonTable);
@@ -72,11 +73,14 @@ async function loadOverview() {
     const wpotwLine = prev.wpotw ?? now.wpotw;
     return {
       club: {
-        record: { w: overall.wins, d: overall.ties, l: overall.losses },
-        matches: overall.gamesPlayed,
-        goalsFor: overall.goals,
-        goalsAgainst: overall.goalsAgainst,
-        winRate: overall.gamesPlayed ? Math.round((overall.wins / overall.gamesPlayed) * 1000) / 10 : 0,
+        // this EA season, from synced league + playoff matches (EA's overall numbers are all-time and lag behind)
+        record: { w: rec.w, d: rec.d, l: rec.l },
+        matches: rec.gp,
+        goalsFor: rec.gf,
+        goalsAgainst: rec.ga,
+        winRate: rec.gp ? Math.round((rec.w / rec.gp) * 1000) / 10 : 0,
+        seasonName: season.name,
+        allTime: overall.gamesPlayed,
         division: clampDiv(overall.currentDivision),
         bestDivision: clampDiv(overall.bestDivision),
         form: recent.map((m) => m.result).reverse(),
@@ -200,6 +204,8 @@ export async function Overview() {
     countdown: { season: "Season 2", ends: new Date(Date.now() + 9 * 86400000).toISOString(), race: [] as { name: string; avatar: string | null; rating: number; matches: number }[], recent: null as { n: number; name: string } | null },
     road: { points: 23, promotions: 2, skill: 1402, skillDelta: 38, spark: [1364, 1371, 1368, 1380, 1392, 1402], leagueForm: ["W", "W", "D", "L", "W"] as ("W" | "D" | "L")[] },
     lastMatch: demo.lastMatch,
+    seasonName: "Season 2",
+    allTime: demo.matches,
   };
   const potw = real ? real.potw : { ...demoPotw, avatar: null, live: false };
   const wpotw = real ? real.wpotw : { ...demoWpotw, live: false };
@@ -235,8 +241,9 @@ export async function Overview() {
               <div>
                 <p className="eyebrow">Season record</p>
                 <p className="mt-1 text-sm text-mute">
-                  <Ticker value={club.matches} /> matches played
+                  <Ticker value={club.matches} /> matches played · {club.seasonName}
                 </p>
+                <p className="mt-0.5 text-xs text-mute/70">All-time {club.allTime} MP</p>
               </div>
               <div className="grid grid-cols-3 gap-4">
                 {[
