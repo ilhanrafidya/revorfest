@@ -171,10 +171,14 @@ const SCHEMA = [
   `ALTER TABLE clips ADD COLUMN IF NOT EXISTS assisted_by uuid REFERENCES players (id) ON DELETE SET NULL`,
   // v13 — a vote can carry a reaction
   `ALTER TABLE clip_votes ADD COLUMN IF NOT EXISTS reaction text`,
+  // v14 — the division a season finished in (in-game numbering, 0 = Elite). EA's raw division field changes
+  // meaning between seasons, so a known result is stored here and wins over anything derived.
+  `CREATE TABLE IF NOT EXISTS season_finish (season int PRIMARY KEY, division int NOT NULL, note text)`,
+  `INSERT INTO season_finish (season, division, note) VALUES (2, 3, 'confirmed by captain') ON CONFLICT (season) DO NOTHING`,
 ];
 
 /** Bump when SCHEMA changes so existing databases get the new tables. */
-const SCHEMA_VERSION = 13;
+const SCHEMA_VERSION = 14;
 
 let ready: Promise<void> | null = null;
 

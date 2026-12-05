@@ -22,6 +22,15 @@ export type SeasonRow = {
   winners: { pots: string | null; boot: string | null; assist: string | null } | null;
 };
 
+/** Clubs are locked into their division when the playoffs start, so that's the "finished" division. */
+async function finishedDivision(n: number, start: Date, end: Date) {
+  const [manual] = (await db()`SELECT division FROM season_finish WHERE season = ${n}`) as { division: number }[];
+  if (manual) return manual.division;
+  const [first] = (await db()`SELECT min(played_at) AS at FROM ea_matches
+    WHERE match_type = 'playoffMatch' AND played_at >= ${start.toISOString()} AND played_at < ${end.toISOString()}`) as { at: string | null }[];
+  return divisionAt(first?.at ? new Date(first.at) : end);
+}
+
 async function divisionAt(end: Date) {
   const [r] = (await db()`SELECT division FROM club_history WHERE at < ${end.toISOString()} AND division IS NOT NULL ORDER BY at DESC LIMIT 1`) as {
     division: number | null;
@@ -39,7 +48,11 @@ export async function clubSeasons() {
     seasons.map(async (s) => {
       const live = s.n === current.n;
       const end = live ? now : s.end;
-      const [rec, division, table] = await Promise.all([recordBetween(s.start, end), divisionAt(end), live ? Promise.resolve(null) : rangeTable(s.start, s.end)]);
+      const [rec, division, table] = await Promise.all([
+        recordBetween(s.start, end),
+        live ? divisionAt(end) : finishedDivision(s.n, s.start, s.end),
+        live ? Promise.resolve(null) : rangeTable(s.start, s.end),
+      ]);
       const win = table ? seasonWinners(table) : null;
       return {
         n: s.n,
