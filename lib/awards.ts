@@ -25,6 +25,15 @@ export function seasonWinners(table: WeeklyLine[]) {
   return { pots, boot: top("goals"), assist: top("assists") };
 }
 
+/** Top 3 contenders per season award, same rules as seasonWinners. */
+export function seasonRace(table: WeeklyLine[]) {
+  const q = table.filter((l) => l.playerId && l.matches >= MIN_SEASON_MATCHES);
+  const linked = table.filter((l) => l.playerId && l.matches >= MIN_MATCHES);
+  const top = (k: "goals" | "assists") =>
+    [...linked].filter((l) => l[k] > 0).sort((a, b) => b[k] - a[k] || a.matches - b.matches).slice(0, 3);
+  return { pots: q.slice(0, 3), boot: top("goals"), assist: top("assists") };
+}
+
 async function weeksWithMatches(): Promise<Date[]> {
   await ensureSchema();
   const rows = (await db()`

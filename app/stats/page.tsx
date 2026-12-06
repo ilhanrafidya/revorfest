@@ -15,7 +15,7 @@ import { lastSync, leaderboards, recentMatches, seasonBoards, type BoardEntry } 
 import { seasonTable as tableForSeason } from "@/lib/honors";
 import { finishedSeasons, seasonAt } from "@/lib/seasons";
 import { Countdown } from "@/components/countdown";
-import { seasonWinners, MIN_SEASON_MATCHES } from "@/lib/awards";
+import { seasonWinners, seasonRace, MIN_SEASON_MATCHES } from "@/lib/awards";
 import { db } from "@/lib/db";
 
 export const metadata: Metadata = { title: "Stats" };
@@ -42,7 +42,7 @@ export default async function StatsPage() {
   }[];
   const [seasonBoard, me] = await Promise.all([seasonBoards(seasonTable), currentPlayer()]);
   const lastWinners = lastSeason ? seasonWinners(lastTable) : null;
-  const race = seasonWinners(seasonTable);
+  const race = seasonRace(seasonTable);
   const seasonEnds = season.end.toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "Asia/Jakarta" });
 
   return (
@@ -121,21 +121,40 @@ export default async function StatsPage() {
         )}
         <div className="grid gap-3 md:grid-cols-3 md:gap-4">
           {[
-            { k: "Player of the Season", l: race.pots, v: race.pots ? `${race.pots.avgRating.toFixed(1)} avg · ${race.pots.matches} MP` : `Needs ${MIN_SEASON_MATCHES}+ matches` },
-            { k: "Golden Boot", l: race.boot, v: race.boot ? `${race.boot.goals} goals` : "No goals yet" },
-            { k: "Playmaker", l: race.assist, v: race.assist ? `${race.assist.assists} assists` : "No assists yet" },
-          ].map((x) => (
-            <div key={x.k} className="tile p-5 ring-1 ring-gold/20">
-              <p className="text-sm font-semibold text-gold">{x.k}</p>
-              <div className="mt-4 flex items-center gap-3">
-                <PlayerAvatar name={x.l?.name ?? "?"} src={x.l?.avatar ?? null} className="size-12 text-sm" />
-                <div className="min-w-0">
-                  <p className="truncate text-xl font-semibold">{x.l?.name ?? "—"}</p>
-                  <p className="text-xs text-mute">{x.v}</p>
+            { k: "Player of the Season", rows: race.pots, v: (l: WeeklyLine) => `${l.avgRating.toFixed(1)} avg · ${l.matches} MP`, n: (l: WeeklyLine) => l.avgRating.toFixed(1), gap: null, empty: `Needs ${MIN_SEASON_MATCHES}+ matches` },
+            { k: "Golden Boot", rows: race.boot, v: (l: WeeklyLine) => `${l.goals} goals`, n: (l: WeeklyLine) => String(l.goals), gap: (l: WeeklyLine) => l.goals, empty: "No goals yet" },
+            { k: "Playmaker", rows: race.assist, v: (l: WeeklyLine) => `${l.assists} assists`, n: (l: WeeklyLine) => String(l.assists), gap: (l: WeeklyLine) => l.assists, empty: "No assists yet" },
+          ].map((x) => {
+            const [lead, ...rest] = x.rows;
+            return (
+              <div key={x.k} className="tile p-5 ring-1 ring-gold/20">
+                <p className="text-sm font-semibold text-gold">{x.k}</p>
+                <div className="mt-4 flex items-center gap-3">
+                  <PlayerAvatar name={lead?.name ?? "?"} src={lead?.avatar ?? null} className="size-12 text-sm" />
+                  <div className="min-w-0">
+                    <p className="truncate text-xl font-semibold">{lead?.name ?? "—"}</p>
+                    <p className="text-xs text-mute">{lead ? x.v(lead) : x.empty}</p>
+                  </div>
                 </div>
+                {lead && rest.length > 0 && (
+                  <ol className="mt-4 space-y-1.5 border-t border-white/[0.06] pt-3 text-sm">
+                    {rest.map((l, i) => (
+                      <li key={l.playerId ?? l.name} className="flex items-center justify-between gap-3">
+                        <span className="min-w-0 truncate text-mute">
+                          <span className="mr-2 tabular-nums">{i + 2}</span>
+                          <span className="text-chalk/90">{l.name}</span>
+                        </span>
+                        <span className="shrink-0 tabular-nums">
+                          {x.n(l)}
+                          {x.gap && <span className="ml-1.5 text-xs text-mute">−{x.gap(lead) - x.gap(l)}</span>}
+                        </span>
+                      </li>
+                    ))}
+                  </ol>
+                )}
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
         <div className="tile mt-4 flex flex-col gap-4 p-5 md:flex-row md:items-center md:justify-between">
           <div>
