@@ -120,6 +120,23 @@ export async function clearLineup(matchdayId: string): Promise<Result> {
   return done();
 }
 
+/** Fix the kick-off time of a finished matchday (no push); its recap follows the new time. */
+export async function retimeMatchday(id: string, local: string): Promise<Result> {
+  const me = await manager();
+  if (!me) return { ok: false, error: "Not allowed." };
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(local)) return { ok: false, error: "Pick a date and time." };
+  const when = new Date(`${local}:00+07:00`);
+  if (Number.isNaN(when.getTime())) return { ok: false, error: "Invalid date." };
+  const iso = when.toISOString();
+  const rows = canModerate(me.role)
+    ? await db()`UPDATE matchdays SET scheduled_at = ${iso}, ended_at = CASE WHEN ended_at < ${iso}::timestamptz THEN NULL ELSE ended_at END
+                 WHERE id = ${id} AND status = 'done' RETURNING id`
+    : await db()`UPDATE matchdays SET scheduled_at = ${iso}, ended_at = CASE WHEN ended_at < ${iso}::timestamptz THEN NULL ELSE ended_at END
+                 WHERE id = ${id} AND status = 'done' AND created_by = ${me.id} RETURNING id`;
+  if (!(rows as unknown[]).length) return { ok: false, error: "Only whoever made it (or a captain) can edit this matchday." };
+  return done();
+}
+
 /** Permanently removes a finished matchday (lineup + attendance cascade). */
 export async function deleteMatchday(id: string): Promise<Result> {
   const me = await manager();

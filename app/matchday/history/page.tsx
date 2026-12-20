@@ -8,6 +8,7 @@ import { KITS } from "@/lib/kits";
 import { canModerate, pastMatchdays } from "@/lib/matchday";
 import { currentPlayer } from "@/lib/session";
 import { DeleteMatchday } from "@/components/delete-matchday";
+import { RetimeMatchday } from "@/components/retime-matchday";
 import { matchdayRecap, type Recap } from "@/lib/recap";
 
 function Face({ src, name, size = 32, gold = false }: { src: string | null; name: string; size?: number; gold?: boolean }) {
@@ -160,12 +161,13 @@ export default async function MatchdayHistory() {
               <Reveal key={md.id} delay={Math.min(i * 0.04, 0.3)}>
                 <li className="tile relative p-5 md:p-6">
                  {me && (moderator || md.created_by === me.id) && (
-                   <div className="absolute right-4 top-4 z-10">
+                   <div className="absolute right-4 top-4 z-10 flex items-start gap-2">
+                     <RetimeMatchday id={md.id} scheduledAt={md.scheduled_at} />
                      <DeleteMatchday id={md.id} />
                    </div>
                  )}
                  <div className="flex items-center">
-                  <div className="flex items-center gap-5 pr-12">
+                  <div className="flex items-center gap-5 pr-24">
                     <div className="text-center">
                       <p className="text-display text-5xl leading-none tabular-nums">{p.day}</p>
                       <p className="mt-1 text-xs font-semibold uppercase tracking-[0.16em] text-accent">{p.month}</p>
