@@ -60,7 +60,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <MobileAccount me={me} />
           <MatchdayNotice alert={mdAlert} meId={player?.id ?? null} />
           {player && <PushPrompt publicKey={process.env.VAPID_PUBLIC_KEY ?? null} />}
-          <main>{children}</main>
+          {/* nothing in the page may stick out sideways: iOS would let you scroll to it */}
+          <main className="overflow-x-clip">{children}</main>
           <Footer />
           <BottomTabBar />
         </Providers>

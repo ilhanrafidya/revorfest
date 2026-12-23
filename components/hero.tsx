@@ -16,7 +16,7 @@ export function Hero({ compact = false }: { compact?: boolean }) {
   const glowScale = useTransform(scrollYProgress, [0, 1], [1, 1.5]);
 
   return (
-    <section ref={ref} className={`relative ${compact ? "h-[50svh] min-h-[380px]" : "h-[130svh]"}`}>
+    <section ref={ref} className={`relative overflow-x-clip ${compact ? "h-[50svh] min-h-[380px]" : "h-[130svh]"}`}>
       <div className={`flex flex-col items-center justify-center px-6 ${compact ? "h-full pt-10" : "sticky top-0 h-[100svh] overflow-hidden"}`}>
         <m.div
           aria-hidden
@@ -25,7 +25,7 @@ export function Hero({ compact = false }: { compact?: boolean }) {
             background:
               "radial-gradient(closest-side, color-mix(in oklab, var(--glow) 48%, transparent), color-mix(in oklab, var(--accent-2) 12%, transparent) 55%, transparent 75%)",
           }}
-          className="pointer-events-none absolute inset-0 m-auto size-[110vmin] rounded-full"
+          className="pointer-events-none absolute inset-y-0 left-1/2 -ml-[55vmin] my-auto size-[110vmin] rounded-full"
         />
 
         <m.div style={{ scale: crestScale, opacity: crestOpacity }} className="relative">
