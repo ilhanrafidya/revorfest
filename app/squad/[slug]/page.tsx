@@ -5,12 +5,13 @@ import { notFound } from "next/navigation";
 import { Reveal } from "@/components/motion-primitives";
 import { ProfileHero } from "@/components/profile-hero";
 import { finishOf } from "@/lib/card";
+import { cabinetFor } from "@/lib/cabinet";
 import { avatarUrl, getPlayerBySlug } from "@/lib/players";
 import { currentPlayer } from "@/lib/session";
 import { memberStats, recentRatings } from "@/lib/stats";
 import { ResultPill } from "@/components/stat-bits";
 import { TrophyCabinet } from "@/components/trophy-cabinet";
-import { allAwards, hattricks, maestros, milestonesFor, seasonStats, type PlayerAwards } from "@/lib/awards";
+import { allAwards, hattricks, maestros, milestonesFor, motmMatches, seasonStats, type PlayerAwards } from "@/lib/awards";
 import { seasonAt } from "@/lib/seasons";
 import { weekKey, weekStart } from "@/lib/honors";
 import { wrappedSeasons } from "@/lib/wrapped";
@@ -43,10 +44,11 @@ export default async function PlayerPage({
     seasonStats(p.ea_gamertag, season),
   ]);
   const clipWins = await clipHonours(p.slug);
-  const assistTricks = (await maestros(p.ea_gamertag)).filter((m) => new Date(m.playedAt) >= weekStart());
+  const [assistTricks, motms] = await Promise.all([maestros(p.ea_gamertag), motmMatches(p.ea_gamertag)]);
+  const lastWeek = weekKey(new Date(weekStart().getTime() - 7 * 86400000));
   const wrapList = wraps.filter((w) => w.finished || me?.role === "admin");
   const isMe = me?.id === p.id;
-  const mine: PlayerAwards = awards.get(p.id) ?? { potw: 0, weak: 0, potwWeeks: [], weakWeeks: [], season: [] };
+  const mine: PlayerAwards = awards.get(p.id) ?? { potw: 0, weak: 0, potwWeeks: [], weakWeeks: [], season: [], notes: {} };
   const latest = Math.max(0, ...[...awards.values()].flatMap((a) => a.season.filter((x) => x.kind === "pots").map((x) => x.n)));
   const joined = new Date(p.created_at).toLocaleDateString("en-GB", { month: "short", year: "numeric" });
 
@@ -76,7 +78,7 @@ export default async function PlayerPage({
             avatar: avatarUrl(p),
             captain: p.role !== "player",
             champion: null,
-            ...finishOf(mine, weekKey(new Date(weekStart().getTime() - 7 * 86400000)), latest),
+            ...finishOf(mine, lastWeek, latest),
             awards: { potw: mine.potw, weak: mine.weak, season: mine.season.map(({ kind, n }) => ({ kind, n })) },
           }}
         />
@@ -108,7 +110,21 @@ export default async function PlayerPage({
       </p>
 
       <Reveal className="relative mt-12">
-        <TrophyCabinet slug={p.slug} name={p.display_name} awards={awards.get(p.id) ?? null} hattricks={tricks.filter((h) => new Date(h.playedAt) >= weekStart())} maestros={assistTricks} milestones={milestonesFor(ea)} clips={clipWins} />
+        <TrophyCabinet
+          name={p.display_name}
+          slots={cabinetFor({
+            slug: p.slug,
+            name: p.display_name,
+            awards: mine,
+            hattricks: tricks,
+            maestros: assistTricks,
+            motm: motms,
+            milestones: milestonesFor(ea),
+            clips: clipWins,
+            lastWeek,
+            latestSeason: latest,
+          })}
+        />
       </Reveal>
 
       {wrapList.length > 0 && (

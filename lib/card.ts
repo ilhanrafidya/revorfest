@@ -47,7 +47,7 @@ export async function cardFor(p: PlayerCard, awardsMap?: Map<string, PlayerAward
   const career: CardStats | null = m
     ? { scope: "All-time", matches: m.gamesPlayed, goals: m.goals, assists: m.assists, motm: m.motm, winRate: m.winRate, rating: m.ratingAve || null }
     : null;
-  const a = map.get(p.id) ?? { potw: 0, weak: 0, potwWeeks: [], weakWeeks: [], season: [] };
+  const a = map.get(p.id) ?? { potw: 0, weak: 0, potwWeeks: [], weakWeeks: [], season: [], notes: {} };
   const lastWeek = weekKey(new Date(weekStart().getTime() - 7 * 86400000));
   const latest = Math.max(0, ...[...map.values()].flatMap((x) => x.season.filter((s) => s.kind === "pots").map((s) => s.n)));
   return {

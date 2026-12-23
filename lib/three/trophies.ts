@@ -4,15 +4,15 @@ import {
   CanvasTexture,
   CatmullRomCurve3,
   Color,
+  ConeGeometry,
   CylinderGeometry,
   ExtrudeGeometry,
   Group,
   IcosahedronGeometry,
   LatheGeometry,
+  Matrix3,
   Mesh,
   MeshPhysicalMaterial,
-  MeshStandardMaterial,
-  PlaneGeometry,
   SRGBColorSpace,
   Shape,
   SphereGeometry,
@@ -22,19 +22,20 @@ import {
   Vector3,
   type Material,
 } from "three";
+import type { SlotKind } from "@/lib/cabinet-meta";
 
-export type TrophyKind = "pots" | "boot" | "assist" | "potw";
+export type TrophyKind = SlotKind;
+export type TrophyPart = { geo: BufferGeometry; mat: MeshPhysicalMaterial };
 
-/** Every trophy is about 3 units tall, standing on y = 0. */
-export function buildTrophy(kind: TrophyKind, plaque: [string, string]): { group: Group; dispose: () => void } {
+const COOL: TrophyKind[] = ["pots", "assist", "motm", "maestro", "aotw", "milestone", "weak"];
+
+/** A trophy as one mesh per material, about 3 units tall, standing on y = 0. The same parts serve every copy on a shelf. */
+export function trophyParts(kind: TrophyKind): TrophyPart[] {
   const group = new Group();
-  const junk = new Set<{ dispose: () => void }>();
   const add = (g: BufferGeometry, m: Material, at?: (o: Mesh) => void, to: Group = group) => {
     const o = new Mesh(g, m);
-    o.castShadow = true;
     at?.(o);
     to.add(o);
-    junk.add(g).add(m);
     return o;
   };
 
@@ -43,18 +44,18 @@ export function buildTrophy(kind: TrophyKind, plaque: [string, string]): { group
   const silver = new MeshPhysicalMaterial({ color: "#d9d8e6", metalness: 1, roughness: 0.13, clearcoat: 0.4 });
   const violet = new MeshPhysicalMaterial({ color: "#6d32f0", metalness: 0.85, roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.06 });
   const black = new MeshPhysicalMaterial({ color: "#0a0a0e", metalness: 0.2, roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.05 });
+  const tint = (color: string) => new MeshPhysicalMaterial({ color, metalness: 0.85, roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.06 });
+  const ballMat = new MeshPhysicalMaterial({ vertexColors: true, metalness: 0.75, roughness: 0.22, clearcoat: 0.7, clearcoatRoughness: 0.08 });
 
-  // plinth, shared by all four
-  const lathe = (pts: [number, number][], seg = 72) => new LatheGeometry(pts.map(([x, y]) => new Vector2(x, y)), seg);
+  // plinth, shared by all of them
+  const lathe = (pts: [number, number][], seg = 64) => new LatheGeometry(pts.map(([x, y]) => new Vector2(x, y)), seg);
   add(lathe([[0, 0], [0.86, 0], [0.88, 0.02], [0.88, 0.1], [0.86, 0.12], [0.8, 0.13], [0.8, 0.5], [0.78, 0.53], [0, 0.53]]), black);
-  const trim = kind === "pots" || kind === "assist" ? silver : gold;
-  add(new TorusGeometry(0.805, 0.016, 10, 72), trim, (o) => (o.rotation.x = Math.PI / 2, o.position.y = 0.135));
-  add(new TorusGeometry(0.785, 0.014, 10, 72), trim, (o) => (o.rotation.x = Math.PI / 2, o.position.y = 0.525));
-  // engraved plate, bent around the front of the plinth
-  const plate = new CylinderGeometry(0.812, 0.812, 0.26, 40, 1, true, -0.62, 1.24);
-  const label = engraving(plaque, kind);
-  junk.add(label);
-  add(plate, new MeshStandardMaterial({ map: label, metalness: 0.75, roughness: 0.34 }), (o) => (o.position.y = 0.33));
+  const trim = COOL.includes(kind) ? silver : gold;
+  add(new TorusGeometry(0.805, 0.016, 8, 64), trim, (o) => (o.rotation.x = Math.PI / 2, o.position.y = 0.135));
+  add(new TorusGeometry(0.785, 0.014, 8, 64), trim, (o) => (o.rotation.x = Math.PI / 2, o.position.y = 0.525));
+  add(plateGeometry(0.809), COOL.includes(kind) ? silver : satin, (o) => (o.position.y = 0.33));
+  // a small turned foot for the ones that need one
+  const foot = (m: Material, top: number) => add(lathe([[0, 0.53], [0.5, 0.53], [0.5, 0.57], [0.34, 0.63], [0.14, 0.76], [0.085, 0.95], [0.085, top - 0.1], [0.16, top], [0, top]], 56), m);
 
   if (kind === "potw") {
     // a classic two-handled cup
@@ -100,7 +101,7 @@ export function buildTrophy(kind: TrophyKind, plaque: [string, string]): { group
       p.setXYZ(i, v.x * k * 0.92, v.y * (n.y > 0 ? 1.18 : 1.05) * k, v.z * k * 0.92);
     }
     gem.computeVertexNormals();
-    const crystal = new MeshPhysicalMaterial({ color: "#7a3cff", metalness: 0.35, roughness: 0.03, flatShading: true, clearcoat: 1, clearcoatRoughness: 0.02, iridescence: 1, iridescenceIOR: 1.7, iridescenceThicknessRange: [180, 420], emissive: new Color("#4a12c8"), emissiveIntensity: 0.16 });
+    const crystal = new MeshPhysicalMaterial({ color: "#7a3cff", metalness: 0.35, roughness: 0.03, flatShading: true, clearcoat: 1, clearcoatRoughness: 0.02, iridescence: 1, iridescenceIOR: 1.7, iridescenceThicknessMinimum: 180, iridescenceThicknessMaximum: 420, emissive: new Color("#4a12c8"), emissiveIntensity: 0.16 });
     add(gem, crystal, (o) => (o.position.y = 2.42));
     // crown points around it
     for (let i = 0; i < 9; i++) {
@@ -118,9 +119,118 @@ export function buildTrophy(kind: TrophyKind, plaque: [string, string]): { group
     const inner = new CatmullRomCurve3(path.getPoints(60).map((q, i) => new Vector3(q.x * 0.98, q.y + 0.012, q.z + 0.075 - 0.035 * (i / 60))));
     add(taper(inner, 160, (t) => 0.036 - 0.018 * t), violet);
     add(lathe([[0, 0.53], [0.5, 0.53], [0.5, 0.57], [0.3, 0.62], [0, 0.64]], 72), silver);
-    const { geo } = football(0.5, 30);
-    add(geo, new MeshPhysicalMaterial({ vertexColors: true, metalness: 0.9, roughness: 0.2, clearcoat: 0.7, clearcoatRoughness: 0.08 }), (o) => (o.position.set(0.06, 2.46, 0), o.rotation.set(0.35, 0.3, 0.1)));
+    add(football(0.5, 18).geo, ballMat, (o) => (o.position.set(0.06, 2.46, 0), o.rotation.set(0.35, 0.3, 0.1)));
     for (const [r, rx, rz] of [[0.72, 1.25, 0.35], [0.8, 1.7, -0.28]] as const) add(new TorusGeometry(r, 0.012, 8, 120, Math.PI * 1.45), violet, (o) => (o.position.set(0.06, 2.46, 0), o.rotation.set(rx, 0, rz)));
+  } else if (kind === "motm") {
+    // a star under the floodlights
+    const blue = tint("#2f6bff");
+    foot(silver, 1.36);
+    const star = (R: number, k: number, depth: number, m: Material, z: number) =>
+      add(new ExtrudeGeometry(starShape(R, R * k), { depth, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.07, bevelSegments: 3 }), m, (o) => o.position.set(0, 2.08, z));
+    star(0.84, 0.5, 0.12, silver, -0.06);
+    star(0.5, 0.5, 0.06, blue, 0.12);
+    star(0.5, 0.5, 0.06, blue, -0.18);
+  } else if (kind === "hattrick") {
+    // three goals, three balls
+    foot(gold, 0.96);
+    add(lathe([[0, 0.94], [0.5, 0.95], [0.86, 1.03], [0.92, 1.1], [0.88, 1.12], [0.5, 1.02], [0, 1.0]], 64), gold);
+    const { geo } = football(0.47, 16, "#17171c");
+    for (const [x, y, z, a] of [[-0.47, 1.47, 0.1, 0.3], [0.47, 1.47, 0.1, 1.2], [0, 2.26, 0.02, 2.1]] as const) add(geo, ballMat, (o) => (o.position.set(x, y, z), o.rotation.set(a, a * 1.7, 0)));
+  } else if (kind === "maestro") {
+    // three passes leave the baton one after the other
+    const teal = tint("#17b48d");
+    for (let k = 0; k < 3; k++) {
+      const h = 1.55 + k * 0.52;
+      const side = k - 1;
+      const c = new CatmullRomCurve3([[side * 0.14, 0.55, 0], [side * 0.3 - 0.18, 0.55 + h * 0.3, 0.1], [side * 0.36 + 0.14, 0.55 + h * 0.62, 0.02], [side * 0.56 + 0.06, 0.55 + h, -0.06]].map(([x, y, z]) => new Vector3(x, y, z)));
+      add(taper(c, 70, (t) => 0.105 * (1 - t) + 0.022, 0.6), k === 1 ? silver : teal);
+      add(new SphereGeometry(0.15, 24, 16), k === 1 ? teal : silver, (o) => o.position.set(side * 0.56 + 0.06, 0.55 + h + 0.1, -0.06));
+    }
+    add(lathe([[0, 0.53], [0.52, 0.53], [0.52, 0.57], [0.36, 0.63], [0, 0.68]], 56), silver);
+  } else if (kind === "gotw") {
+    // the ball, a moment after it hit the net
+    foot(gold, 1.08);
+    add(new TorusGeometry(0.86, 0.055, 12, 72), gold, (o) => o.position.set(0, 1.94, 0));
+    const bulge = (x: number, y: number) => 0.42 * Math.exp(-(x * x + y * y) * 3.2);
+    for (let k = -4; k <= 4; k++) {
+      const q = k * 0.19;
+      const e = Math.sqrt(0.84 * 0.84 - q * q);
+      const line = (up: boolean) => new CatmullRomCurve3(Array.from({ length: 11 }, (_, i) => {
+        const u = -e + (2 * e * i) / 10;
+        return up ? new Vector3(q, 1.94 + u, bulge(q, u)) : new Vector3(u, 1.94 + q, bulge(u, q));
+      }));
+      for (const up of [true, false]) add(new TubeGeometry(line(up), 20, 0.013, 5), silver);
+    }
+    add(football(0.44, 18, "#17171c").geo, ballMat, (o) => (o.position.set(0, 1.94, -0.06), o.rotation.set(0.3, 0.5, 0)));
+  } else if (kind === "aotw") {
+    // one pass, drawn in the air
+    const sky = tint("#3d86ff");
+    add(lathe([[0, 0.53], [0.52, 0.53], [0.52, 0.57], [0.36, 0.63], [0, 0.66]], 56), silver);
+    const c = new CatmullRomCurve3([[-0.5, 0.95, 0], [-0.62, 1.6, 0.04], [-0.2, 2.3, 0.04], [0.42, 2.36, 0], [0.74, 1.94, -0.02]].map(([x, y, z]) => new Vector3(x, y, z)));
+    add(taper(c, 90, (t) => 0.15 - 0.07 * t, 0.5), sky);
+    add(new ConeGeometry(0.29, 0.56, 40), sky, (o) => (o.position.set(0.88, 1.75, -0.02), (o.rotation.z = -2.5)));
+    add(football(0.4, 16, "#1f4fd0").geo, ballMat, (o) => (o.position.set(-0.34, 1.02, 0.12), o.rotation.set(0.4, 0.2, 0.1)));
+  } else if (kind === "milestone") {
+    // a coin on its edge
+    foot(silver, 0.98);
+    const coin = new Group();
+    coin.position.set(0, 1.86, 0);
+    group.add(coin);
+    add(new CylinderGeometry(0.86, 0.86, 0.12, 72), silver, (o) => (o.rotation.x = Math.PI / 2), coin);
+    for (const z of [-0.06, 0.06]) {
+      add(new TorusGeometry(0.82, 0.045, 10, 72), gold, (o) => (o.position.z = z), coin);
+      add(new TorusGeometry(0.6, 0.014, 8, 72), gold, (o) => (o.position.z = z), coin);
+      add(new ExtrudeGeometry(starShape(0.4, 0.17), { depth: 0.03, bevelEnabled: true, bevelSize: 0.015, bevelThickness: 0.02, bevelSegments: 2 }), gold, (o) => o.position.set(0, 0, z > 0 ? 0.06 : -0.1), coin);
+      for (let i = 0; i < 40; i++) add(new SphereGeometry(0.018, 8, 6), gold, (o) => o.position.set(Math.cos((i / 40) * 6.283) * 0.71, Math.sin((i / 40) * 6.283) * 0.71, z), coin);
+    }
+  } else if (kind === "weak") {
+    // somebody dropped this one
+    const lead = new MeshPhysicalMaterial({ color: "#7d767b", metalness: 0.9, roughness: 0.5, side: 2 });
+    const cup = lathe([[0, 0.53], [0.5, 0.53], [0.5, 0.58], [0.34, 0.63], [0.16, 0.74], [0.1, 0.92], [0.1, 1.06], [0.17, 1.12], [0.17, 1.17], [0.1, 1.22], [0.13, 1.28], [0.38, 1.4], [0.6, 1.62], [0.72, 1.95], [0.76, 2.2], [0.78, 2.42], [0.8, 2.6], [0.76, 2.6], [0.7, 2.35], [0.64, 1.98], [0.5, 1.68], [0.3, 1.5], [0, 1.46]], 72);
+    const bend = (g: BufferGeometry) => {
+      const q = g.attributes.position;
+      for (let i = 0; i < q.count; i++) {
+        let x = q.getX(i), y = q.getY(i);
+        const z = q.getZ(i);
+        const up = Math.max(y - 0.95, 0);
+        // dents, a torn lip, and the whole thing leans
+        const dent = 0.2 * Math.exp(-((x - 0.55) ** 2 + (y - 2.05) ** 2 + (z - 0.4) ** 2) * 9);
+        const k = 1 - dent / Math.max(Math.hypot(x, z), 0.2);
+        if (y > 2.3) y -= (y - 2.3) * (0.5 + 0.5 * Math.sin(Math.atan2(z, x) * 6 + 1)) * 0.95;
+        x = x * k + up * up * 0.065;
+        q.setXYZ(i, x, y - up * 0.04, z * k);
+      }
+      g.computeVertexNormals();
+      return g;
+    };
+    add(bend(cup), lead);
+    const handle = (s: number) => taper(new CatmullRomCurve3([[0.77, 2.4], [1.02, 2.5], [1.24, 2.36], [1.22, 2.05], [1.04, 1.84], [0.68, 1.8]].map(([x, y]) => new Vector3(s * x, y, 0))), 44, (t) => 0.05 + 0.02 * Math.sin(t * Math.PI));
+    add(bend(handle(-1)), lead);
+    // the other handle came off
+    const loose = handle(1);
+    loose.translate(-1, -2.1, 0);
+    add(loose, lead, (o) => (o.position.set(0.42, 0.6, 0.5), o.rotation.set(-Math.PI / 2, 0, 0.5)));
+    const tape = new MeshPhysicalMaterial({ color: "#d8a47a", roughness: 0.75 });
+    for (const a of [0.7, -0.7]) add(new CylinderGeometry(0.765, 0.735, 0.17, 32, 1, true, -0.46, 0.92), tape, (o) => (o.position.set(0.05, 2.0, 0.015), o.rotation.set(0, -0.15, a * 0.62)));
+  } else if (kind === "nyunda") {
+    // the culprit
+    const peel = new MeshPhysicalMaterial({ color: "#f2bd1d", roughness: 0.34, clearcoat: 0.6, clearcoatRoughness: 0.25, side: 2 });
+    const pale = new MeshPhysicalMaterial({ color: "#f8ebc0", roughness: 0.7, side: 2 });
+    const tip = new MeshPhysicalMaterial({ color: "#4b3414", roughness: 0.7 });
+    add(lathe([[0, 0.53], [0.56, 0.53], [0.56, 0.57], [0.4, 0.62], [0, 0.64]], 56), gold);
+    const banana = new Group();
+    banana.position.y = -0.3;
+    group.add(banana);
+    for (let k = 0; k < 4; k++) {
+      const a = k * 1.5708 + 0.5;
+      const reach = 1 + 0.12 * Math.sin(k * 2.3);
+      const path = (o: number) => new CatmullRomCurve3(([[0.02, 1.72], [0.16, 2.02], [0.46, 2.06], [0.74, 1.66], [0.86, 1.14], [1.08, 0.74 + 0.1 * (k % 2)]] as const).map(([d, y]) => new Vector3(Math.cos(a) * d * reach, y - o, Math.sin(a) * d * reach)));
+      const w = (t: number) => 0.045 * Math.pow(Math.sin(Math.min(t * 1.02 + 0.12, 1) * Math.PI), 0.55) + 0.008;
+      add(taper(path(0), 50, w, 6), peel, undefined, banana);
+      add(taper(path(0.045), 50, (t) => w(t) * 0.86, 6), pale, undefined, banana);
+    }
+    add(taper(new CatmullRomCurve3([new Vector3(0, 1.66, 0), new Vector3(0.02, 2.1, 0), new Vector3(0.1, 2.5, 0.02), new Vector3(0.24, 2.76, 0.03)]), 40, (t) => 0.2 * (1 - t) ** 1.4 + 0.06), peel, undefined, banana);
+    add(new CylinderGeometry(0.066, 0.06, 0.1, 16), tip, (o) => (o.position.set(0.26, 2.79, 0.03), (o.rotation.z = -0.5)), banana);
   } else {
     // Golden Boot
     add(lathe([[0, 0.53], [0.56, 0.53], [0.56, 0.57], [0.4, 0.62], [0.13, 0.72], [0.075, 0.9], [0.07, 1.25], [0.12, 1.42], [0.2, 1.56], [0, 1.6]], 72), satin);
@@ -131,7 +241,61 @@ export function buildTrophy(kind: TrophyKind, plaque: [string, string]): { group
     group.add(boot);
     makeBoot(boot, add, gold, satin, black);
   }
-  return { group, dispose: () => junk.forEach((d) => d.dispose()) };
+  return merge(group);
+}
+
+/** The bent plate on the front of the plinth. */
+export const plateGeometry = (r: number) => new CylinderGeometry(r, r, 0.26, 32, 1, true, -0.62, 1.24);
+
+/** One geometry per material, transforms baked in. */
+function merge(root: Group): TrophyPart[] {
+  root.updateMatrixWorld(true);
+  const by = new Map<MeshPhysicalMaterial, Mesh[]>();
+  root.traverse((o) => {
+    if (!(o instanceof Mesh)) return;
+    const list = by.get(o.material) ?? [];
+    list.push(o);
+    by.set(o.material, list);
+  });
+  const made = new Set<BufferGeometry>();
+  const parts = [...by].map(([mat, meshes]) => {
+    let verts = 0;
+    let tris = 0;
+    for (const { geometry: g } of meshes) {
+      verts += g.attributes.position.count;
+      tris += g.index ? g.index.count : g.attributes.position.count;
+    }
+    const pos = new Float32Array(verts * 3);
+    const nor = new Float32Array(verts * 3);
+    const col = mat.vertexColors ? new Float32Array(verts * 3) : null;
+    const idx = new Uint32Array(tris);
+    const v = new Vector3();
+    const nm = new Matrix3();
+    let at = 0;
+    let k = 0;
+    for (const m of meshes) {
+      const g = m.geometry;
+      const n = g.attributes.position.count;
+      nm.getNormalMatrix(m.matrixWorld);
+      for (let i = 0; i < n; i++) {
+        v.fromBufferAttribute(g.attributes.position, i).applyMatrix4(m.matrixWorld).toArray(pos, (at + i) * 3);
+        v.fromBufferAttribute(g.attributes.normal, i).applyMatrix3(nm).normalize().toArray(nor, (at + i) * 3);
+        if (col) v.fromBufferAttribute(g.attributes.color, i).toArray(col, (at + i) * 3);
+      }
+      const count = g.index ? g.index.count : n;
+      for (let i = 0; i < count; i++) idx[k++] = at + (g.index ? g.index.getX(i) : i);
+      at += n;
+      made.add(g);
+    }
+    const geo = new BufferGeometry();
+    geo.setAttribute("position", new BufferAttribute(pos, 3));
+    geo.setAttribute("normal", new BufferAttribute(nor, 3));
+    if (col) geo.setAttribute("color", new BufferAttribute(col, 3));
+    geo.setIndex(new BufferAttribute(idx, 1));
+    return { geo, mat };
+  });
+  made.forEach((g) => g.dispose());
+  return parts;
 }
 
 /** A tube whose radius changes along the way; `flat` squashes it into a ribbon. */
@@ -328,12 +492,13 @@ function makeBoot(to: Group, add: Add, gold: Material, satin: Material, dark: Ma
   }
 }
 
-function engraving([a, b]: [string, string], kind: TrophyKind): CanvasTexture {
+/** The plate of the trophy you are looking at: name, and what it was for. */
+export function engraving([a, b]: [string, string], kind: TrophyKind): CanvasTexture {
   const c = document.createElement("canvas");
   c.width = 1024;
   c.height = 264;
   const x = c.getContext("2d")!;
-  const cool = kind === "pots" || kind === "assist";
+  const cool = COOL.includes(kind);
   x.fillStyle = cool ? "#b9b6cb" : "#c8923f";
   x.fillRect(0, 0, 1024, 264);
   for (let i = 0; i < 260; i++) {
@@ -351,8 +516,8 @@ function engraving([a, b]: [string, string], kind: TrophyKind): CanvasTexture {
     while (x.measureText(s).width > 900 && (size -= 4) > 20);
     x.fillText(s, 512, y);
   };
-  fit(a.toUpperCase(), 136, 104, 800);
-  fit(b.toUpperCase(), 208, 52, 600);
+  fit(a.toUpperCase(), 122, 100, 800);
+  fit(b.toUpperCase(), 212, 74, 700);
   const t = new CanvasTexture(c);
   t.colorSpace = SRGBColorSpace;
   t.anisotropy = 8;

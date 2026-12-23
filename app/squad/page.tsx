@@ -34,7 +34,7 @@ export default async function SquadPage() {
   const nyunda = count(notw, "featuring");
   const latest = Math.max(0, ...[...awards.values()].flatMap((a) => a.season.filter((x) => x.kind === "pots").map((x) => x.n)));
   const lastWeek = weekKey(new Date(weekStart().getTime() - 7 * 86400000));
-  const none: PlayerAwards = { potw: 0, weak: 0, potwWeeks: [], weakWeeks: [], season: [] };
+  const none: PlayerAwards = { potw: 0, weak: 0, potwWeeks: [], weakWeeks: [], season: [], notes: {} };
 
   return (
     <section className="mx-auto max-w-6xl px-4 pb-40 pt-24 md:px-6 md:pt-32">

@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 
 /**
  * Which winners this device has already opened. A result stays sealed until someone
@@ -62,7 +62,7 @@ const never = () => false;
 /** A test for any id. Before hydration nothing counts as open. */
 export function useOpened(): (id: string) => boolean {
   const set = useSyncExternalStore(subscribe, opened, () => null);
-  return set ? (id) => set.has(id) : never;
+  return useMemo(() => (set ? (id: string) => set.has(id) : never), [set]);
 }
 
 /** True only when every id is open. */

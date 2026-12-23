@@ -15,7 +15,7 @@ export type WeeklyWinner = { face: CardFace; name: string; slug: string | null; 
 
 const KIND = {
   potw: { title: "Player of the Week", act: "spin", foil: "foil-gold", tone: "#ddb168", ink: "text-[#ffe9bd]", soft: "text-[#e9cf98]", btn: "bg-gold text-[#2b1d03]", tease: "Someone had a week." },
-  wpotw: { title: "Player of the Weak", act: "fracture", foil: "foil-weak", tone: "#ff453a", ink: "text-chalk", soft: "text-white/65", btn: "bg-depleted text-white", tease: "Someone had better weeks." },
+  wpotw: { title: "Player of the Weak", act: "fracture", foil: "foil-weak", tone: "#ff453a", ink: "text-chalk", soft: "text-white/65", btn: "bg-depleted text-white", tease: "Someone slipped." },
 } as const;
 
 /** Last week's winner: a card face down until you turn it over, then it stays face up. */

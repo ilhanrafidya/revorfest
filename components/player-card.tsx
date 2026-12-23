@@ -63,6 +63,10 @@ export function AwardIcon({ kind, className = "size-3.5" }: { kind: string; clas
       return <svg {...p}><rect x="3" y="5" width="18" height="14" rx="3" /><path d="M10 9.5l4.5 2.5L10 14.5z" /></svg>;
     case "blunder":
       return <svg {...p}><circle cx="12" cy="12" r="9" /><path d="M8 9l2 2M10 9l-2 2M14 9l2 2M16 9l-2 2M9 16.5c1.8-1.2 4.2-1.2 6 0" /></svg>;
+    case "star":
+      return <svg {...p}><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z" /></svg>;
+    case "medal":
+      return <svg {...p}><circle cx="12" cy="14.5" r="6" /><path d="M8.5 9.5L6 3h12l-2.5 6.5M12 12v5M10.6 13l1.4-1" /></svg>;
     case "trophy":
       return <svg {...p}><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M9 20h6" /></svg>;
     default:
@@ -72,24 +76,24 @@ export function AwardIcon({ kind, className = "size-3.5" }: { kind: string; clas
 
 const SKIN: Record<Finish, { box: string; hi: string; soft: string; ring: string; line: string; ghost: string }> = {
   default: {
-    box: "border-[color-mix(in_oklab,var(--accent-2)_60%,transparent)] bg-[color-mix(in_oklab,var(--accent-2)_22%,#07090f)]",
+    box: "foil-kit",
     hi: "text-accent", soft: "text-white/60", ring: "border-accent bg-white/10", line: "border-white/[0.08]", ghost: "text-white/[0.07]",
   },
   gold: {
-    box: "border-gold/70 bg-[radial-gradient(120%_60%_at_70%_0%,#5a4213,#1f1708_70%)]",
+    box: "foil-gold",
     hi: "text-[#F2CF8A]", soft: "text-gold", ring: "border-gold bg-[#3a2b0e]", line: "border-gold/25", ghost: "text-gold/10",
   },
   violet: {
-    box: "border-violet/70 bg-[radial-gradient(120%_60%_at_70%_0%,#4a2a9c,#140a30_70%)]",
+    box: "foil-violet",
     hi: "text-[#DDD2FF]", soft: "text-violet-hi", ring: "border-violet bg-[#2a1760]", line: "border-violet/25", ghost: "text-violet/15",
   },
   weak: {
-    box: "border-depleted/50 bg-[radial-gradient(120%_60%_at_80%_0%,#4a1512,#120c0d_70%)]",
+    box: "foil-weak",
     hi: "text-[#FF6B61]", soft: "text-white/60", ring: "border-[#8d8587] bg-[#2a1c1d]", line: "border-depleted/25", ghost: "text-depleted/10",
   },
 };
 
-/** The flat player card: shown while the 3D one loads, and on devices that skip 3D. */
+/** The flat player card, for devices that skip 3D: same material, no depth. */
 export function PlayerCardView({ c }: { c: CardData }) {
   return <FlatCard face={cardFace(c)} photo={c.avatar} />;
 }
@@ -99,7 +103,8 @@ export function FlatCard({ face, photo }: { face: CardFace; photo: string | null
   const label = FINISH_LABEL[face.finish];
   const tone = { violet: "bg-violet/20 text-violet-hi", gold: "bg-gold/15 text-gold", red: "bg-depleted/15 text-[#FF6B61]" };
   return (
-    <div className={`relative w-[300px] overflow-hidden rounded-[28px] border p-5 text-chalk ${k.box}`}>
+    <div className={`foil w-[300px] rounded-[28px] p-5 text-chalk ${k.box}`}>
+      <span aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgb(0_0_0/0.5),rgb(0_0_0/0.14)_30%,rgb(0_0_0/0.45)_52%,rgb(0_0_0/0.72)_62%)]" />
       <span aria-hidden className={`text-display pointer-events-none absolute -right-2 -top-6 text-[150px] leading-none tracking-[-0.06em] ${k.ghost}`}>
         {face.number}
       </span>
@@ -165,7 +170,17 @@ export function FlatCard({ face, photo }: { face: CardFace; photo: string | null
 
 const GLOW: Record<Finish, string> = { default: "var(--glow)", gold: "#ddb168", violet: "#8b5cf6", weak: "#ff453a" };
 
-/** The card on show: flat first, then the 3D one fades in over it once it is ready. */
+/** The card face down, while its 3D front is on the way. */
+export function CardBack({ tone = "var(--accent-2)" }: { tone?: string }) {
+  return (
+    <div style={{ "--tone": tone } as React.CSSProperties} className="foil foil-back grid h-[min(531px,calc((100svh-170px)*0.885))] max-w-full place-items-center rounded-[26px] [aspect-ratio:0.577]">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/brand/crest.png" alt="" className="size-28 animate-pulse" />
+    </div>
+  );
+}
+
+/** The card on show: face down until the 3D one is ready. */
 function CardOnShow({ c: data }: { c: CardData }) {
   const c = hideResults(data, useOpened()); // an unopened result doesn't leak through the card
   const { kit } = useKit();
@@ -175,8 +190,8 @@ function CardOnShow({ c: data }: { c: CardData }) {
   return (
     <div className="relative grid h-[min(600px,calc(100svh-170px))] w-[300px] place-items-center">
       <div aria-hidden className="pointer-events-none absolute -inset-24" style={{ background: `radial-gradient(closest-side, color-mix(in oklab, ${GLOW[c.finish]} 34%, transparent), transparent)` }} />
-      <div className={`relative transition-[opacity,transform] duration-500 ${live ? "pointer-events-none scale-95 opacity-0" : ""}`} aria-hidden={live}>
-        <PlayerCardView c={c} />
+      <div className={`relative transition-[opacity,transform] duration-300 ${live ? "pointer-events-none [transform:perspective(900px)_rotateY(90deg)] opacity-0" : "[transform:perspective(900px)]"}`} aria-hidden={live}>
+        {mode === "flat" ? <PlayerCardView c={c} /> : <CardBack tone={GLOW[c.finish]} />}
       </div>
       {mode !== "flat" && (
         <div className={`absolute inset-y-0 -inset-x-10 transition-opacity duration-500 ${live ? "opacity-100" : "opacity-0"}`}>
@@ -264,7 +279,7 @@ export function CardSheet({ slug, onClose, showProfile = true }: { slug: string 
               <CardOnShow key={view.slug} c={view} />
             ) : (
               <div className="grid h-[min(600px,calc(100svh-170px))] w-[300px] place-items-center text-sm text-mute">
-                {failed ? "Couldn't load this card." : <span className="size-6 animate-spin rounded-full border-2 border-white/20 border-t-accent" />}
+                {failed ? "Couldn't load this card." : <CardBack />}
               </div>
             )}
           </m.div>

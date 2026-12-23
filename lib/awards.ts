@@ -6,8 +6,8 @@ import { competitiveSeason, finishedSeasons, seasonAt, type Season } from "./sea
 export const MIN_SEASON_MATCHES = 8;
 
 export type SeasonAwardKind = "pots" | "boot" | "assist";
-export type SeasonAward = { kind: SeasonAwardKind; season: string; n: number; value: number };
-export type PlayerAwards = { potw: number; weak: number; potwWeeks: string[]; weakWeeks: string[]; season: SeasonAward[] };
+export type SeasonAward = { kind: SeasonAwardKind; season: string; n: number; value: number; note: string };
+export type PlayerAwards = { potw: number; weak: number; potwWeeks: string[]; weakWeeks: string[]; season: SeasonAward[]; /** stat line per weekly award: "potw:<week>" / "weak:<week>" */ notes: Record<string, string> };
 
 export const SEASON_AWARD_LABEL: Record<SeasonAwardKind, string> = {
   pots: "Player of the Season",
@@ -43,6 +43,8 @@ async function weeksWithMatches(): Promise<Date[]> {
   return rows.map((r) => weekStart(new Date(new Date(r.wk).getTime() + 3600000))).filter((d) => weekKey(d) !== current);
 }
 
+const lineNote = (l: WeeklyLine) => `${l.avgRating.toFixed(1)} avg · ${l.goals} G · ${l.assists} A`;
+
 let cache: { at: number; data: Map<string, PlayerAwards> } | null = null;
 
 /** Every player's trophy cabinet: weekly POTW / Player of the Weak counts + finished-season awards. */
@@ -51,7 +53,7 @@ export async function allAwards(): Promise<Map<string, PlayerAwards>> {
   const out = new Map<string, PlayerAwards>();
   const get = (id: string) => {
     let a = out.get(id);
-    if (!a) out.set(id, (a = { potw: 0, weak: 0, potwWeeks: [], weakWeeks: [], season: [] }));
+    if (!a) out.set(id, (a = { potw: 0, weak: 0, potwWeeks: [], weakWeeks: [], season: [], notes: {} }));
     return a;
   };
   try {
@@ -67,18 +69,20 @@ export async function allAwards(): Promise<Map<string, PlayerAwards>> {
       if (potw?.playerId) {
         get(potw.playerId).potw++;
         get(potw.playerId).potwWeeks.unshift(key);
+        get(potw.playerId).notes[`potw:${key}`] = lineNote(potw);
       }
       if (wpotw?.playerId) {
         get(wpotw.playerId).weak++;
         get(wpotw.playerId).weakWeeks.unshift(key);
+        get(wpotw.playerId).notes[`weak:${key}`] = lineNote(wpotw);
       }
     });
     seasonal.forEach((t, i) => {
       const w = seasonWinners(t);
       const { name, n } = seasons[i];
-      if (w.pots?.playerId) get(w.pots.playerId).season.push({ kind: "pots", season: name, n, value: w.pots.matches });
-      if (w.boot?.playerId) get(w.boot.playerId).season.push({ kind: "boot", season: name, n, value: w.boot.goals });
-      if (w.assist?.playerId) get(w.assist.playerId).season.push({ kind: "assist", season: name, n, value: w.assist.assists });
+      if (w.pots?.playerId) get(w.pots.playerId).season.push({ kind: "pots", season: name, n, value: w.pots.matches, note: `${w.pots.avgRating.toFixed(1)} avg in ${w.pots.matches} matches` });
+      if (w.boot?.playerId) get(w.boot.playerId).season.push({ kind: "boot", season: name, n, value: w.boot.goals, note: `${w.boot.goals} goals in ${w.boot.matches} matches` });
+      if (w.assist?.playerId) get(w.assist.playerId).season.push({ kind: "assist", season: name, n, value: w.assist.assists, note: `${w.assist.assists} assists in ${w.assist.matches} matches` });
     });
   } catch {
     /* no data yet */
@@ -173,6 +177,28 @@ export async function hattricks(gamertag?: string): Promise<Hattrick[]> {
     matchId: r.match_id,
     gamertag: r.gamertag,
     goals: r.goals,
+    opponent: r.opponent_name ?? "Unknown",
+    gf: r.goals_for,
+    ga: r.goals_against,
+    playedAt: new Date(r.played_at).toISOString(),
+  }));
+}
+
+export type MotmMatch = { matchId: string; rating: number | null; goals: number; assists: number; opponent: string; gf: number; ga: number; playedAt: string };
+
+/** Every match this player was Man of the Match in, newest first. */
+export async function motmMatches(gamertag: string): Promise<MotmMatch[]> {
+  await ensureSchema();
+  const rows = (await db()`
+    SELECT mp.match_id, mp.rating, mp.goals, mp.assists, m.opponent_name, m.goals_for, m.goals_against, m.played_at
+    FROM ea_match_players mp JOIN ea_matches m USING (match_id)
+    WHERE mp.motm AND lower(mp.gamertag) = lower(${gamertag})
+    ORDER BY m.played_at DESC`) as { match_id: string; rating: number | null; goals: number; assists: number; opponent_name: string | null; goals_for: number; goals_against: number; played_at: string }[];
+  return rows.map((r) => ({
+    matchId: r.match_id,
+    rating: r.rating != null ? Number(r.rating) : null,
+    goals: r.goals,
+    assists: r.assists,
     opponent: r.opponent_name ?? "Unknown",
     gf: r.goals_for,
     ga: r.goals_against,
