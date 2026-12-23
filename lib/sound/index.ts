@@ -1,8 +1,8 @@
 import type { ActName } from "@/lib/three/acts";
-import { DRUMS, LOOP, PAGES, TUNE, WIN, type Cue, type Page, type Play } from "./scores";
+import { BEAT, DRUMS, LOOP, NAMED, PAGES, TUNE, TURN, WIN, type Cue, type Page, type Play } from "./scores";
 import { createVoices, level, softClip, type Voices } from "./voices";
 
-export { cuesFor, type Cue, type Page } from "./scores";
+export { BEAT, cuesFor, ON, type Cue, type Page } from "./scores";
 
 /** The live player. Nothing plays before a tap, the phone's silent switch is respected, and it can be turned off. */
 const KEY = "rf-sound";
@@ -149,74 +149,92 @@ export function verdict(act: ActName) {
 }
 
 /* ── Wrapped ── */
-let music: { out: GainNode; tone: BiquadFilterNode; tune: GainNode; drums: GainNode; src: AudioBufferSourceNode[] } | null = null;
-let wanted: string | null = null; // the page on screen
+let music: { out: GainNode; src: AudioBufferSourceNode[] } | null = null;
+let page: { id: string; born: number } | null = null; // what is on screen, and since when (performance.now)
+const LOUD = 0.5;
 
-function mood(id: string) {
-  if (!music || !ctx) return;
-  const p = PAGES[id];
-  const t = ctx.currentTime;
-  music.tune.gain.setTargetAtTime(p.tune, t, 0.18);
-  music.drums.gain.setTargetAtTime(p.drums, t, 0.08);
-  music.tone.frequency.setTargetAtTime(p.open, t, 0.35);
-}
-async function startMusic() {
-  if (music || !ctx || !master) return;
-  const c = ctx;
-  // played twice and looped over the second time, so the echo of bar four carries into bar one
-  const both: Play[] = [TUNE, DRUMS];
-  const [a, b] = await Promise.all(both.map((f, i) => bake(`loop:${i}`, LOOP * 2, (v, t) => (f(v, t), f(v, t + LOOP)))));
-  if (!a || !b || music || !wanted || !soundOn()) return;
-  const out = c.createGain();
-  out.gain.value = 0;
-  out.gain.setTargetAtTime(0.5, c.currentTime, 0.5);
-  const tone = c.createBiquadFilter();
-  tone.type = "lowpass";
-  tone.frequency.value = 500;
-  tone.connect(out).connect(master!);
-  const at = c.currentTime + 0.05;
-  const src: AudioBufferSourceNode[] = [];
-  const [tune, drums] = [a, b].map((buf) => {
-    const g = c.createGain();
-    g.gain.value = 0;
-    g.connect(tone);
-    const s = c.createBufferSource();
-    s.buffer = buf;
-    s.loop = true;
-    s.loopStart = LOOP;
-    s.loopEnd = LOOP * 2;
-    s.connect(g);
-    s.start(at);
-    src.push(s);
-    return g;
-  });
-  music = { out, tone, tune, drums, src };
-  mood(wanted);
+const loops = () => Promise.all([TUNE, DRUMS].map((f, i) => bake(`loop:${i}`, LOOP * 2, (v, t) => (f(v, t), f(v, t + LOOP)))));
+/** Mix the tune while the first page is still up. */
+export function prepareWrapped() {
+  unlock();
+  void loops();
 }
 function stopMusic(fade = 0.5) {
   if (!music || !ctx) return;
   const { out, src } = music;
   music = null;
+  out.gain.cancelScheduledValues(ctx.currentTime);
   out.gain.setTargetAtTime(0, ctx.currentTime, fade / 3);
   setTimeout(() => (src.forEach((s) => s.stop()), out.disconnect()), fade * 1000 + 200);
 }
-/** Turn the page: the music changes with it and the page's own sounds start. */
-export function wrappedPage(id: string, p: Page) {
-  wanted = id;
+/** How long the speaker lags behind the picture (headphones over Bluetooth can take a while). */
+const lag = () => Math.min(ctx?.outputLatency || 0, 0.2);
+
+/** Every page starts the tune on its own bar, so its first beat is the moment the page appears. */
+async function startMusic() {
+  const mine = page;
+  const [a, b] = await loops();
+  if (!a || !b || !mine || mine !== page || !running() || !ctx || !master) return;
+  stopMusic(0.12);
+  const p = PAGES[mine.id];
+  const age = (performance.now() - mine.born) / 1000;
+  const t = ctx.currentTime + 0.01;
+  const out = ctx.createGain();
+  out.gain.setValueAtTime(0, t);
+  out.gain.linearRampToValueAtTime(LOUD, t + (age > 0.2 ? 0.5 : 0.015));
+  const tone = ctx.createBiquadFilter();
+  tone.type = "lowpass";
+  tone.frequency.value = p.open;
+  tone.connect(out).connect(master);
+  // looped over its second half, so the echo of bar four carries into bar one
+  const at = LOOP + ((p.bar * BEAT * 4 + age + 0.01 + lag()) % LOOP);
+  const src = [a, b].map((buf, i) => {
+    const g = ctx!.createGain();
+    g.gain.value = i ? p.drums : p.tune;
+    g.connect(tone);
+    const s = ctx!.createBufferSource();
+    s.buffer = buf;
+    s.loop = true;
+    s.loopStart = LOOP;
+    s.loopEnd = LOOP * 2;
+    s.connect(g);
+    s.start(t, at);
+    return s;
+  });
+  music = { out, src };
+}
+
+/** The old page is on its way out. */
+export function wrappedTurn() {
+  page = null;
+  stopMusic(0.22);
+  startShow();
+  if (show && running()) TURN(show.voices, ctx!.currentTime);
+}
+/** The new page is on screen, this very frame. Late to the party (sound just switched on), only the music joins in. */
+export function wrappedPage(id: string, p: Page, born: number) {
+  if (!page || page.id !== id) page = { id, born };
   if (!running() || !PAGES[id]) return false;
   void startMusic();
-  mood(id);
-  startShow();
-  if (show) PAGES[id].play(show.voices, ctx!.currentTime + 0.02, p);
+  if (performance.now() - born < 150) {
+    startShow();
+    if (show) PAGES[id].play(show.voices, ctx!.currentTime + 0.01 - lag(), p);
+  }
   return true;
+}
+/** The nickname card has just turned up. */
+export function wrappedNamed() {
+  if (!running()) return;
+  startShow();
+  if (show) NAMED(show.voices, ctx!.currentTime);
 }
 /** A finger on the screen holds the story: the music steps back with it. */
 export function duckMusic(v: boolean) {
-  if (!music || !ctx || !wanted) return;
-  music.out.gain.setTargetAtTime(v ? 0.18 : 0.5, ctx.currentTime, 0.12);
+  if (!music || !ctx) return;
+  music.out.gain.setTargetAtTime(v ? 0.18 : LOUD, ctx.currentTime, 0.12);
 }
 export function endWrapped() {
-  wanted = null;
+  page = null;
   hush(0.3);
   stopMusic();
 }

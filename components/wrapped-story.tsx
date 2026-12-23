@@ -9,26 +9,29 @@ import { ARCHETYPES, type Mate, type Wrapped } from "@/lib/wrapped-meta";
 import { DUR, EASE } from "@/lib/motion";
 import { gyroIsFree, tier } from "@/lib/three/device";
 import type { CardFace } from "@/lib/three/card-texture";
-import { duckMusic, endWrapped, onSound, soundOn, unlock, whenRunning, wrappedPage } from "@/lib/sound";
+import { BEAT, duckMusic, endWrapped, ON, onSound, prepareWrapped, soundOn, unlock, whenRunning, wrappedNamed, wrappedPage, wrappedTurn } from "@/lib/sound";
 import { ShareButton } from "./share-button";
 import { SoundButton } from "./sound-button";
-import { Card3D } from "./three/lazy";
+import { CardBack } from "./player-card";
+import { Card3D, preloadCard3D } from "./three/lazy";
 
 const SLIDE_MS = 7000;
 
 type Transition = "zoom" | "wipe" | "flip" | "rise";
 type Slide = { key: string; bg: [string, string]; fx: Transition; ms?: number; share?: { card: string; label: string }; body: ReactNode };
 
+/** quick, so the next page lands with the beat right after the tap */
+const LEAVE = { duration: 0.24, ease: "easeIn" } as const;
 const ENTER: Record<Transition, Variants> = {
-  zoom: { hidden: { opacity: 0, scale: 1.12, filter: "blur(12px)" }, show: { opacity: 1, scale: 1, filter: "blur(0px)" }, exit: { opacity: 0, scale: 0.92, filter: "blur(8px)" } },
-  wipe: { hidden: { opacity: 0, clipPath: "inset(0% 100% 0% 0%)" }, show: { opacity: 1, clipPath: "inset(0% 0% 0% 0%)" }, exit: { opacity: 0, clipPath: "inset(0% 0% 0% 100%)" } },
-  flip: { hidden: { opacity: 0, rotateX: -40, y: 40 }, show: { opacity: 1, rotateX: 0, y: 0 }, exit: { opacity: 0, rotateX: 30, y: -30 } },
-  rise: { hidden: { opacity: 0, y: 60 }, show: { opacity: 1, y: 0 }, exit: { opacity: 0, y: -40, filter: "blur(6px)" } },
+  zoom: { hidden: { opacity: 0, scale: 1.12, filter: "blur(12px)" }, show: { opacity: 1, scale: 1, filter: "blur(0px)" }, exit: { opacity: 0, scale: 0.92, filter: "blur(8px)" , transition: LEAVE } },
+  wipe: { hidden: { opacity: 0, clipPath: "inset(0% 100% 0% 0%)" }, show: { opacity: 1, clipPath: "inset(0% 0% 0% 0%)" }, exit: { opacity: 0, clipPath: "inset(0% 0% 0% 100%)" , transition: LEAVE } },
+  flip: { hidden: { opacity: 0, rotateX: -40, y: 40 }, show: { opacity: 1, rotateX: 0, y: 0 }, exit: { opacity: 0, rotateX: 30, y: -30 , transition: LEAVE } },
+  rise: { hidden: { opacity: 0, y: 60 }, show: { opacity: 1, y: 0 }, exit: { opacity: 0, y: -40, filter: "blur(6px)" , transition: LEAVE } },
 };
 
 /* ── building blocks ───────────────────────────────────────── */
 
-function CountUp({ to, decimals = 0, delay = 0.25, duration = 1.4 }: { to: number; decimals?: number; delay?: number; duration?: number }) {
+function CountUp({ to, decimals = 0, delay = 0.25, duration = 1.4, even = false }: { to: number; decimals?: number; delay?: number; duration?: number; /** count at a steady pace, in step with things appearing */ even?: boolean }) {
   const ref = useRef<HTMLSpanElement>(null);
   const reduce = useReducedMotion();
   useEffect(() => {
@@ -38,9 +41,9 @@ function CountUp({ to, decimals = 0, delay = 0.25, duration = 1.4 }: { to: numbe
       el.textContent = to.toFixed(decimals);
       return;
     }
-    const c = animate(0, to, { duration, delay, ease: EASE, onUpdate: (v) => (el.textContent = v.toFixed(decimals)) });
+    const c = animate(0, to, { duration, delay, ease: even ? "linear" : EASE, onUpdate: (v) => (el.textContent = v.toFixed(decimals)) });
     return () => c.stop();
-  }, [to, decimals, delay, duration, reduce]);
+  }, [to, decimals, delay, duration, even, reduce]);
   return (
     <span ref={ref} className="tabular-nums">
       {(0).toFixed(decimals)}
@@ -48,9 +51,15 @@ function CountUp({ to, decimals = 0, delay = 0.25, duration = 1.4 }: { to: numbe
   );
 }
 
+/** Tells the sound that the page is really on screen: the one before it has to leave first. */
+function Arrive({ id, onArrive }: { id: string; onArrive: (id: string) => void }) {
+  useEffect(() => onArrive(id), [id, onArrive]);
+  return null;
+}
+
 function In({ children, d = 0, className = "" }: { children: ReactNode; d?: number; className?: string }) {
   return (
-    <m.div className={className} initial={{ opacity: 0, y: 18, filter: "blur(8px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} transition={{ duration: DUR.base, ease: EASE, delay: d }}>
+    <m.div className={className} initial={{ opacity: 0, y: 18, filter: "blur(8px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} transition={{ duration: 0.4, ease: EASE, delay: Math.max(d - 0.09, 0) }}>
       {children}
     </m.div>
   );
@@ -95,7 +104,7 @@ function Portrait({ who, color, size = 170 }: { who: Mate; color: string; size?:
           {who.number}
         </m.span>
       )}
-      <m.span className="relative" initial={{ scale: 0.85, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: DUR.cine, ease: EASE, delay: 0.15 }}>
+      <m.span className="relative" initial={{ scale: 0.85, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 0.8, ease: EASE }}>
         <Face who={who} size={size} ring={color} solid />
       </m.span>
     </div>
@@ -113,8 +122,11 @@ function Perforation() {
   );
 }
 
-/** The season nickname on a foil card in its own colour. `children` is the flat version, shown first and kept without 3D. */
-function NicknameCard({ w, tone, title, children }: { w: Wrapped; tone: string; title: string; children: ReactNode }) {
+/**
+ * The season nickname on a foil card in its own colour: face down until it is ready, then it turns up on a beat,
+ * and the music hits with it. `children` is the flat version for devices without 3D (or too slow for it).
+ */
+function NicknameCard({ w, tone, title, blurb, children }: { w: Wrapped; tone: string; title: string; blurb: string; children: ReactNode }) {
   const [mode, setMode] = useState<"flat" | "loading" | "live">(() => (tier() === "off" ? "flat" : "loading"));
   const [face] = useState<CardFace>(() => ({
     name: w.player.name,
@@ -134,23 +146,49 @@ function NicknameCard({ w, tone, title, children }: { w: Wrapped; tone: string; 
     sub: title,
     edition: "WRAPPED",
   }));
-  const live = mode === "live";
+  const [out, setOut] = useState(false);
+  const born = useRef(0);
+  useEffect(() => {
+    born.current = performance.now();
+    const t = setTimeout(() => setMode((x) => (x === "loading" ? "flat" : x)), 4200);
+    return () => clearTimeout(t);
+  }, []);
+  useEffect(() => {
+    if (mode === "loading") return;
+    const age = (performance.now() - born.current) / 1000;
+    const at = Math.max(ON.nickname.soonest, Math.ceil(age / BEAT + 0.05) * BEAT);
+    const t = setTimeout(() => {
+      setOut(true);
+      wrappedNamed();
+    }, (at - age) * 1000);
+    return () => clearTimeout(t);
+  }, [mode]);
   return (
-    <div className="relative mt-4 grid h-[min(560px,60dvh)] w-[300px] place-items-center">
-      <div className={`w-full transition-opacity duration-500 ${live ? "opacity-0" : ""}`} aria-hidden={live}>
-        {children}
+    <>
+      <div className="relative mt-4 grid h-[min(560px,60dvh)] w-[300px] place-items-center">
+        {!out && (
+          <div className="[zoom:0.86]">
+            <CardBack tone={tone} />
+          </div>
+        )}
+        {mode === "flat" && out && (
+          <m.div className="w-full" initial={{ scale: 1.16, filter: "brightness(2.6)" }} animate={{ scale: 1, filter: "brightness(1)" }} transition={{ duration: 0.5, ease: EASE }}>
+            {children}
+          </m.div>
+        )}
+        {mode !== "flat" && (
+          <m.div className="absolute inset-y-0 -inset-x-8" initial={{ opacity: 0, scale: 1.16, filter: "brightness(2.6)" }} animate={out ? { opacity: 1, scale: 1, filter: "brightness(1)" } : undefined} transition={{ duration: 0.5, ease: EASE, opacity: { duration: 0.06 } }}>
+            <Card3D face={face} photo={w.player.avatar} kit="away" gyro={gyroIsFree()} label={`${w.player.name}: ${title}`} onReady={() => setMode("live")} onFail={() => setMode("flat")} />
+          </m.div>
+        )}
       </div>
-      {mode !== "flat" && (
-        <div className={`absolute inset-y-0 -inset-x-8 transition-opacity duration-500 ${live ? "opacity-100" : "opacity-0"}`}>
-          <Card3D face={face} photo={w.player.avatar} kit="away" gyro={gyroIsFree()} label={`${w.player.name}: ${title}`} onReady={() => setMode("live")} onFail={() => setMode("flat")} />
-        </div>
-      )}
-    </div>
+      <p className={`mt-5 text-sm text-white/70 transition-opacity duration-500 ${out ? "opacity-100 [transition-delay:600ms]" : "opacity-0"}`}>{blurb}</p>
+    </>
   );
 }
 
 const CONFETTI = ["#D7FF3A", "#DDB168", "#8AB4FF", "#FF9F43", "#F5F5F7"];
-function Confetti() {
+function Confetti({ from }: { from: number }) {
   const reduce = useReducedMotion();
   const bits = useMemo(() => Array.from({ length: 32 }, (_, i) => ({ x: (i * 37) % 100, d: (i % 8) * 0.08, r: (i * 53) % 360, c: CONFETTI[i % CONFETTI.length], w: 6 + (i % 3) * 3 })), []);
   if (reduce) return null;
@@ -161,9 +199,9 @@ function Confetti() {
           key={i}
           className="absolute top-0 block rounded-sm"
           style={{ left: `${b.x}%`, width: b.w, height: b.w * 1.6, background: b.c }}
-          initial={{ y: -40, rotate: b.r, opacity: 0 }}
+          initial={{ y: "-4vh", rotate: b.r, opacity: 0 }}
           animate={{ y: "105vh", rotate: b.r + 540, opacity: [0, 1, 1, 0] }}
-          transition={{ duration: 2.6 + (i % 4) * 0.35, delay: 0.3 + b.d, ease: "easeIn" }}
+          transition={{ duration: 2.6 + (i % 4) * 0.35, delay: from + b.d, ease: "easeIn" }}
         />
       ))}
     </div>
@@ -192,23 +230,20 @@ function BootIcon({ className = "", color = "#8AB4FF" }: { className?: string; c
 }
 
 /** One icon per goal (ball) or assist (boot), popping in softly row by row. */
-function TallyGrid({ n, kind, delay = 0.3 }: { n: number; kind: "goal" | "assist"; delay?: number }) {
+function TallyGrid({ n, kind, from, gap }: { n: number; kind: "goal" | "assist"; from: number; gap: number }) {
   const show = Math.min(n, 60);
-  const step = Math.min(0.045, 1.6 / Math.max(show, 1));
   return (
     <div className="flex flex-wrap gap-1.5">
       {Array.from({ length: show }, (_, i) => (
-        <m.span
-          key={i}
-          className="block"
-          initial={{ opacity: 0, scale: 0.3, filter: "blur(4px)" }}
-          animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }}
-          transition={{ duration: DUR.fast, ease: EASE, delay: delay + i * step }}
-        >
+        <m.span key={i} className="block" initial={{ opacity: 0, scale: 0.3 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.16, ease: EASE, delay: from + i * gap }}>
           {kind === "goal" ? <BallIcon className="size-[18px]" /> : <BootIcon className="size-[18px]" />}
         </m.span>
       ))}
-      {n > show && <span className="self-center text-xs text-white/60">+{n - show}</span>}
+      {n > show && (
+        <In d={from + show * gap} className="self-center text-xs text-white/60">
+          +{n - show}
+        </In>
+      )}
     </div>
   );
 }
@@ -225,6 +260,7 @@ function NightCalendar({ first, last, nights }: { first: string; last: string; n
   }
   const pad = days[0]?.dow ?? 0;
   let lit = 0;
+  const { from, gap } = ON.nights(nights.length);
   return (
     <div className="grid grid-cols-7 gap-1.5">
       {["M", "T", "W", "T", "F", "S", "S"].map((x, i) => (
@@ -242,7 +278,7 @@ function NightCalendar({ first, last, nights }: { first: string; last: string; n
             key={x.d}
             className="aspect-square rounded-md bg-white/[0.07]"
             animate={x.on ? { backgroundColor: "#FF9F43", scale: [1, 1.25, 1], boxShadow: "0 0 14px rgba(255,159,67,0.6)" } : {}}
-            transition={{ delay: 0.5 + order * 0.12, duration: DUR.base, ease: EASE }}
+            transition={{ delay: from + order * gap, duration: 0.3, ease: EASE }}
           />
         );
       })}
@@ -275,7 +311,7 @@ function Radar({ data, color }: { data: { label: string; value: number }[]; colo
         style={{ transformOrigin: `${c}px ${c}px` }}
         initial={{ scale: 0, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
-        transition={{ duration: DUR.cine, ease: EASE, delay: 0.4 }}
+        transition={{ duration: 0.8, ease: EASE, delay: ON.style.grow }}
       />
       {data.map((d, i) => {
         const [x, y] = pt(i, 1.25);
@@ -303,6 +339,9 @@ export function WrappedStory({ data: w }: { data: Wrapped }) {
 
   const slides: Slide[] = useMemo(() => {
     const out: Slide[] = [];
+    // when things happen: the same numbers the sound plays from
+    const nightsOn = ON.nights(w.nightsList.length);
+    const tally = ON.goals(w.goals, w.assists);
 
     out.push({
       key: "intro",
@@ -311,10 +350,10 @@ export function WrappedStory({ data: w }: { data: Wrapped }) {
       body: (
         <div className="flex h-full flex-col items-center justify-center text-center">
           <Portrait who={w.player} color="#D7FF3A" size={150} />
-          <In d={0.5} className="mt-4">
+          <In d={ON.intro.title / 2} className="mt-4">
             <Kicker color="#D7FF3A">Revorfest Wrapped</Kicker>
           </In>
-          <In d={0.7}>
+          <In d={ON.intro.title}>
             <h1 className="text-display mt-3 text-5xl leading-[0.95]">
               {first},<br />
               this was your
@@ -323,7 +362,7 @@ export function WrappedStory({ data: w }: { data: Wrapped }) {
             </h1>
           </In>
           {!w.season.finished && (
-            <In d={1} className="mt-5">
+            <In d={ON.intro.title * 2} className="mt-5">
               <span className="rounded-full bg-white/10 px-3 py-1 text-xs text-white/70">Admin preview · season still running</span>
             </In>
           )}
@@ -338,13 +377,13 @@ export function WrappedStory({ data: w }: { data: Wrapped }) {
       body: (
         <div className="flex h-full flex-col justify-center">
           <Kicker color="#FF9F43">Showing up</Kicker>
-          <In d={0.1} className="mt-3 flex items-end gap-3">
+          <In className="mt-3 flex items-end gap-3">
             <span className="text-display text-[clamp(72px,24vw,120px)] leading-[0.85] text-[#FF9F43]">
-              <CountUp to={w.nights} />
+              <CountUp to={w.nights} delay={nightsOn.from} duration={Math.max(nightsOn.gap * w.nightsList.length, 0.3)} even />
             </span>
             <span className="text-display mb-2 text-3xl">nights</span>
           </In>
-          <In d={0.3} className="mt-2 text-lg text-white/75">
+          <In d={BEAT / 2} className="mt-2 text-lg text-white/75">
             {w.matches} matches · {w.rank.matches === 1 ? "nobody played more" : `${ordinal(w.rank.matches)} most in the club`}
           </In>
           <div className="mt-8 rounded-3xl bg-white/[0.04] p-4 ring-1 ring-white/10">
@@ -358,29 +397,29 @@ export function WrappedStory({ data: w }: { data: Wrapped }) {
       key: "goals",
       bg: ["#163a00", "#000"],
       fx: "rise",
-      ms: 8000,
+      ms: Math.max(8000, tally.end * 1000 + 3200),
       share: { card: "goals", label: "Share goals" },
       body: (
         <div className="flex h-full flex-col justify-center">
           <Kicker color="#D7FF3A">Goals</Kicker>
           <In className="mt-2">
             <span className="text-display text-[clamp(72px,24vw,120px)] leading-[0.85] text-accent">
-              <CountUp to={w.goals} duration={1.8} />
+              <CountUp to={w.goals} delay={tally.g.from} duration={Math.max(tally.g.len, 0.1)} even />
             </span>
           </In>
           <div className="mt-4">
-            <TallyGrid n={w.goals} kind="goal" />
+            <TallyGrid n={w.goals} kind="goal" from={tally.g.from} gap={tally.g.gap} />
           </div>
-          <div className="mt-8 flex items-end gap-3">
+          <In d={tally.a.from - BEAT / 2} className="mt-8 flex items-end gap-3">
             <Kicker color="#8AB4FF">Assists</Kicker>
             <span className="text-display text-5xl leading-none">
-              <CountUp to={w.assists} delay={1.2} />
+              <CountUp to={w.assists} delay={tally.a.from} duration={Math.max(tally.a.len, 0.1)} even />
             </span>
-          </div>
+          </In>
           <div className="mt-3">
-            <TallyGrid n={w.assists} kind="assist" delay={1.4} />
+            <TallyGrid n={w.assists} kind="assist" from={tally.a.from} gap={tally.a.gap} />
           </div>
-          <In d={2} className="mt-6 text-sm text-white/70">
+          <In d={tally.end} className="mt-6 text-sm text-white/70">
             {((w.goals + w.assists) / w.matches).toFixed(1)} goal involvements a match · {ordinal(w.rank.goals)} in goals, {ordinal(w.rank.assists)} in assists
           </In>
         </div>
@@ -400,7 +439,7 @@ export function WrappedStory({ data: w }: { data: Wrapped }) {
               className="gold-sheen relative mt-6 overflow-hidden rounded-[28px] bg-[linear-gradient(160deg,rgba(221,177,104,0.25),rgba(255,255,255,0.04))] ring-1 ring-gold/40"
               initial={{ rotateY: -25, opacity: 0, y: 30 }}
               animate={{ rotateY: 0, opacity: 1, y: 0 }}
-              transition={{ duration: DUR.cine, ease: EASE, delay: 0.2 }}
+              transition={{ duration: 0.8, ease: EASE }}
             >
               <div className="flex items-center justify-between px-6 py-4">
                 <span className="text-xs font-semibold uppercase tracking-[0.12em] text-gold">Revorfest · Matchday</span>
@@ -420,18 +459,18 @@ export function WrappedStory({ data: w }: { data: Wrapped }) {
               <div className="flex items-end justify-between px-6 py-5">
                 <div>
                   <p className="text-xs text-white/60">Your rating</p>
-                  <p className="text-display text-6xl leading-none text-gold">
-                    <CountUp to={w.best.rating} decimals={1} delay={0.8} />
-                  </p>
+                  <m.p className="text-display origin-bottom-left text-6xl leading-none text-gold" animate={{ scale: [1, 1.22, 1] }} transition={{ delay: ON.best.hit - 0.05, duration: 0.45, times: [0, 0.18, 1], ease: "easeOut" }}>
+                    <CountUp to={w.best.rating} decimals={1} delay={ON.best.count} duration={ON.best.hit - ON.best.count} even />
+                  </m.p>
                 </div>
-                <div className="text-right text-sm text-white/80">
+                <In d={ON.best.hit} className="text-right text-sm text-white/80">
                   <p>
                     <b className="text-white">{w.best.goals}</b> goals
                   </p>
                   <p>
                     <b className="text-white">{w.best.assists}</b> assists
                   </p>
-                </div>
+                </In>
               </div>
             </m.div>
           </div>
@@ -451,7 +490,7 @@ export function WrappedStory({ data: w }: { data: Wrapped }) {
               style={{ background: "linear-gradient(140deg, #DDB168, #5a1414 40%, #FF453A 70%, #DDB168)" }}
               initial={{ y: 40, opacity: 0, scale: 0.94 }}
               animate={{ y: 0, opacity: 1, scale: 1 }}
-              transition={{ duration: DUR.cine, ease: EASE, delay: 0.15 }}
+              transition={{ duration: 0.8, ease: EASE }}
             >
               <div className="relative overflow-hidden rounded-[26px] bg-[radial-gradient(120%_90%_at_50%_0%,#3a0a0a,#0b0303_70%)] px-6 pb-7 pt-8">
                 {/* spotlight sweep */}
@@ -460,7 +499,7 @@ export function WrappedStory({ data: w }: { data: Wrapped }) {
                   className="pointer-events-none absolute -top-10 h-[140%] w-24 rotate-12 bg-gradient-to-b from-white/20 to-transparent blur-xl"
                   initial={{ left: "-30%" }}
                   animate={{ left: "120%" }}
-                  transition={{ duration: 1.8, ease: "easeInOut", delay: 0.6 }}
+                  transition={{ duration: ON.victim.stamp, ease: "easeInOut" }}
                 />
                 <p className="text-[11px] font-bold uppercase tracking-[0.5em] text-[#FF6B61]">Most wanted</p>
                 <p className="mt-1 text-[11px] uppercase tracking-[0.3em] text-white/40">Issued by {first} · {w.season.name}</p>
@@ -468,7 +507,7 @@ export function WrappedStory({ data: w }: { data: Wrapped }) {
                   className="text-display mt-6 break-words text-[clamp(32px,10vw,52px)] leading-[0.95] text-white"
                   initial={{ letterSpacing: "0.2em", opacity: 0 }}
                   animate={{ letterSpacing: "-0.02em", opacity: 1 }}
-                  transition={{ duration: DUR.cine, ease: EASE, delay: 0.4 }}
+                  transition={{ duration: DUR.cine, ease: EASE, delay: BEAT / 2 }}
                 >
                   {w.victim.opponent}
                 </m.p>
@@ -476,7 +515,7 @@ export function WrappedStory({ data: w }: { data: Wrapped }) {
                   <div>
                     <p className="text-[11px] font-semibold uppercase tracking-[0.3em] text-gold/80">Bounty collected</p>
                     <p className="text-display mt-1 text-5xl leading-none text-gold">
-                      <CountUp to={w.victim.goals} delay={1} />
+                      <CountUp to={w.victim.goals} delay={ON.victim.count} duration={ON.victim.stamp - ON.victim.count} even />
                       <span className="ml-2 text-lg font-semibold text-white/60">goals</span>
                     </p>
                   </div>
@@ -491,13 +530,13 @@ export function WrappedStory({ data: w }: { data: Wrapped }) {
                   className="absolute right-4 top-6 rounded-md border-2 border-[#FF453A]/80 px-2.5 py-1 text-[11px] font-black uppercase tracking-[0.12em] text-[#FF453A]/90"
                   initial={{ scale: 2.6, opacity: 0, rotate: 0 }}
                   animate={{ scale: 1, opacity: 1, rotate: -12 }}
-                  transition={{ type: "spring", stiffness: 320, damping: 14, delay: 1.5 }}
+                  transition={{ duration: 0.13, ease: "easeIn", delay: ON.victim.stamp - 0.13 }}
                 >
                   Hunted
                 </m.span>
               </div>
             </m.div>
-            <In d={1.2} className="mt-8 text-white/70">
+            <In d={ON.victim.stamp + BEAT} className="mt-8 text-white/70">
               Your favourite victim this season.
             </In>
           </div>
@@ -514,10 +553,10 @@ export function WrappedStory({ data: w }: { data: Wrapped }) {
           <div className="flex h-full flex-col items-center justify-center text-center">
             <Kicker color="#8AB4FF">Partner in crime</Kicker>
             <div className="relative mt-10 flex items-center justify-center">
-              <m.span initial={{ x: -120, opacity: 0 }} animate={{ x: 12, opacity: 1 }} transition={{ type: "spring", stiffness: 140, damping: 16, delay: 0.2 }}>
+              <m.span initial={{ x: -120, opacity: 0 }} animate={{ x: 12, opacity: 1 }} transition={{ duration: 0.34, ease: "easeIn", delay: ON.partner.meet - 0.34 }}>
                 <Face who={w.player} size={124} ring="#D7FF3A" />
               </m.span>
-              <m.span initial={{ x: 120, opacity: 0 }} animate={{ x: -12, opacity: 1 }} transition={{ type: "spring", stiffness: 140, damping: 16, delay: 0.2 }}>
+              <m.span initial={{ x: 120, opacity: 0 }} animate={{ x: -12, opacity: 1 }} transition={{ duration: 0.34, ease: "easeIn", delay: ON.partner.meet - 0.34 }}>
                 <Face who={w.partner} size={124} ring="#8AB4FF" />
               </m.span>
               <m.span
@@ -526,10 +565,10 @@ export function WrappedStory({ data: w }: { data: Wrapped }) {
                 style={{ background: "radial-gradient(circle, rgba(255,255,255,0.8), rgba(138,180,255,0.3) 30%, transparent 65%)" }}
                 initial={{ scale: 0, opacity: 0 }}
                 animate={{ scale: [0, 1.4, 1], opacity: [0, 1, 0] }}
-                transition={{ duration: 1.1, delay: 0.75 }}
+                transition={{ duration: 0.9, times: [0, 0.16, 1], delay: ON.partner.meet - 0.06 }}
               />
             </div>
-            <In d={1} className="mt-8">
+            <In d={ON.partner.names} className="mt-8">
               <p className="text-display text-4xl">
                 {first} <span className="text-white/40">+</span> {w.partner.name}
               </p>
@@ -546,17 +585,17 @@ export function WrappedStory({ data: w }: { data: Wrapped }) {
                   className="rounded-2xl bg-white/[0.07] px-2 py-4 ring-1 ring-white/10"
                   initial={{ opacity: 0, y: 20, scale: 0.9 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
-                  transition={{ type: "spring", stiffness: 240, damping: 18, delay: 1.3 + k * 0.15 }}
+                  transition={{ duration: 0.28, ease: EASE, delay: ON.partner.tile(k) - 0.07 }}
                 >
                   <p className="text-display text-4xl leading-none" style={{ color: x.c }}>
-                    <CountUp to={x.v} delay={1.4 + k * 0.15} />
+                    <CountUp to={x.v} delay={ON.partner.tile(k)} duration={0.9} />
                     {x.pct ? "%" : ""}
                   </p>
                   <p className="mt-1 text-[11px] uppercase tracking-[0.12em] text-white/55">{x.k}</p>
                 </m.div>
               ))}
             </div>
-            <In d={1.9} className="mt-4 text-xs text-white/50">
+            <In d={ON.partner.tile(3)} className="mt-4 text-xs text-white/50">
               Goals and assists between the two of you, in the matches you played together
             </In>
           </div>
@@ -570,7 +609,7 @@ export function WrappedStory({ data: w }: { data: Wrapped }) {
       body: (
         <div className="flex h-full flex-col justify-center">
           <Kicker color="#C9A7FF">Your game</Kicker>
-          <In d={0.1} className="mt-2 flex items-baseline justify-between gap-3">
+          <In className="mt-2 flex items-baseline justify-between gap-3">
             <span className="text-display text-5xl capitalize">{w.player.position ?? "All-rounder"}</span>
             <span className="text-sm text-white/60">{w.avgRating.toFixed(1)} avg</span>
           </In>
@@ -579,7 +618,7 @@ export function WrappedStory({ data: w }: { data: Wrapped }) {
           </div>
           <p className="-mt-2 text-center text-[11px] text-white/45">Dashed ring = club average</p>
           {w.signature && (
-            <In d={1.2} className="mt-5 flex items-center justify-between rounded-2xl bg-white/[0.07] px-5 py-4 ring-1 ring-white/10">
+            <In d={ON.style.stat} className="mt-5 flex items-center justify-between rounded-2xl bg-white/[0.07] px-5 py-4 ring-1 ring-white/10">
               <span>
                 <span className="block text-xs text-white/60">Signature stat · {w.signature.label}</span>
                 <span className="block text-sm text-white/80">{w.signature.rank === 1 ? "Best in the club" : `${ordinal(w.signature.rank)} in the club`}</span>
@@ -606,7 +645,7 @@ export function WrappedStory({ data: w }: { data: Wrapped }) {
                   className="rounded-3xl bg-white/[0.07] p-5 ring-1 ring-white/10"
                   initial={{ rotateX: -70, opacity: 0, y: 20 }}
                   animate={{ rotateX: 0, opacity: 1, y: 0 }}
-                  transition={{ duration: DUR.cine, ease: EASE, delay: 0.3 + k * 0.45 }}
+                  transition={{ duration: 0.5, ease: EASE, delay: ON.fact(k) - 0.14 }}
                 >
                   <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#7EE0C3]">{f.title}</p>
                   <p className="text-display mt-1 text-4xl">{f.value}</p>
@@ -626,13 +665,14 @@ export function WrappedStory({ data: w }: { data: Wrapped }) {
       { k: "Player of the Weak", v: w.awards.weak, tone: "#FF453A", big: false },
     ];
     const won = shelf.some((x) => x.v > 0 && x.tone !== "#FF453A");
+    const drop = ON.awards(shelf.length);
     out.push({
       key: "awards",
       bg: ["#3a2a00", "#000"],
       fx: "zoom",
       body: (
         <div className="relative flex h-full flex-col justify-center">
-          {won && <Confetti />}
+          {won && <Confetti from={drop.party} />}
           <Kicker color="#DDB168">Silverware</Kicker>
           <div className="mt-6 grid grid-cols-2 gap-3">
             {shelf.map((c, k) => (
@@ -645,7 +685,7 @@ export function WrappedStory({ data: w }: { data: Wrapped }) {
                 }}
                 initial={{ y: -120, opacity: 0, rotate: k % 2 ? 6 : -6 }}
                 animate={{ y: 0, opacity: 1, rotate: 0 }}
-                transition={{ type: "spring", stiffness: 220, damping: 15, delay: 0.25 + k * 0.18 }}
+                transition={{ duration: 0.2, ease: "easeIn", delay: drop.land(k) - 0.2 }}
               >
                 <p className="text-display text-4xl leading-none" style={{ color: c.v ? c.tone : "rgba(255,255,255,0.25)" }}>
                   {c.big ? "Winner" : c.v}
@@ -655,7 +695,7 @@ export function WrappedStory({ data: w }: { data: Wrapped }) {
             ))}
           </div>
           {w.awards.weak > 0 && (
-            <In d={1.6} className="mt-4 text-sm text-white/60">
+            <In d={drop.party + BEAT} className="mt-4 text-sm text-white/60">
               …and yes, the Weak ones count too.
             </In>
           )}
@@ -674,13 +714,10 @@ export function WrappedStory({ data: w }: { data: Wrapped }) {
           <In>
             <Kicker>This season, you were</Kicker>
           </In>
-          <NicknameCard w={w} tone={arch.color} title={arch.title}>
+          <NicknameCard w={w} tone={arch.color} title={arch.title} blurb={arch.blurb}>
           <m.div
             className="holo relative w-full max-w-[300px] overflow-hidden rounded-[28px] p-6 text-left"
             style={{ background: `linear-gradient(160deg, ${arch.color}40, rgba(10,10,10,0.9) 55%)`, boxShadow: `0 0 0 1.5px ${arch.color}99, 0 40px 100px -30px ${arch.color}88` }}
-            initial={{ rotateY: 200, opacity: 0, scale: 0.85 }}
-            animate={{ rotateY: 0, opacity: 1, scale: 1 }}
-            transition={{ duration: 1.3, ease: EASE, delay: 0.5 }}
           >
             <div className="flex items-start justify-between">
               <div>
@@ -708,13 +745,11 @@ export function WrappedStory({ data: w }: { data: Wrapped }) {
             </div>
           </m.div>
           </NicknameCard>
-          <In d={1.6} className="mt-5 text-sm text-white/70">
-            {arch.blurb}
-          </In>
         </div>
       ),
     });
 
+    const club = ON.club(w.club.top.length);
     out.push({
       key: "club",
       bg: ["#002a1c", "#000"],
@@ -729,25 +764,25 @@ export function WrappedStory({ data: w }: { data: Wrapped }) {
               { k: "Draws", v: w.club.record.D, c: "" },
               { k: "Losses", v: w.club.record.L, c: "text-depleted" },
             ].map((x, k) => (
-              <In key={x.k} d={0.15 + k * 0.12}>
+              <In key={x.k} d={club.number(k)}>
                 <p className={`text-display text-6xl ${x.c}`}>
-                  <CountUp to={x.v} delay={0.3 + k * 0.12} />
+                  <CountUp to={x.v} delay={club.number(k)} duration={0.8} />
                 </p>
                 <p className="text-xs uppercase tracking-[0.12em] text-white/50">{x.k}</p>
               </In>
             ))}
           </div>
-          <m.div className="mt-6 flex h-3 overflow-hidden rounded-full" initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} style={{ transformOrigin: "left" }} transition={{ duration: DUR.cine, ease: EASE, delay: 0.6 }}>
+          <m.div className="mt-6 flex h-3 overflow-hidden rounded-full" initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} style={{ transformOrigin: "left" }} transition={{ duration: 0.6, ease: EASE, delay: club.bar - 0.05 }}>
             <span className="bg-accent" style={{ flex: w.club.record.W }} />
             <span className="bg-white/40" style={{ flex: w.club.record.D }} />
             <span className="bg-depleted" style={{ flex: w.club.record.L }} />
           </m.div>
-          <In d={0.8} className="mt-3 text-center text-sm text-white/70">
+          <In d={club.bar} className="mt-3 text-center text-sm text-white/70">
             {w.club.gf} scored · {w.club.ga} conceded · {w.club.matches} matches
           </In>
           <div className="mt-7 space-y-2">
             {w.club.top.map((t, k) => (
-              <In key={t.name} d={1 + k * 0.15}>
+              <In key={t.name} d={club.row(k)}>
                 <div className={`flex items-center gap-3 rounded-2xl px-4 py-3 ${k === 0 ? "bg-gold/15 ring-1 ring-gold/40" : "bg-white/[0.07]"}`}>
                   <span className={`w-5 font-semibold ${k === 0 ? "text-gold" : "text-white/50"}`}>{k + 1}</span>
                   <Face who={t} size={40} ring={k === 0 ? "#DDB168" : "rgba(255,255,255,0.15)"} />
@@ -774,7 +809,7 @@ export function WrappedStory({ data: w }: { data: Wrapped }) {
             style={{ background: `linear-gradient(170deg, ${arch.color}33, rgba(255,255,255,0.04) 45%, rgba(0,0,0,0.4))` }}
             initial={{ scale: 0.9, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
-            transition={{ duration: DUR.cine, ease: EASE }}
+            transition={{ duration: 0.6, ease: EASE }}
           >
             {w.player.number != null && (
               <span aria-hidden className="text-display pointer-events-none absolute -right-4 -top-8 text-[160px] leading-none" style={{ color: `${arch.color}22` }}>
@@ -802,13 +837,13 @@ export function WrappedStory({ data: w }: { data: Wrapped }) {
                   ["POTW", w.awards.potw],
                 ] as const
               ).map(([k, v], idx) => (
-                <In key={k} d={0.3 + idx * 0.08}>
+                <In key={k} d={ON.summary.stat(idx)}>
                   <p className="text-display text-3xl tabular-nums">{v}</p>
                   <p className="text-[11px] uppercase tracking-[0.12em] text-white/55">{k}</p>
                 </In>
               ))}
             </div>
-            <div className="mt-6 space-y-1.5 border-t border-white/[0.08] pt-4 text-sm text-white/80">
+            <In d={ON.summary.lines} className="mt-6 space-y-1.5 border-t border-white/[0.08] pt-4 text-sm text-white/80">
               {w.best && (
                 <p>
                   Best night · <b className="text-white">{w.best.rating.toFixed(1)}</b> vs {w.best.opponent}
@@ -816,9 +851,9 @@ export function WrappedStory({ data: w }: { data: Wrapped }) {
               )}
               {w.partner && <p>Partner in crime · {w.partner.name}</p>}
               {w.victim && <p>Favourite victim · {w.victim.opponent}</p>}
-            </div>
+            </In>
           </m.div>
-          <In d={1} className="mt-5 text-center text-sm text-white/55">
+          <In d={ON.summary.bye} className="mt-5 text-center text-sm text-white/55">
             See you next season · #WeAreRevorfest
           </In>
         </div>
@@ -855,33 +890,53 @@ export function WrappedStory({ data: w }: { data: Wrapped }) {
     return () => cancelAnimationFrame(raf);
   }, [i, paused, go, last, slideMs]);
 
-  // sound: a tune under the whole story, and every page plays its own part on top
-  const page = slides[i].key;
-  const here = useRef(page);
-  here.current = page;
-  const sounded = useRef<string | null>(null);
+  // sound: a tune under the whole story, and every page plays its own part on top. It starts when the page
+  // is really on screen, not when it was asked for: the page before it still has to leave.
+  const shown = useRef<{ id: string; born: number } | null>(null);
+  const heard = useRef<string | null>(null);
   const sound = useCallback(() => {
-    if (sounded.current === here.current) return;
+    const now = shown.current;
+    if (!now || heard.current === now.id) return;
     const { season, potw, hattricks, maestros } = w.awards;
-    const heard = wrappedPage(here.current, {
-      nights: w.nightsList.length,
-      goals: w.goals,
-      assists: w.assists,
-      facts: w.facts.length,
-      trophies: season.length + 4,
-      won: season.length + potw + hattricks + maestros > 0,
-    });
-    if (heard) sounded.current = here.current;
+    const ok = wrappedPage(
+      now.id,
+      {
+        nights: w.nightsList.length,
+        goals: w.goals,
+        assists: w.assists,
+        facts: w.facts.length,
+        trophies: season.length + 4,
+        won: season.length + potw + hattricks + maestros > 0,
+        rows: w.club.top.length,
+      },
+      now.born,
+    );
+    if (ok) heard.current = now.id;
   }, [w]);
+  const arrive = useCallback(
+    (id: string) => {
+      shown.current = { id, born: performance.now() };
+      heard.current = null;
+      whenRunning(sound);
+    },
+    [sound],
+  );
+  const page = slides[i].key;
+  const before = useRef(page);
   useEffect(() => {
-    sounded.current = null;
-    unlock(); // opened from a tap this already works; opened from a link it waits for the first touch
+    if (before.current === page) return;
+    before.current = page;
+    shown.current = null;
+    wrappedTurn();
+  }, [page]);
+  useEffect(() => {
+    prepareWrapped(); // opened from a tap this already works; opened from a link it waits for the first touch
     whenRunning(sound);
-  }, [page, sound]);
-  useEffect(() => {
+    preloadCard3D();
     const off = onSound(() => {
       if (!soundOn()) return;
-      sounded.current = null;
+      heard.current = null;
+      prepareWrapped();
       whenRunning(sound);
     });
     return () => {
@@ -975,7 +1030,8 @@ export function WrappedStory({ data: w }: { data: Wrapped }) {
           onPointerLeave={() => setPaused(false)}
         >
           <AnimatePresence mode="wait">
-            <m.div key={s.key} className="absolute inset-0" variants={ENTER[s.fx]} initial="hidden" animate="show" exit="exit" transition={{ duration: DUR.base, ease: EASE }}>
+            <m.div key={s.key} className="absolute inset-0" variants={ENTER[s.fx]} initial="hidden" animate="show" exit="exit" transition={{ duration: 0.45, ease: EASE }}>
+              <Arrive onArrive={arrive} id={s.key} />
               {s.body}
             </m.div>
           </AnimatePresence>

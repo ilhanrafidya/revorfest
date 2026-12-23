@@ -176,7 +176,7 @@ export function cuesFor(act: ActName, count = 0): Cue[] {
 
 /* ── Wrapped: one tune under the whole story, and each page adds its own noises ── */
 
-const BEAT = 60 / 100;
+export const BEAT = 60 / 100;
 /** four bars */
 export const LOOP = BEAT * 16;
 const CHORDS = [
@@ -206,118 +206,168 @@ export const DRUMS: Play = (v, t) => {
 const SCALE = [62, 65, 67, 69, 72, 74, 77, 79, 81, 84];
 const step = (i: number, of: number) => n(SCALE[Math.min(Math.floor((i / Math.max(of, 1)) * SCALE.length), SCALE.length - 1)] - 12);
 
-export type Page = { nights: number; goals: number; assists: number; facts: number; trophies: number; won: boolean };
-/** `tune` and `drums` are how loud the music is on that page, `open` how bright. Everything else is timed to the page's own animation. */
-export const PAGES: Record<string, { tune: number; drums: number; open: number; play: (v: Voices, t: number, p: Page) => void }> = {
+/**
+ * When things happen on each page, in seconds after it appears. The page's animations and its sounds both
+ * read from here, and everything sits on the music's grid, so what you see and what you hear land together.
+ */
+const B = BEAT; // 0.6 s
+/** a row of `k` things arriving one after another, never faster than the eye and never longer than `span` */
+const run = (k: number, span: number, slow = B / 4) => {
+  const show = Math.min(k, 60);
+  const gap = show ? Math.min(slow, span / show) : 0;
+  return { show, gap, len: show * gap };
+};
+export const ON = {
+  intro: { title: B },
+  nights: (k: number) => ({ from: B, gap: k > 24 ? Math.min(B / 8, 3 / k) : B / 4 }),
+  goals: (goals: number, assists: number) => {
+    const g = { from: B, ...run(goals, B * 3) };
+    const cheer = Math.ceil((g.from + g.len) / B - 0.01) * B;
+    const a = { from: cheer + B, ...run(assists, B * 2) };
+    return { g, cheer, a, end: Math.ceil((a.from + a.len) / B - 0.01) * B };
+  },
+  best: { count: B, hit: B * 3 },
+  victim: { count: B, stamp: B * 3 },
+  partner: { meet: B, names: B * 2, tile: (k: number) => B * 3 + (k * B) / 2 },
+  style: { grow: B, stat: B * 3 },
+  fact: (k: number) => B + k * B,
+  awards: (k: number) => ({ land: (i: number) => B + (i * B) / 2, party: Math.ceil((B + ((k - 1) * B) / 2) / B + 0.01) * B }),
+  /** the card shows on the first beat after this, once it is ready */
+  nickname: { soonest: B * 2 },
+  club: (rows: number) => ({ number: (i: number) => (i * B) / 2, bar: B * 2, row: (i: number) => B * 3 + ((rows - 1 - i) * B) / 2 }),
+  summary: { stat: (i: number) => B + (i * B) / 4, lines: B * 3, bye: B * 4 },
+};
+
+export type Page = { nights: number; goals: number; assists: number; facts: number; trophies: number; won: boolean; rows: number };
+/** `bar` is where in the tune the page comes in, so its own notes fit the chord underneath; `open` is how bright the tune is. */
+export const PAGES: Record<string, { bar: number; tune: number; drums: number; open: number; play: (v: Voices, t: number, p: Page) => void }> = {
   intro: {
-    tune: 0.8, drums: 0, open: 900,
+    bar: 0, tune: 0.8, drums: 0, open: 900,
     play(v, t) {
-      v.sub(t, 36.7, 1.6, 0.6);
-      v.strings(t, N(50, 57, 62, 65), 3.4, 0.2, 0.9);
-      v.crowd(t + 0.5, 2.6, 0.09);
+      v.sub(t, 36.7, 1.4, 0.5);
+      v.strings(t, N(50, 57, 62, 65), 3.4, 0.18, 0.55);
+      v.taiko(t + ON.intro.title, 0.7);
+      v.crowd(t + ON.intro.title, 2.4, 0.1);
     },
   },
   "showing-up": {
-    tune: 1, drums: 0.7, open: 3200,
-    play: (v, t, p) => Array.from({ length: Math.min(p.nights, 40) }, (_, i) => v.pop(t + 0.5 + i * 0.12, step(i, Math.min(p.nights, 40)), 0.3, 0.12, (i % 7) / 4 - 0.75)),
+    bar: 1, tune: 1, drums: 0.7, open: 3200,
+    play(v, t, p) {
+      const { from, gap } = ON.nights(p.nights);
+      for (let i = 0; i < p.nights; i++) v.pop(t + from + i * gap, step(i, p.nights), 0.3, 0.12, (i % 7) / 4 - 0.75);
+    },
   },
   goals: {
-    tune: 1, drums: 1, open: 9000,
+    bar: 0, tune: 1, drums: 1, open: 9000,
     play(v, t, p) {
-      const count = (k: number, delay: number, f: (at: number, i: number) => void) => {
-        const m = Math.min(k, 60);
-        const gap = Math.min(0.045, 1.6 / Math.max(m, 1));
-        for (let i = 0; i < m; i += gap < 0.035 ? 2 : 1) f(t + delay + i * gap, i / m);
-        return delay + m * gap;
-      };
-      const end = count(p.goals, 0.3, (at, x) => v.kick(at, 0.17 + x * 0.12, x * 0.8 - 0.4));
-      if (p.goals) (v.net(t + end + 0.05, 0.3), v.crowd(t + end, 2.6, 0.2));
-      count(p.assists, 1.4, (at, x) => v.flick(at, 0.13, x, 0.4 - x * 0.8));
+      const { g, cheer, a, end } = ON.goals(p.goals, p.assists);
+      for (let i = 0; i < g.show; i++) v.kick(t + g.from + i * g.gap, 0.17 + (i / g.show) * 0.14, (i / g.show) * 0.8 - 0.4);
+      if (g.show) (v.net(t + cheer, 0.4), v.taiko(t + cheer, 0.5), v.crowd(t + cheer, 2.4, 0.22));
+      for (let i = 0; i < a.show; i++) v.flick(t + a.from + i * a.gap, 0.2, i / a.show, 0.4 - (i / a.show) * 0.8);
+      if (a.show) (v.claps(t + end, 0.4), v.taiko(t + end, 0.4));
     },
   },
   best: {
-    tune: 0.9, drums: 0.8, open: 5000,
+    bar: 0, tune: 0.9, drums: 0.8, open: 5000,
     play(v, t) {
-      v.whoosh(t + 0.1, 0.7, 0.16, 300, 2200, [-0.7, 0.2]);
-      v.riser(t + 0.8, 1.2, 0.07);
-      v.brass(t + 2.05, N(50, 57, 62, 65, 69), 1.3, 0.34, 1.1);
-      v.taiko(t + 2.05, 0.5);
-      v.crowd(t + 2.05, 2.8, 0.26);
+      const { count, hit } = ON.best;
+      v.whoosh(t, 0.42, 0.16, 300, 2200, [-0.7, 0.2]);
+      v.riser(t + count, hit - count, 0.08);
+      v.brass(t + hit, N(50, 57, 62, 65, 69), 1.3, 0.34, 1.1, 0.015);
+      v.taiko(t + hit, 0.6);
+      v.crowd(t + hit, 2.8, 0.26);
     },
   },
   victim: {
-    tune: 0.55, drums: 0, open: 380,
+    bar: 0, tune: 0.55, drums: 0, open: 380,
     play(v, t) {
-      v.dread(t, 2, 0.16);
-      v.whoosh(t + 0.6, 1.8, 0.1, 250, 900, [-0.9, 0.9]);
-      v.stamp(t + 1.6, 0.85);
-      v.braam(t + 1.62, 73.4, 1.8, 0.2);
+      const { stamp } = ON.victim;
+      v.dread(t, stamp + 0.2, 0.16);
+      v.stamp(t + stamp, 0.95);
+      v.braam(t + stamp, 73.4, 1.8, 0.2);
     },
   },
   partner: {
-    tune: 1, drums: 0.8, open: 5200,
+    bar: 2, tune: 1, drums: 0.8, open: 5200,
     play(v, t) {
-      v.whoosh(t + 0.12, 0.6, 0.2, 300, 1900, [-1, 0]);
-      v.whoosh(t + 0.12, 0.6, 0.2, 300, 1900, [1, 0]);
-      v.taiko(t + 0.72, 0.6);
-      v.claps(t + 0.72, 0.4, 3); // a high five
-      v.strings(t + 0.8, N(57, 60, 65, 69), 2.6, 0.17, 0.4);
-      [1.35, 1.5, 1.65].forEach((d, i) => v.pop(t + d, step(i * 3, 9), 0.2));
+      const { meet, names, tile } = ON.partner;
+      // both sides rush in and meet on the beat
+      v.whoosh(t + meet - 0.34, 0.52, 0.22, 300, 1900, [-1, 0]);
+      v.whoosh(t + meet - 0.34, 0.52, 0.22, 300, 1900, [1, 0]);
+      v.taiko(t + meet, 0.65);
+      v.claps(t + meet, 0.45, 3); // a high five
+      v.strings(t + names, N(57, 60, 65, 69), 2.6, 0.17, 0.12);
+      [0, 1, 2].forEach((k) => v.pop(t + tile(k), step(k * 3, 9), 0.32, 0.14));
     },
   },
   style: {
-    tune: 1, drums: 1, open: 7000,
+    bar: 0, tune: 1, drums: 1, open: 7000,
     play(v, t) {
-      v.whoosh(t + 0.35, 1.1, 0.15, 260, 3200);
-      [0, 1, 2, 3, 4].forEach((i) => v.harp(t + 0.55 + i * 0.1, n([50, 57, 62, 65, 69][i]), 0.16, 0.9, i / 2.5 - 0.8));
+      const { grow, stat } = ON.style;
+      v.whoosh(t + grow - 0.06, 0.5, 0.17, 260, 3200);
+      [50, 57, 62, 65, 69].forEach((m, i) => v.harp(t + grow + i * 0.05, n(m), 0.2, 0.9, i / 2.5 - 0.8));
+      v.taiko(t + stat, 0.45);
+      v.pop(t + stat, n(62), 0.3, 0.16);
     },
   },
   facts: {
-    tune: 1, drums: 0.9, open: 4200,
-    play: (v, t, p) => Array.from({ length: p.facts }, (_, i) => (v.whoosh(t + 0.25 + i * 0.45, 0.35, 0.12, 500, 2400), v.taiko(t + 0.62 + i * 0.45, 0.3, 80))),
+    bar: 0, tune: 1, drums: 0.9, open: 4200,
+    play(v, t, p) {
+      for (let k = 0; k < p.facts; k++) (v.whoosh(t + ON.fact(k) - 0.2, 0.32, 0.14, 500, 2400), v.taiko(t + ON.fact(k), 0.42, 80));
+    },
   },
   awards: {
-    tune: 0.9, drums: 0.8, open: 6000,
+    bar: 2, tune: 0.9, drums: 0.8, open: 6000,
     play(v, t, p) {
-      for (let i = 0; i < p.trophies; i++) v.taiko(t + 0.46 + i * 0.18, 0.36 + 0.05 * i, 84 - i * 4);
+      const { land, party } = ON.awards(p.trophies);
+      for (let i = 0; i < p.trophies; i++) v.taiko(t + land(i), 0.4 + 0.05 * i, 84 - i * 4);
       if (!p.won) return;
-      const end = t + 0.6 + p.trophies * 0.18;
-      v.brass(end, N(53, 60, 65, 69), 0.16, 0.2, 1.2, 0.015);
-      v.brass(end + 0.2, N(55, 60, 64, 67, 72), 1.5, 0.23, 1.2, 0.02);
-      v.crash(end + 0.2, 0.14, 1.8);
-      v.crowd(end + 0.1, 3, 0.24);
+      v.brass(t + party, N(53, 60, 65, 69, 72), 1.6, 0.3, 1.2, 0.015);
+      v.crash(t + party, 0.16, 1.8);
+      v.crowd(t + party, 3, 0.26);
     },
   },
   nickname: {
-    tune: 0, drums: 0, open: 300, // the music stops for this one
+    bar: 0, tune: 0, drums: 0, open: 300, // the music stops for this one
     play(v, t) {
-      v.roll(t, 1.15, 0.3, (at, g) => v.snare(at, g, 0.09), 0.055);
-      v.riser(t, 1.2, 0.1);
-      v.sub(t + 1.25, 36.7, 1.6, 0.6);
-      v.braam(t + 1.25, 73.4, 2.6, 0.26);
-      v.crash(t + 1.25, 0.24, 2.4);
-      v.strings(t + 1.3, N(50, 57, 62, 65, 72), 4.4, 0.24, 0.3);
-      v.crowd(t + 1.35, 3.2, 0.2);
+      // sticks until the card is there, however long the phone takes
+      for (let i = 0; i < 80; i++) v.snare(t + i * 0.06, 0.03 + 0.17 * Math.min(1, i / 20) * (i % 2 ? 0.8 : 1), 0.08);
+      v.riser(t, 1.2, 0.07);
     },
   },
   club: {
-    tune: 1, drums: 1, open: 9000,
-    play(v, t) {
-      const s = 0.15; // the terrace clap, in time with the music
-      [0, 2, 4, 5, 6, 8, 9, 10, 11].forEach((b) => v.claps(t + 0.6 + b * s, 0.6, 12));
-      v.taiko(t + 0.6 + 13 * s, 0.5);
-      v.crowd(t + 0.6 + 13 * s, 2.2, 0.36);
+    bar: 3, tune: 1, drums: 1, open: 9000,
+    play(v, t, p) {
+      const c = ON.club(p.rows);
+      [0, 1, 2].forEach((i) => v.taiko(t + c.number(i), 0.5, 76 - i * 8));
+      v.whoosh(t + c.bar - 0.05, 0.55, 0.15, 300, 2200, [-0.8, 0.8]);
+      for (let i = p.rows - 1; i > 0; i--) v.pop(t + c.row(i), step(p.rows - i, p.rows + 1), 0.32, 0.14);
+      if (!p.rows) return;
+      v.taiko(t + c.row(0), 0.6);
+      v.claps(t + c.row(0), 0.5);
+      v.crowd(t + c.row(0), 2.4, 0.3);
     },
   },
   summary: {
-    tune: 1, drums: 0.9, open: 9000,
+    bar: 1, tune: 1, drums: 0.9, open: 9000,
     play(v, t) {
-      v.taiko(t + 0.1, 0.7);
-      v.brass(t + 0.1, N(46, 53, 58, 62, 65), 0.5, 0.2, 1);
-      v.brass(t + 0.65, N(48, 55, 60, 64, 67), 0.5, 0.22, 1.05);
-      v.brass(t + 1.2, N(50, 57, 62, 65, 69, 74), 2.6, 0.26, 1.1);
-      v.taiko(t + 1.2, 0.8);
-      v.crash(t + 1.2, 0.16, 2.2);
+      const c = ON.summary;
+      v.taiko(t, 0.7);
+      v.brass(t, N(46, 53, 58, 62, 65), 0.9, 0.2, 1, 0.02);
+      for (let i = 0; i < 6; i++) v.pop(t + c.stat(i), step(i, 6), 0.3, 0.13);
+      v.brass(t + c.bye, N(41, 53, 57, 60, 65, 69), 2.8, 0.26, 1.1, 0.02);
+      v.taiko(t + c.bye, 0.8);
+      v.crash(t + c.bye, 0.16, 2.2);
     },
   },
 };
+/** the nickname, the moment the card turns up */
+export const NAMED: Play = (v, t) => {
+  v.sub(t, 36.7, 1.6, 0.6);
+  v.braam(t, 73.4, 2.6, 0.26);
+  v.crash(t, 0.24, 2.4);
+  v.strings(t, N(50, 57, 62, 65, 72), 4.4, 0.24, 0.12);
+  v.crowd(t + 0.05, 3.2, 0.2);
+};
+/** a page leaving: short, so it is over before the next one lands */
+export const TURN: Play = (v, t) => v.whoosh(t, 0.26, 0.13, 400, 2400, [0.4, -0.4]);

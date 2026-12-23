@@ -85,10 +85,12 @@ function SquadCard({ p }: { p: SquadPlayer }) {
       </span>
       <PlayerAvatar name={p.name} src={p.avatar} className="relative size-14 text-base md:size-[72px]" />
       <span className="relative block">
-        {champ && (
-          <span className="mb-1.5 flex w-fit items-center gap-1 rounded-full bg-gradient-to-r from-[#C4B5FD] to-[#8B5CF6] px-2 py-[3px] text-[11px] font-bold leading-none text-[#1a0b3d]">
-            <AwardIcon kind="crown" className="size-3" />
-            {p.champion} POTS
+        {/* what you hold right now: the season and the week side by side, neither hides the other */}
+        {(champ || p.finish === "gold" || p.finish === "weak") && (
+          <span className="mb-1.5 flex items-center gap-1 text-[11px] font-bold leading-none [&>*]:rounded-full [&>*]:px-2 [&>*]:py-1">
+            {champ && <span className="bg-gradient-to-r from-[#C4B5FD] to-[#8B5CF6] text-[#1a0b3d]">{p.champion} POTS</span>}
+            {p.finish === "gold" && <span className="bg-gradient-to-r from-[#F7E2B0] to-[#DDB168] text-[#2b1d03]">POTW</span>}
+            {p.finish === "weak" && <span className="bg-depleted text-white">Weak</span>}
           </span>
         )}
         <span className="flex min-w-0 items-center gap-1.5">
