@@ -12,6 +12,7 @@ import {
   ShaderMaterial,
 } from "three";
 import type { Kit } from "@/lib/kits";
+import { cue, cuesFor, hush, startShow } from "@/lib/sound";
 import { ACTS, ease, ramp, type ActName, type ActRun } from "./acts";
 import { buildCard, SIZE, type Card3D } from "./card";
 import { fitCard } from "./card-scene";
@@ -70,9 +71,12 @@ export function mountWalkout(
   let slammed = false;
   let finished = false;
   let wakeStage = () => {};
+  // the sound runs on the show's own clock, so picture and sound can't drift apart
+  let cues = p.still ? [] : cuesFor(p.act ?? "spin", p.count);
+  let sounding = false;
 
   const scene = new Scene();
-  const camera = new PerspectiveCamera(26, 1, 0.1, 80);
+  const camera = new PerspectiveCamera(26, 1, 0.6, 80);
   const junk: { dispose: () => void }[] = [];
   const uTime = { value: 0 };
 
@@ -108,7 +112,7 @@ export function mountWalkout(
       scene.add(floor);
 
       // the reflection fades out within a hand's width of the floor
-      const veil = add(new PlaneGeometry(14, 8), new ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: BEAM_V, fragmentShader: VEIL_F }));
+      const veil = add(new PlaneGeometry(14, 8), new ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, vertexShader: BEAM_V, fragmentShader: VEIL_F }));
       veil.position.set(0, floorY - 4, 0.9);
       veil.renderOrder = 1;
       scene.add(veil);
@@ -173,6 +177,10 @@ export function mountWalkout(
           let moving = true;
           if (card) clock += dt;
           const c = clock;
+          if (card && cues.length) {
+            if (!sounding) sounding = (startShow(), true);
+            while (cues.length && c >= cues[0][0]) cue(cues.shift()![1]);
+          }
           const T = act;
           const on = ramp(c, 0.25, 0.95);
           const slam = ramp(c, T.slam, T.slam + 0.16);
@@ -246,10 +254,18 @@ export function mountWalkout(
 
   return {
     skip() {
-      if (clock < act.slam) clock = act.slam;
+      if (clock < act.slam) {
+        clock = act.slam;
+        cues = cues.filter(([at]) => at >= act.slam);
+        if (sounding) startShow(); // cuts whatever was still building up
+      }
       wakeStage();
     },
     gyro: (on) => tilt?.gyro(on),
-    dispose: () => stage.dispose(),
+    dispose: () => {
+      cues = [];
+      if (sounding) hush();
+      stage.dispose();
+    },
   };
 }

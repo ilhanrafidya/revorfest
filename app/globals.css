@@ -97,6 +97,13 @@ body {
   backdrop-filter: saturate(180%) blur(22px);
 }
 
+/* Blurring a moving 3D scene behind every button is what makes laptops and phones stutter. */
+.over-3d .glass {
+  background: rgb(30 30 34 / 0.92);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
 @utility hairline {
   border: 1px solid rgb(255 255 255 / 0.08);
 }

@@ -13,6 +13,8 @@ export type SceneApi = {
 export type StageCtx = { renderer: WebGLRenderer; canvas: HTMLCanvasElement; wake: () => void };
 export type Stage = { wake: () => void; dispose: () => void };
 
+let learned = 9;
+
 /**
  * One canvas, one render loop. Sleeps when idle, off screen or in a hidden tab, lowers its
  * resolution when frames drop, and calls `onFail` when the device can't keep up at all.
@@ -25,7 +27,8 @@ export function createStage(
   const renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
   const canvas = renderer.domElement;
   canvas.style.cssText = `display:block;width:100%;height:100%;touch-action:${opts.touchAction ?? "none"}`;
-  let cap = Math.min(window.devicePixelRatio || 1, opts.low ? 1.5 : (opts.maxDpr ?? 2));
+  // a device that had to step down once starts there next time, instead of changing halfway through a show
+  let cap = Math.min(window.devicePixelRatio || 1, opts.low ? 1.5 : (opts.maxDpr ?? 2), learned);
   renderer.setPixelRatio(cap);
   renderer.shadowMap.enabled = !!opts.shadows;
   host.appendChild(canvas);
@@ -41,6 +44,7 @@ export function createStage(
   const samples: number[] = [];
   let warm = 45; // the first frames share the phone with the page still settling
   let slow = 0;
+  let was = [0, 0, 0];
 
   const fail = () => {
     if (dead) return;
@@ -60,7 +64,7 @@ export function createStage(
     if (++slow < 2) return;
     slow = 0;
     if (cap > floor) {
-      cap = floor;
+      cap = learned = floor;
       renderer.setPixelRatio(cap);
       size();
     } else if (mid > 60 && !forced()) fail();
@@ -90,10 +94,18 @@ export function createStage(
     const w = host.clientWidth;
     const h = host.clientHeight;
     if (!w || !h || !api) return;
+    const ratio = renderer.getPixelRatio();
+    if (w === was[0] && h === was[1] && ratio === was[2]) return;
+    was = [w, h, ratio];
     renderer.setSize(w, h, false);
     api.camera.aspect = w / h;
     api.camera.updateProjectionMatrix();
     api.resize?.(w, h);
+    // resizing empties the canvas: fill it again before the browser shows it
+    if (ready) {
+      api.update(0, time);
+      renderer.render(api.scene, api.camera);
+    }
     wake();
   }
 

@@ -8,9 +8,11 @@ import type { NightAward, Nominee } from "@/lib/awards-night-meta";
 import { DUR, EASE } from "@/lib/motion";
 import { isOpen, openSeal, useAllOpen } from "@/lib/reveals";
 import { seasonSeal } from "@/lib/seals";
+import { play, unlock } from "@/lib/sound";
 import type { ActName } from "@/lib/three/acts";
 import { LockIcon, ReplayIcon } from "./icons";
 import { ShareButton } from "./share-button";
+import { SoundButton } from "./sound-button";
 import { preloadWalkout } from "./three/lazy";
 import { useStagePad, WalkoutStage } from "./walkout";
 
@@ -76,6 +78,7 @@ export function AwardsNight({ season, awards, preview }: { season: { n: number; 
       const at = order.length < 2 ? 0 : (last + 1 + Math.floor(Math.random() * (order.length - 1))) % order.length;
       last = at;
       setSpot(at);
+      play((v, now) => v.tick(now, 0.12 + k * 0.012));
       t = setTimeout(hop, 90 + k * 13);
     };
     hop();
@@ -83,6 +86,7 @@ export function AwardsNight({ season, awards, preview }: { season: { n: number; 
   }, [phase, order.length]);
 
   function go(to: number, replayAll = again) {
+    unlock(); // sound may only start from a tap
     const seen = to >= 0 && to < awards.length && !preview && !replayAll && isOpen(ids[to]);
     setSpot(null);
     setSkip(false);
@@ -93,6 +97,7 @@ export function AwardsNight({ season, awards, preview }: { season: { n: number; 
     setStep(to);
   }
   function replay() {
+    unlock();
     setStill(false);
     setSkip(false);
     setOut(false);
@@ -109,13 +114,20 @@ export function AwardsNight({ season, awards, preview }: { season: { n: number; 
   const onStage = !!a && phase === "winner";
   const win = a?.nominees[0];
   return createPortal(
-    <div className="fixed inset-0 z-[80] overflow-hidden bg-black text-chalk">
-      <m.div
-        aria-hidden
-        className="absolute inset-0"
-        animate={{ background: `radial-gradient(90% 60% at 50% ${onStage ? 38 : 0}%, ${accent}${onStage ? (out ? "3a" : "08") : "2e"}, #000 74%)` }}
-        transition={{ duration: DUR.cine, ease: EASE }}
-      />
+    <div className="over-3d fixed inset-0 z-[80] overflow-hidden bg-black text-chalk">
+      {/* fixed layers that only fade: repainting a full-screen gradient every frame is far too heavy under 3D */}
+      <AnimatePresence>
+        <m.div
+          key={`${accent}-${onStage}`}
+          aria-hidden
+          className="absolute inset-0"
+          style={{ background: `radial-gradient(90% 60% at 50% ${onStage ? 38 : 0}%, ${accent}${onStage ? "3a" : "2e"}, transparent 74%)` }}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: onStage && !out ? 0.15 : 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: DUR.cine, ease: EASE }}
+        />
+      </AnimatePresence>
 
       {/* the stage fills the screen; everything else floats on top, so nothing on it is ever cut off */}
       {onStage && pad && (
@@ -145,6 +157,7 @@ export function AwardsNight({ season, awards, preview }: { season: { n: number; 
                   Skip
                 </button>
               )}
+              <SoundButton />
               <button type="button" onClick={close} aria-label="Close" className="grid size-10 place-items-center rounded-full bg-white/10 transition active:scale-95">
                 <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden>
                   <path d="M6 6l12 12M18 6 6 18" />
@@ -307,7 +320,10 @@ export function AwardsNight({ season, awards, preview }: { season: { n: number; 
                 </>
               )}
               {a && phase === "nominees" && (
-                <button type="button" onPointerDown={preloadWalkout} onClick={() => setPhase("drumroll")} className={`${pill} flex w-full items-center justify-center gap-2 text-black`} style={{ background: a.color }}>
+                <button type="button" onPointerDown={preloadWalkout} onClick={() => {
+                    unlock();
+                    setPhase("drumroll");
+                  }} className={`${pill} flex w-full items-center justify-center gap-2 text-black`} style={{ background: a.color }}>
                   <LockIcon className="size-4" />
                   Reveal
                 </button>

@@ -7,9 +7,11 @@ import { createPortal } from "react-dom";
 import { abandoned, prizes, SHELVES, SLOT, type CabinetSlot, type SlotKind } from "@/lib/cabinet-meta";
 import { DUR, EASE } from "@/lib/motion";
 import { useOpened } from "@/lib/reveals";
+import { play, unlock } from "@/lib/sound";
 import { tier } from "@/lib/three/device";
 import { AwardIcon } from "./player-card";
 import { ShareButton } from "./share-button";
+import { SoundButton } from "./sound-button";
 import { Cabinet3D, preloadCabinet } from "./three/lazy";
 
 type Shelves = Map<SlotKind, CabinetSlot["items"]>;
@@ -47,6 +49,7 @@ export function TrophyCabinet({ name, slots: all }: { name: string; slots: Cabin
     return () => window.removeEventListener("popstate", sync);
   }, []);
   function show() {
+    unlock();
     history.pushState(null, "", HASH);
     setOpen(true);
   }
@@ -130,11 +133,14 @@ function CabinetScreen({ name, slots, by, title, dusty, shame, onClose }: { name
   function pick(kind: SlotKind, i: number) {
     if (i < 0) return setHint(SLOT[kind].none);
     setHint(null);
+    play((v, t) => (v.whoosh(t, 0.7, 0.07, 300, 1500), v.clink(t + 0.42, 0.07)));
     setFocus({ kind, i });
   }
   const dir = useRef<1 | -1>(1);
   function step(d: 1 | -1) {
     dir.current = d;
+    const to = focus ? focus.i + d : -1;
+    if (focus && to >= 0 && to < (by.get(focus.kind)?.length ?? 0)) play((v, t) => (v.whoosh(t, 0.4, 0.06, 380, 1700, d > 0 ? [0.5, -0.5] : [-0.5, 0.5]), v.clink(t + 0.24, 0.05)));
     setFocus((f) => f && { ...f, i: Math.min(Math.max(f.i + d, 0), (by.get(f.kind)?.length ?? 1) - 1) });
   }
 
@@ -150,7 +156,7 @@ function CabinetScreen({ name, slots, by, title, dusty, shame, onClose }: { name
   );
 
   return createPortal(
-    <m.div role="dialog" aria-modal aria-label={`${name}'s trophy cabinet`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: DUR.fast }} className="fixed inset-0 z-[80] overflow-hidden bg-[#050506] text-chalk">
+    <m.div role="dialog" aria-modal aria-label={`${name}'s trophy cabinet`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: DUR.fast }} className="over-3d fixed inset-0 z-[80] overflow-hidden bg-[#050506] text-chalk">
       <div className="absolute inset-0 lg:right-[360px]">
         {flat ? (
           pad && <FlatCabinet name={name} by={by} dusty={dusty} pad={pad} focus={focus} onPick={pick} />
@@ -179,6 +185,7 @@ function CabinetScreen({ name, slots, by, title, dusty, shame, onClose }: { name
           ) : (
             <p className="text-display min-h-11 content-center text-2xl">{title}</p>
           )}
+          <SoundButton className="pointer-events-auto ml-auto size-11" />
           <button type="button" onClick={onClose} aria-label="Close" className="glass hairline pointer-events-auto grid size-11 shrink-0 place-items-center rounded-full transition active:scale-95">
             <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden>
               <path d="M6 6l12 12M18 6 6 18" />

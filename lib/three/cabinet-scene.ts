@@ -536,6 +536,7 @@ export function mountCabinet(
           const dist = far0 * Math.pow(close / far0, e); // even speed all the way in
           eye.set(look.x, look.y + (1 - e) * 0.4 + e * size * (0.75 - tilt.pitch * 5), look.z + dist);
           camera.position.copy(eye);
+          if (Math.abs(camera.near / dist - 0.25) > 0.05) (camera.near = dist * 0.25), camera.updateProjectionMatrix(); // finer depth, nothing flickers
           camera.lookAt(look);
           camera.setViewOffset(vw, vh, 0, (p.pad.bottom + (p.pad.panel - p.pad.bottom) * e - p.pad.top) / 2, vw, vh);
 

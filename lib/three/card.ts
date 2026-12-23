@@ -183,10 +183,15 @@ export async function buildCard(renderer: WebGLRenderer, face: CardFace, photo: 
   const shape = rounded(SIZE.x - B * 2, SIZE.y - B * 2, 0.24);
   const bodyGeo = keep(new ExtrudeGeometry(shape, { depth: T, bevelEnabled: true, bevelSize: B, bevelThickness: B, bevelSegments: 3, curveSegments: 14 }));
   bodyGeo.translate(0, 0, -T / 2);
+  // The body is only a rim: its flat front and back sat a hair behind the printed faces, and Apple GPUs
+  // then drew blocks of the wrong one. With nothing back there, nothing can show through.
+  const rimOnly = bodyGeo.groups[1];
+  bodyGeo.clearGroups();
+  bodyGeo.setDrawRange(rimOnly.start, rimOnly.count);
   const faceShape = rounded(SIZE.x - B * 1.2, SIZE.y - B * 1.2, 0.25);
   const frontGeo = keep(faceUv(new ShapeGeometry(faceShape, 14)));
   const backGeo = keep(faceUv(new ShapeGeometry(faceShape, 14)));
-  const zf = T / 2 + B + 0.001;
+  const zf = T / 2 + B + 0.004;
   frontGeo.translate(0, 0, zf);
   backGeo.rotateY(Math.PI);
   backGeo.translate(0, 0, -zf);

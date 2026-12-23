@@ -3,6 +3,7 @@
 import { m } from "motion/react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { DUR, EASE } from "@/lib/motion";
+import { verdict } from "@/lib/sound";
 import type { ActName } from "@/lib/three/acts";
 import { tier } from "@/lib/three/device";
 import type { CardFace } from "@/lib/three/card-texture";
@@ -37,7 +38,13 @@ export function WalkoutStage({ show, skip, still, pad, onReveal }: { show: Show;
 
   useEffect(() => {
     if (!flat) return;
-    const t = setTimeout(onReveal, skip || still ? 0 : 700);
+    const t = setTimeout(
+      () => {
+        if (!still) verdict(show.act);
+        onReveal();
+      },
+      skip || still ? 0 : 700,
+    );
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [flat, skip]);

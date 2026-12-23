@@ -28,7 +28,7 @@ export function mountCard(
 
   // the renderer has to exist before the card can bake its pattern, so the scene starts empty
   const scene = new Scene();
-  const camera = new PerspectiveCamera(24, 1, 0.1, 60);
+  const camera = new PerspectiveCamera(24, 1, 1, 60);
   let wakeStage = () => {};
   stage = createStage(
     host,

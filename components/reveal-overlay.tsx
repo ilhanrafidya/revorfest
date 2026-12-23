@@ -4,8 +4,10 @@ import { m } from "motion/react";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { DUR, EASE } from "@/lib/motion";
+import { unlock } from "@/lib/sound";
 import { ReplayIcon } from "./icons";
 import { ShareButton } from "./share-button";
+import { SoundButton } from "./sound-button";
 import { useStagePad, WalkoutStage, type Show } from "./walkout";
 
 /** Full-screen reveal. Skip from the first frame; replay and share once the winner is out. */
@@ -43,13 +45,14 @@ export function RevealOverlay({
   }, []);
 
   function replay() {
+    unlock();
     setOut(false);
     setSkip(false);
     setTake((t) => t + 1);
   }
 
   return createPortal(
-    <div role="dialog" aria-modal aria-label={title} className="fixed inset-0 z-[80] overflow-hidden bg-black text-chalk">
+    <div role="dialog" aria-modal aria-label={title} className="over-3d fixed inset-0 z-[80] overflow-hidden bg-black text-chalk">
       <div aria-hidden className={`absolute inset-0 transition-opacity duration-1000 ${out ? "opacity-100" : "opacity-0"}`} style={{ background: `radial-gradient(90% 55% at 50% 40%, ${color}38, transparent 72%)` }} />
       {pad && (
         <WalkoutStage
@@ -65,9 +68,12 @@ export function RevealOverlay({
       )}
       <div ref={top} className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between gap-3 px-5 pt-[calc(env(safe-area-inset-top)+16px)]">
         <p className="caps truncate text-white/60">{sub}</p>
-        <button type="button" onClick={() => (out ? onClose() : setSkip(true))} className="glass hairline pointer-events-auto min-h-11 shrink-0 rounded-full px-5 text-sm font-semibold transition active:scale-95">
-          {out ? "Close" : "Skip"}
-        </button>
+        <div className="pointer-events-auto flex shrink-0 items-center gap-2">
+          <SoundButton className="size-11" />
+          <button type="button" onClick={() => (out ? onClose() : setSkip(true))} className="glass hairline min-h-11 rounded-full px-5 text-sm font-semibold transition active:scale-95">
+            {out ? "Close" : "Skip"}
+          </button>
+        </div>
       </div>
       <m.div
         ref={bottom}

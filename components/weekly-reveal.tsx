@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { openSeal, useSeal } from "@/lib/reveals";
 import { weekSeal } from "@/lib/seals";
+import { unlock } from "@/lib/sound";
 import type { CardFace } from "@/lib/three/card-texture";
 import { LockIcon, ReplayIcon } from "./icons";
 import { PlayerAvatar } from "./player-avatar";
@@ -24,6 +25,10 @@ export function WeeklyReveal({ kind, week, label, winner, empty }: { kind: "potw
   const id = weekSeal(week, kind);
   const seal = useSeal(winner ? id : null);
   const [playing, setPlaying] = useState(false);
+  const start = () => {
+    unlock(); // sound may only start from a tap
+    setPlaying(true);
+  };
   const share = { url: `/share/honors?kind=${kind}&week=${week}`, filename: `revorfest-${kind}-${week}.png` };
 
   if (!winner)
@@ -53,7 +58,7 @@ export function WeeklyReveal({ kind, week, label, winner, empty }: { kind: "potw
         <button
           type="button"
           onPointerDown={preloadWalkout}
-          onClick={() => setPlaying(true)}
+          onClick={start}
           disabled={seal === "unknown"}
           style={{ "--tone": k.tone } as React.CSSProperties}
           className="foil foil-back group flex h-full min-h-[270px] w-full flex-col items-center justify-between rounded-[28px] p-6 text-center transition active:scale-[0.985]"
@@ -79,7 +84,7 @@ export function WeeklyReveal({ kind, week, label, winner, empty }: { kind: "potw
           <p className={`text-sm font-semibold ${k.ink}`}>{k.title}</p>
           <p className={`text-xs ${k.soft}`}>{label}</p>
         </div>
-        <button type="button" onPointerDown={preloadWalkout} onClick={() => setPlaying(true)} aria-label="Replay the reveal" title="Replay the reveal" className="grid size-10 shrink-0 place-items-center rounded-full bg-black/40 text-white backdrop-blur transition active:scale-90">
+        <button type="button" onPointerDown={preloadWalkout} onClick={start} aria-label="Replay the reveal" title="Replay the reveal" className="grid size-10 shrink-0 place-items-center rounded-full bg-black/40 text-white backdrop-blur transition active:scale-90">
           <ReplayIcon className="size-[18px]" />
         </button>
       </div>

@@ -109,7 +109,7 @@ const fracture: Act = {
     const good = await buildCard(x.renderer, { ...x.face, ...MASKED }, null, x.kit, { fracture: weak.pattern });
     x.rig.add(weak.group, good.group);
     const [body, front, back] = good.group.children as Mesh[];
-    front.position.z = 0.006;
+    front.position.z = 0.02;
     // loose shards
     const tri = keep(new BufferGeometry());
     tri.setAttribute("position", new BufferAttribute(new Float32Array([-0.5, -0.4, 0, 0.5, -0.3, 0, 0.05, 0.55, 0, -0.5, -0.4, 0, 0.05, 0.55, 0, 0.5, -0.3, 0]), 3));
@@ -140,7 +140,7 @@ const fracture: Act = {
         good.fracture(red, crack, off);
         good.group.visible = off < 1;
         body.visible = back.visible = off <= 0;
-        weak.group.visible = c >= 4.05;
+        weak.group.visible = c >= 4.3; // never two cards in the same place
         shards.visible = off > 0 && c < 6.4;
         if (shards.visible) {
           bits.forEach((b, i) => {
