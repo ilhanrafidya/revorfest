@@ -1,4 +1,5 @@
 import { cardFor } from "@/lib/card";
+import { hideResults } from "@/lib/seals";
 import { getPlayerBySlug } from "@/lib/players";
 import { C, Frame, asset, avatarData, story } from "@/lib/share";
 
@@ -18,7 +19,9 @@ export async function GET(req: Request) {
   const allTime = u.searchParams.get("scope") === "all";
   const p = await getPlayerBySlug(slug);
   if (!p) return new Response("Not found", { status: 404 });
-  const [c, crest, avatar] = await Promise.all([cardFor(p), asset(req, "/brand/crest.png"), avatarData(p.id)]);
+  const [full, crest, avatar] = await Promise.all([cardFor(p), asset(req, "/brand/crest.png"), avatarData(p.id)]);
+  // shared by someone who hasn't opened the latest results: the picture keeps them hidden too
+  const c = u.searchParams.has("sealed") ? hideResults(full, () => false) : full;
   const s = allTime && c.career ? c.career : c.stats;
   const t = THEME[c.finish];
   const ga = s.matches ? ((s.goals + s.assists) / s.matches).toFixed(1) : "—";

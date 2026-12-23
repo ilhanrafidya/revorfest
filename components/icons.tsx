@@ -65,3 +65,17 @@ export const SparkleIcon = (p: P) => (
     <path d="M19 15.5c.25 1.9 1 2.7 2.9 2.9-1.9.25-2.65 1-2.9 2.9-.25-1.9-1-2.65-2.9-2.9 1.9-.2 2.65-1 2.9-2.9Z" opacity=".7" />
   </svg>
 );
+
+export const ReplayIcon = (p: P) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden {...p}>
+    <path d="M4 12a8 8 0 1 0 2.6-5.9L4 8.5" />
+    <path d="M4 3.8v4.7h4.7" />
+  </svg>
+);
+
+export const LockIcon = (p: P) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden {...p}>
+    <rect x="5" y="10.5" width="14" height="9.5" rx="2.6" />
+    <path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" />
+  </svg>
+);

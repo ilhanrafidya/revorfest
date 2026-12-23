@@ -1,125 +1,83 @@
 "use client";
 
-import { AnimatePresence, m } from "motion/react";
-import { useEffect, useState, type ReactNode } from "react";
-import { createPortal } from "react-dom";
+import { m } from "motion/react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { DUR, EASE } from "@/lib/motion";
+import type { ActName } from "@/lib/three/acts";
 import { tier } from "@/lib/three/device";
 import type { CardFace } from "@/lib/three/card-texture";
 import { useKit } from "./kit-provider";
 import { FlatCard } from "./player-card";
-import { ShareButton } from "./share-button";
-import { Walkout3D, preloadWalkout } from "./three/lazy";
+import { Walkout3D } from "./three/lazy";
 
-/** The entrance itself. Without 3D it is a single card flip. Fills its parent. */
-export function WalkoutStage({ face, photo, skip, pad, onReveal }: { face: CardFace; photo: string | null; skip: boolean; pad?: { top: number; bottom: number }; onReveal: () => void }) {
+export type Show = { face: CardFace; photo: string | null; act: ActName; count?: number; unit?: string };
+
+export type Pad = { top: number; bottom: number };
+
+/** Measures the page's own text above and below the stage, so the card always fits between them. */
+export function useStagePad(key?: unknown) {
+  const top = useRef<HTMLDivElement>(null);
+  const bottom = useRef<HTMLDivElement>(null);
+  const [pad, setPad] = useState<(Pad & { key: unknown }) | null>(null);
+  useLayoutEffect(() => {
+    setPad({ top: (top.current?.offsetHeight ?? 60) + 14, bottom: (bottom.current?.offsetHeight ?? 200) + 10, key });
+  }, [key]);
+  return { top, bottom, pad: pad && Object.is(pad.key, key) ? pad : null };
+}
+
+/**
+ * The entrance itself, full screen behind the page's own text. `pad` is the room that text needs.
+ * Without 3D it is a single card flip. Remount it (new key) to play it again.
+ */
+export function WalkoutStage({ show, skip, still, pad, onReveal }: { show: Show; skip: boolean; still?: boolean; pad: Pad; onReveal: () => void }) {
   const { kit } = useKit();
   const [flat, setFlat] = useState(() => tier() === "off");
+  const box = useRef<HTMLDivElement>(null);
+  const num = useRef<HTMLSpanElement>(null);
+
   useEffect(() => {
     if (!flat) return;
-    const t = setTimeout(onReveal, skip ? 0 : 700);
+    const t = setTimeout(onReveal, skip || still ? 0 : 700);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [flat, skip]);
-  if (!flat) return <Walkout3D face={face} photo={photo} kit={kit} skip={skip} pad={pad} onReveal={onReveal} onDone={() => {}} onFail={() => setFlat(true)} />;
+
+  if (flat)
+    return (
+      <div className="absolute inset-0 grid place-items-center overflow-hidden" style={{ perspective: 1200, paddingTop: pad.top, paddingBottom: pad.bottom }}>
+        <m.div className="[zoom:var(--fit)]" style={{ "--pads": `${pad.top + pad.bottom}px`, "--fit": "min(1, calc((100dvh - var(--pads)) / 520px))" } as React.CSSProperties} initial={still ? false : { rotateY: 90, opacity: 0, scale: 0.9 }} animate={{ rotateY: 0, opacity: 1, scale: 1 }} transition={{ duration: DUR.cine, ease: EASE }}>
+          <FlatCard face={show.face} photo={show.photo} />
+        </m.div>
+      </div>
+    );
   return (
-    <div className="grid size-full place-items-center" style={{ perspective: 1200, paddingTop: pad?.top, paddingBottom: pad?.bottom }}>
-      <m.div initial={{ rotateY: 90, opacity: 0, scale: 0.9 }} animate={{ rotateY: 0, opacity: 1, scale: 1 }} transition={{ duration: DUR.cine, ease: EASE }}>
-        <FlatCard face={face} photo={photo} />
-      </m.div>
-    </div>
-  );
-}
-
-const PAD = { top: 84, bottom: 190 };
-const TINT = { default: "#8ab4ff", gold: "#ddb168", violet: "#a78bfa", weak: "#ff453a" } as const;
-
-/** Full-screen walkout, opened by a tap. Skip is there from the first frame. */
-export function WalkoutButton({
-  face,
-  photo,
-  title,
-  sub,
-  share,
-  className = "",
-  children,
-}: {
-  face: CardFace;
-  photo: string | null;
-  title: string;
-  sub: string;
-  share?: { url: string; filename: string };
-  className?: string;
-  children: ReactNode;
-}) {
-  const [open, setOpen] = useState(false);
-  const [skip, setSkip] = useState(false);
-  const [shown, setShown] = useState(false);
-  const tint = TINT[face.finish];
-
-  useEffect(() => {
-    if (!open) return;
-    document.documentElement.style.overflow = "hidden";
-    const key = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    window.addEventListener("keydown", key);
-    return () => {
-      document.documentElement.style.overflow = "";
-      window.removeEventListener("keydown", key);
-    };
-  }, [open]);
-
-  return (
-    <>
-      <button
-        type="button"
-        onPointerDown={preloadWalkout}
-        onClick={() => {
-          setSkip(false);
-          setShown(false);
-          setOpen(true);
+    <div className="absolute inset-0">
+      <Walkout3D
+        face={show.face}
+        photo={show.photo}
+        kit={kit}
+        act={show.act}
+        count={show.count}
+        still={still}
+        skip={skip}
+        pad={pad}
+        // written straight to the page: this runs every frame
+        onCount={(k) => {
+          if (box.current) box.current.style.opacity = k === null ? "0" : "1";
+          if (num.current && k !== null) num.current.textContent = String(Math.round(k * (show.count ?? 0)));
         }}
-        className={className}
-      >
-        {children}
-      </button>
-      {open &&
-        createPortal(
-          <div role="dialog" aria-modal aria-label={title} className="fixed inset-0 z-[80] overflow-hidden bg-black text-chalk">
-            <div aria-hidden className={`absolute inset-0 transition-opacity duration-1000 ${shown ? "opacity-100" : "opacity-0"}`} style={{ background: `radial-gradient(90% 55% at 50% 42%, ${tint}38, transparent 72%)` }} />
-            <div className="absolute inset-0">
-              <WalkoutStage face={face} photo={photo} skip={skip} pad={PAD} onReveal={() => setShown(true)} />
-            </div>
-            <div className="absolute inset-x-0 top-0 flex items-center justify-between px-5 pt-[calc(env(safe-area-inset-top)+16px)]">
-              <p className="caps text-white/60">{sub}</p>
-              <button
-                type="button"
-                onClick={() => (shown ? setOpen(false) : setSkip(true))}
-                className="glass hairline min-h-11 rounded-full px-5 text-sm font-semibold transition active:scale-95"
-              >
-                {shown ? "Close" : "Skip"}
-              </button>
-            </div>
-            <AnimatePresence>
-              {shown && (
-                <m.div
-                  className="absolute inset-x-0 bottom-0 flex flex-col items-center gap-4 px-6 pb-[calc(env(safe-area-inset-bottom)+24px)] text-center"
-                  initial={{ opacity: 0, y: 24 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: DUR.cine, ease: EASE, delay: 0.35 }}
-                >
-                  <div>
-                    <p className="text-sm font-semibold" style={{ color: tint }}>
-                      {title}
-                    </p>
-                    <p className="text-display mt-1 text-4xl">{face.name}</p>
-                  </div>
-                  {share && <ShareButton url={share.url} filename={share.filename} title={`Revorfest · ${title}`} className="bg-white py-2.5 text-black" />}
-                </m.div>
-              )}
-            </AnimatePresence>
-          </div>,
-          document.body,
-        )}
-    </>
+        onReveal={onReveal}
+        onDone={() => {}}
+        onFail={() => setFlat(true)}
+      />
+      {!!show.count && !still && (
+        <div ref={box} aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 grid place-content-center text-center opacity-0 transition-opacity duration-300" style={{ height: pad.bottom }}>
+          <span ref={num} className="text-display text-7xl tabular-nums">
+            0
+          </span>
+          <span className="mt-1 block text-sm font-semibold text-white/60">{show.unit}</span>
+        </div>
+      )}
+    </div>
   );
 }

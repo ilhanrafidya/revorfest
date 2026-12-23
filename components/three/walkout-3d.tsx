@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import type { Kit } from "@/lib/kits";
+import type { ActName } from "@/lib/three/acts";
 import type { CardFace } from "@/lib/three/card-texture";
 import { tier } from "@/lib/three/device";
 import { mountWalkout, type Walkout } from "@/lib/three/walkout-scene";
@@ -10,8 +11,12 @@ export default function Walkout3D({
   face,
   photo,
   kit,
+  act,
+  count,
+  still,
   skip,
   pad,
+  onCount,
   onReveal,
   onDone,
   onFail,
@@ -19,17 +24,21 @@ export default function Walkout3D({
   face: CardFace;
   photo: string | null;
   kit: Kit;
+  act?: ActName;
+  count?: number;
+  still?: boolean;
   /** Flip to true to jump straight to the reveal. */
   skip: boolean;
   pad?: { top: number; bottom: number };
+  onCount?: (k: number | null) => void;
   onReveal: () => void;
   onDone: () => void;
   onFail: () => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const show = useRef<Walkout | null>(null);
-  const cb = useRef({ onReveal, onDone, onFail });
-  cb.current = { onReveal, onDone, onFail };
+  const cb = useRef({ onCount, onReveal, onDone, onFail });
+  cb.current = { onCount, onReveal, onDone, onFail };
 
   useEffect(() => {
     let live = true;
@@ -37,7 +46,11 @@ export default function Walkout3D({
       face,
       photo,
       kit,
+      act,
+      count,
+      still,
       pad,
+      onCount: (k) => live && cb.current.onCount?.(k),
       low: tier() === "low",
       onReveal: () => live && cb.current.onReveal(),
       onDone: () => live && cb.current.onDone(),

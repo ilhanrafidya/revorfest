@@ -177,7 +177,7 @@ function starShape(R: number, r: number) {
 }
 
 /** Truncated-icosahedron panels pressed into a sphere: 12 dark pentagons, 20 light hexagons. */
-function football(R: number, detail: number) {
+export function football(R: number, detail: number, patch = "#4b1fc0") {
   const g = new IcosahedronGeometry(1, detail);
   const p = (1 + Math.sqrt(5)) / 2;
   const pent: Vector3[] = [];
@@ -191,7 +191,7 @@ function football(R: number, detail: number) {
   const pos = g.attributes.position;
   const col = new Float32Array(pos.count * 3);
   const v = new Vector3();
-  const dark = new Color("#4b1fc0");
+  const dark = new Color(patch);
   const light = new Color("#e9e6f5");
   const seam = new Color("#15101f");
   const c = new Color();

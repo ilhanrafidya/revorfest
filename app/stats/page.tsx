@@ -6,13 +6,13 @@ import { Reveal, Ticker } from "@/components/motion-primitives";
 import { BoardTabs } from "@/components/board-tabs";
 import { clubSeasons } from "@/lib/club-history";
 import { DivisionFix } from "@/components/division-fix";
-import { PlayerAvatar } from "@/components/player-avatar";
 import { ShareButton } from "@/components/share-button";
-import { WalkoutButton } from "@/components/walkout";
-import { lineFace } from "@/lib/card-face";
-import { TrophyViewer, type Trophy } from "@/components/trophy-viewer";
+import { HallOfHonours, HistoryWinners } from "@/components/hall-of-honours";
+import { SeasonPodium } from "@/components/season-podium";
+import { WeeklyReveal } from "@/components/weekly-reveal";
+import { weeklyWinner } from "@/lib/weekly";
 import { ResultPill, WhoLink } from "@/components/stat-bits";
-import { MIN_MATCHES, honorsFor, weekFromKey, weekLabel, weekStart, type WeeklyLine } from "@/lib/honors";
+import { MIN_MATCHES, honorsFor, weekStart, type WeeklyLine } from "@/lib/honors";
 import { MATCH_TYPE_LABEL, matchDate, timeAgo } from "@/lib/format";
 import { lastSync, leaderboards, recentMatches, seasonBoards, type BoardEntry } from "@/lib/stats";
 import { seasonTable as tableForSeason } from "@/lib/honors";
@@ -46,19 +46,6 @@ export default async function StatsPage() {
   const [seasonBoard, me] = await Promise.all([seasonBoards(seasonTable), currentPlayer()]);
   const lastWinners = lastSeason ? seasonWinners(lastTable) : null;
   const race = seasonRace(seasonTable);
-  const hall: Trophy[] = !lastSeason || !lastWinners
-    ? []
-    : (
-        [
-          ["pots", "Player of the Season", lastWinners.pots, (l: WeeklyLine) => `${l.avgRating.toFixed(1)} avg rating`],
-          ["boot", "Golden Boot", lastWinners.boot, (l: WeeklyLine) => `${l.goals} goals`],
-          ["assist", "Playmaker", lastWinners.assist, (l: WeeklyLine) => `${l.assists} assists`],
-        ] as const
-      ).flatMap(([kind, title, l, v]) =>
-        l
-          ? [{ kind, title, plaque: [l.name, lastSeason.name] as [string, string], note: `${lastSeason.name} · ${v(l)}`, share: { url: `/share/award?kind=${kind}&season=${lastSeason.n}`, file: `revorfest-${kind}-s${lastSeason.n}.png` } }]
-          : [],
-      );
   const seasonEnds = season.end.toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "Asia/Jakarta" });
 
   return (
@@ -79,8 +66,9 @@ export default async function StatsPage() {
       <Reveal className="mt-14">
         <SectionTitle eyebrow="Weekly spotlight" title={`Last week · ${prev.label}`} />
         <div className="grid gap-3 md:grid-cols-2 md:gap-4">
-          <HonorCard kind="potw" line={prev.potw} weekKey={prev.key} />
-          <HonorCard kind="wpotw" line={prev.wpotw} weekKey={prev.key} />
+          {(["potw", "wpotw"] as const).map((kind) => (
+            <WeeklyReveal key={kind} kind={kind} week={prev.key} label={prev.label} winner={weeklyWinner(prev[kind], kind, prev.key)} empty={`Nobody played ${MIN_MATCHES}+ synced matches that week.`} />
+          ))}
         </div>
         {prev.table.length > 0 && wk && wk.w + wk.d + wk.l > 0 && (
           <div className="tile mt-3 p-5 md:mt-4 md:p-6">
@@ -136,41 +124,14 @@ export default async function StatsPage() {
           </Link>
         )}
         <div className="grid gap-3 md:grid-cols-3 md:gap-4">
-          {[
-            { k: "Player of the Season", rows: race.pots, v: (l: WeeklyLine) => `${l.avgRating.toFixed(1)} avg · ${l.matches} MP`, n: (l: WeeklyLine) => l.avgRating.toFixed(1), gap: null, empty: `Needs ${MIN_SEASON_MATCHES}+ matches` },
-            { k: "Golden Boot", rows: race.boot, v: (l: WeeklyLine) => `${l.goals} goals`, n: (l: WeeklyLine) => String(l.goals), gap: (l: WeeklyLine) => l.goals, empty: "No goals yet" },
-            { k: "Playmaker", rows: race.assist, v: (l: WeeklyLine) => `${l.assists} assists`, n: (l: WeeklyLine) => String(l.assists), gap: (l: WeeklyLine) => l.assists, empty: "No assists yet" },
-          ].map((x) => {
-            const [lead, ...rest] = x.rows;
-            return (
-              <div key={x.k} className="tile p-5 ring-1 ring-violet/20">
-                <p className="text-sm font-semibold text-violet-hi">{x.k}</p>
-                <div className="mt-4 flex items-center gap-3">
-                  <PlayerAvatar name={lead?.name ?? "?"} src={lead?.avatar ?? null} className="size-12 text-sm" />
-                  <div className="min-w-0">
-                    <p className="truncate text-xl font-semibold">{lead?.name ?? "—"}</p>
-                    <p className="text-xs text-mute">{lead ? x.v(lead) : x.empty}</p>
-                  </div>
-                </div>
-                {lead && rest.length > 0 && (
-                  <ol className="mt-4 space-y-1.5 border-t border-white/[0.08] pt-3 text-sm">
-                    {rest.map((l, i) => (
-                      <li key={l.playerId ?? l.name} className="flex items-center justify-between gap-3">
-                        <span className="min-w-0 truncate text-mute">
-                          <span className="mr-2 tabular-nums">{i + 2}</span>
-                          <span className="text-chalk/90">{l.name}</span>
-                        </span>
-                        <span className="shrink-0 tabular-nums">
-                          {x.n(l)}
-                          {x.gap && <span className="ml-1.5 text-xs text-mute">−{x.gap(lead) - x.gap(l)}</span>}
-                        </span>
-                      </li>
-                    ))}
-                  </ol>
-                )}
-              </div>
-            );
-          })}
+          <SeasonPodium
+            title="Player of the Season"
+            unit="avg rating"
+            empty={`Needs ${MIN_SEASON_MATCHES}+ matches`}
+            rows={race.pots.map((l) => ({ name: l.name, avatar: l.avatar, value: l.avgRating.toFixed(1), gap: null }))}
+          />
+          <SeasonPodium title="Golden Boot" unit="goals" empty="No goals yet" rows={race.boot.map((l) => ({ name: l.name, avatar: l.avatar, value: String(l.goals), gap: String(race.boot[0].goals - l.goals) }))} />
+          <SeasonPodium title="Playmaker" unit="assists" empty="No assists yet" rows={race.assist.map((l) => ({ name: l.name, avatar: l.avatar, value: String(l.assists), gap: String(race.assist[0].assists - l.assists) }))} />
         </div>
         <div className="tile mt-4 flex flex-col gap-4 p-5 md:flex-row md:items-center md:justify-between">
           <div>
@@ -184,44 +145,16 @@ export default async function StatsPage() {
       {lastSeason && lastWinners && (lastWinners.pots || lastWinners.boot || lastWinners.assist) && (
         <Reveal className="mt-14">
           <SectionTitle eyebrow="Hall of honours" title={`${lastSeason.name} awards`} />
-          <Link
-            href={`/awards/${lastSeason.n}`}
-            className="gold-sheen mb-4 flex items-center gap-4 rounded-[28px] bg-[linear-gradient(120deg,rgba(139,92,246,0.22),rgba(139,92,246,0.06))] p-4 ring-1 ring-violet/30 transition active:scale-[0.99]"
-          >
-            <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-violet/20 text-violet-hi"><TrophyIcon className="size-6" /></span>
-            <span className="min-w-0 flex-1">
-              <span className="block font-semibold">Watch the {lastSeason.name} Awards Night</span>
-              <span className="block text-xs text-mute">Six awards, revealed one by one</span>
-            </span>
-            <span className="text-mute">›</span>
-          </Link>
-          <TrophyViewer trophies={hall} title={`${lastSeason.name} winners`} className="mb-3 md:mb-4" />
-          <div className="grid gap-3 md:grid-cols-3 md:gap-4">
-            {[
-              { kind: "pots", k: "Player of the Season", l: lastWinners.pots, v: lastWinners.pots ? `${lastWinners.pots.avgRating.toFixed(1)} avg rating` : "" },
-              { kind: "boot", k: "Golden Boot", l: lastWinners.boot, v: lastWinners.boot ? `${lastWinners.boot.goals} goals` : "" },
-              { kind: "assist", k: "Playmaker", l: lastWinners.assist, v: lastWinners.assist ? `${lastWinners.assist.assists} assists` : "" },
-            ].map((x) =>
-              x.l ? (
-                <div key={x.kind} className="tile p-5 ring-1 ring-violet/30">
-                  <p className="text-sm font-semibold text-violet-hi">{x.k}</p>
-                  <div className="mt-4 flex items-center gap-3">
-                    <PlayerAvatar name={x.l.name} src={x.l.avatar} className="size-14 text-base" />
-                    <div className="min-w-0">
-                      <p className="truncate text-2xl font-semibold">{x.l.name}</p>
-                      <p className="text-xs text-mute">{x.v}</p>
-                    </div>
-                  </div>
-                  <ShareButton
-                    url={`/share/award?kind=${x.kind}&season=${lastSeason.n}`}
-                    filename={`revorfest-${x.kind}-s${lastSeason.n}.png`}
-                    title={`Revorfest ${x.k}`}
-                    className="mt-4 bg-violet/15 text-violet-hi"
-                  />
-                </div>
-              ) : null,
-            )}
-          </div>
+          <HallOfHonours
+            season={{ n: lastSeason.n, name: lastSeason.name }}
+            winners={(
+              [
+                ["pots", lastWinners.pots, (l: WeeklyLine) => l.avgRating.toFixed(1), "avg rating"],
+                ["boot", lastWinners.boot, (l: WeeklyLine) => String(l.goals), "goals"],
+                ["assist", lastWinners.assist, (l: WeeklyLine) => String(l.assists), "assists"],
+              ] as const
+            ).flatMap(([kind, l, v, unit]) => (l ? [{ kind, name: l.name, slug: l.slug, avatar: l.avatar, value: v(l), unit }] : []))}
+          />
         </Reveal>
       )}
 
@@ -305,13 +238,7 @@ export default async function StatsPage() {
                       </span>
                     )}
                   </div>
-                  {r.winners && (r.winners.pots || r.winners.boot || r.winners.assist) && (
-                    <p className="mt-2 flex flex-wrap gap-1.5 text-[11px]">
-                      {r.winners.pots && <span className="rounded-full bg-gradient-to-r from-[#C4B5FD] to-[#8B5CF6] px-2 py-0.5 font-semibold text-[#1a0b3d]">POTS · {r.winners.pots}</span>}
-                      {r.winners.boot && <span className="rounded-full bg-[#A78BFA]/15 px-2 py-0.5 font-semibold text-[#C4B5FD]">Boot · {r.winners.boot}</span>}
-                      {r.winners.assist && <span className="rounded-full bg-[#A78BFA]/15 px-2 py-0.5 font-semibold text-[#C4B5FD]">Playmaker · {r.winners.assist}</span>}
-                    </p>
-                  )}
+                  {r.winners && <HistoryWinners n={r.n} winners={r.winners} />}
                 </li>
               );
             })}
@@ -410,73 +337,6 @@ function SectionTitle({ eyebrow, title, live = false }: { eyebrow: string; title
 
 function Empty({ children }: { children: React.ReactNode }) {
   return <p className="tile p-6 text-sm text-mute">{children}</p>;
-}
-
-function HonorCard({ kind, line, weekKey }: { kind: "potw" | "wpotw"; line: WeeklyLine | null; weekKey: string }) {
-  const gold = kind === "potw";
-  return (
-    <div className={`tile p-6 md:p-7 ${gold ? "ring-1 ring-gold/25" : "ring-1 ring-depleted/20"}`}>
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0"
-        style={{
-          background: gold
-            ? "radial-gradient(80% 70% at 90% 0%, rgb(221 177 104 / 0.2), transparent 70%)"
-            : "radial-gradient(80% 70% at 90% 0%, rgb(255 69 58 / 0.14), transparent 70%)",
-        }}
-      />
-      <div className="relative">
-        <p className={`text-sm font-semibold ${gold ? "text-gold" : "text-depleted"}`}>
-          {gold ? "Player of the Week" : "Player of the Weak · Stamina depleted"}
-        </p>
-        {line ? (
-          <>
-            <div className="mt-5 flex items-center gap-4">
-              <PlayerAvatar name={line.name} src={line.avatar} className="size-16 text-lg" />
-              <div className="min-w-0">
-                <p className="text-display truncate text-4xl">{line.name}</p>
-                <p className="text-sm text-mute">{line.matches} matches</p>
-              </div>
-            </div>
-            <div className="mt-5 grid grid-cols-3 gap-3 border-t border-white/[0.08] pt-4 text-center">
-              <Mini label="Avg rating" value={line.avgRating.toFixed(1)} />
-              <Mini label="Goals" value={line.goals} />
-              <Mini label="Assists" value={line.assists} />
-            </div>
-            <div className="mt-5 flex flex-wrap gap-2">
-              <WalkoutButton
-                face={lineFace(line, gold ? "gold" : "weak", weekLabel(weekFromKey(weekKey)))}
-                photo={line.avatar}
-                title={gold ? "Player of the Week" : "Player of the Weak"}
-                sub={weekLabel(weekFromKey(weekKey))}
-                share={{ url: `/share/honors?kind=${kind}&week=${weekKey}`, filename: `revorfest-${kind}-${weekKey}.png` }}
-                className={`rounded-full px-4 py-2 text-sm font-semibold transition active:scale-95 ${gold ? "bg-gold text-[#2b1d03]" : "bg-depleted text-white"}`}
-              >
-                Watch the walkout
-              </WalkoutButton>
-              <ShareButton
-                url={`/share/honors?kind=${kind}&week=${weekKey}`}
-                filename={`revorfest-${kind}-${weekKey}.png`}
-                title={gold ? "Revorfest Player of the Week" : "Revorfest Player of the Weak"}
-                className={gold ? "bg-gold/15 text-gold" : "bg-depleted/15 text-depleted"}
-              />
-            </div>
-          </>
-        ) : (
-          <p className="mt-4 text-sm text-mute">Nobody played {MIN_MATCHES}+ synced matches that week.</p>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function Mini({ label, value }: { label: string; value: string | number }) {
-  return (
-    <div>
-      <p className="text-2xl font-semibold tabular-nums">{value}</p>
-      <p className="text-xs text-mute">{label}</p>
-    </div>
-  );
 }
 
 function RaceTable({ table }: { table: WeeklyLine[] }) {

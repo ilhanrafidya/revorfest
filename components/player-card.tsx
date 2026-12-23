@@ -8,12 +8,14 @@ import { cardFace } from "@/lib/card-face";
 import type { CardFace } from "@/lib/three/card-texture";
 import { DUR, EASE } from "@/lib/motion";
 import { askGyro, gyroIsFree, needsGyroTap, tier } from "@/lib/three/device";
+import { isOpen, useOpened } from "@/lib/reveals";
+import { hideResults } from "@/lib/seals";
 import { useKit } from "./kit-provider";
 import { Card3D, preloadCard3D } from "./three/lazy";
 import { ShareButton } from "./share-button";
 
 type Stats = { scope: string; matches: number; goals: number; assists: number; motm: number; winRate: number | null; rating: number | null };
-type SeasonAward = { kind: "pots" | "boot" | "assist"; season: string; value: number };
+type SeasonAward = { kind: "pots" | "boot" | "assist"; season: string; n: number; value: number };
 export type CardData = {
   slug: string;
   name: string;
@@ -24,6 +26,9 @@ export type CardData = {
   career?: Stats | null;
   awards: { potw: number; weak: number; season: SeasonAward[] };
   finish: Finish;
+  seal: string | null;
+  resting: Finish;
+  sealedSeason: number | null;
 };
 
 export function AwardIcon({ kind, className = "size-3.5" }: { kind: string; className?: string }) {
@@ -161,7 +166,8 @@ export function FlatCard({ face, photo }: { face: CardFace; photo: string | null
 const GLOW: Record<Finish, string> = { default: "var(--glow)", gold: "#ddb168", violet: "#8b5cf6", weak: "#ff453a" };
 
 /** The card on show: flat first, then the 3D one fades in over it once it is ready. */
-function CardOnShow({ c }: { c: CardData }) {
+function CardOnShow({ c: data }: { c: CardData }) {
+  const c = hideResults(data, useOpened()); // an unopened result doesn't leak through the card
   const { kit } = useKit();
   const [mode, setMode] = useState<"flat" | "loading" | "live">(() => (tier() === "off" ? "flat" : "loading"));
   const [gyro, setGyro] = useState(gyroIsFree);
@@ -263,7 +269,7 @@ export function CardSheet({ slug, onClose, showProfile = true }: { slug: string 
             )}
           </m.div>
           <div className="flex flex-wrap justify-center gap-2" onClick={(e) => e.stopPropagation()}>
-            <ShareButton key={scope} url={`/share/card?slug=${slug}${scope === "all" ? "&scope=all" : ""}`} filename={`revorfest-card-${slug}${scope === "all" ? "-alltime" : ""}.png`} title="Revorfest player card" className="glass hairline px-5 py-2.5" />
+            <ShareButton key={scope} url={`/share/card?slug=${slug}${scope === "all" ? "&scope=all" : ""}${data && hideResults(data, isOpen) !== data ? "&sealed=1" : ""}`} filename={`revorfest-card-${slug}${scope === "all" ? "-alltime" : ""}.png`} title="Revorfest player card" className="glass hairline px-5 py-2.5" />
             {showProfile && (
               <Link href={`/squad/${slug}`} className="glass hairline rounded-full px-5 py-2.5 text-sm font-semibold">
                 Full profile

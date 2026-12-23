@@ -88,6 +88,9 @@ varying vec2 vUv; varying vec3 vP;
 uniform sampler2D uFront,uMask,uPhoto,uBake;
 uniform float uTime,uHasPhoto,uLit,uKit,uFlash; uniform vec3 uCam; uniform mat3 uRot; uniform vec2 uSize,uHub; uniform float uHubR;
 uniform vec3 uA,uB,uAccent;
+#ifdef FRACTURE
+uniform sampler2D uShard; uniform float uRed,uCrack,uBreak;
+#endif
 ${NOISE}
 ${STUDIO}
 float glitter(vec2 p, float scale, vec3 H, float dens){
@@ -209,6 +212,15 @@ void main(){
 #endif
     col=mix(col,ink,f.a);
   }
+#ifdef FRACTURE
+  // the Weak reveal: the good card bleeds red, cracks in jerks, then drops off shard by shard
+  { vec4 sh=texture2D(uShard,vUv); vec2 hit=p-vec2(.72,.95); float dh=length(hit), rnd=sh.g-.5;
+    if(dh+rnd*1.1<uBreak*5.6-.7) discard;
+    float bleed=smoothstep(.0,.55,uRed*1.9-.18*length(p-vec2(0.,-2.6))-.35*vn(p*2.3+3.)); float lum=dot(col,vec3(.3,.55,.15));
+    col=mix(col,vec3(1.,.055,.03)*(lum*1.25+.035),bleed*.9);
+    float reach=uCrack*4.7, on=smoothstep(reach,reach-.4,dh+rnd*.5)*step(.001,uCrack); float w=.055*mix(1.,.45,smoothstep(.3,3.2,dh));
+    float ln=smoothstep(w,w*.3,sh.r)*on; col*=1.-.75*smoothstep(w*3.,w,sh.r)*on; col=mix(col,vec3(1.9,.34,.10)*(.7+.5*exp(-pow((dh-reach)*2.2,2.))),ln); }
+#endif
   // reveal sweep used by the walkout
   float sw=dot(p,vec2(.45,.9)); col+=mix(uAccent,vec3(1.),.6)*uFlash*exp(-pow((sw-(uFlash*7.-3.4))*1.6,2.))*1.4;
   col*=mix(.02,1.,uLit); 

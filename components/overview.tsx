@@ -11,6 +11,8 @@ import { MIN_SEASON_MATCHES, seasonWinners } from "@/lib/awards";
 import { Countdown } from "./countdown";
 import { seasonTable as tableForSeason } from "@/lib/honors";
 import { honorsFor, weekStart } from "@/lib/honors";
+import { weeklyWinner } from "@/lib/weekly";
+import { WeeklyReveal } from "./weekly-reveal";
 import { timeAgo } from "@/lib/format";
 import { currentMatchday, matchdayRoster } from "@/lib/matchday";
 import { clipCounts, windowState, winners } from "@/lib/clips";
@@ -110,6 +112,7 @@ async function loadOverview() {
       potw: potwLine
         ? { name: potwLine.name, avatar: potwLine.avatar, number: potwLine.number, avgRating: potwLine.avgRating, goals: potwLine.goals, assists: potwLine.assists, matches: potwLine.matches, live: !prev.potw }
         : null,
+      week: { key: prev.key, label: prev.label, potw: weeklyWinner(prev.potw, "potw", prev.key), wpotw: weeklyWinner(prev.wpotw, "wpotw", prev.key) },
       wpotw: wpotwLine ? { name: wpotwLine.name, avgRating: wpotwLine.avgRating, live: !prev.wpotw } : null,
       // Home shows the running EA season; all-time numbers live on Stats.
       scorer: race.boot ? { name: race.boot.name, value: race.boot.goals } : null,
@@ -232,13 +235,8 @@ export async function Overview({ member = false }: { member?: boolean }) {
       <div className="grid grid-flow-dense grid-cols-2 gap-3 md:auto-rows-[200px] md:grid-cols-4 md:gap-4">
         {/* Season record */}
         <Reveal className="col-span-2 md:row-span-2">
-          <Tile className="p-6 md:p-8">
-            <img
-              src="/brand/crest.png"
-              alt=""
-              aria-hidden
-              className="pointer-events-none absolute -right-10 -top-6 size-64 opacity-[0.06] md:size-80"
-            />
+          <Tile className="foil foil-kit p-6 md:p-8" background="linear-gradient(180deg, rgb(0 0 0 / 0.5), rgb(0 0 0 / 0.62) 45%, rgb(0 0 0 / 0.8))">
+            <img src="/brand/crest.png" alt="" aria-hidden className="pointer-events-none absolute -right-2 -top-2 size-16 md:size-28" />
             <div className="flex h-full flex-col justify-between gap-8">
               <div>
                 <p className="eyebrow">Season record</p>
@@ -392,11 +390,14 @@ export async function Overview({ member = false }: { member?: boolean }) {
           </Reveal>
         )}
 
-        {/* POTW */}
+        {/* POTW: last week's result stays sealed until it is opened; before that, this week's leader */}
         <Reveal className="col-span-2 md:row-span-2">
+          {real?.week.potw ? (
+            <WeeklyReveal kind="potw" week={real.week.key} label={real.week.label} winner={real.week.potw} />
+          ) : (
           <Tile
-            className="p-6 ring-1 ring-gold/25 md:p-8"
-            background="radial-gradient(80% 60% at 85% 0%, rgb(221 177 104 / 0.22), transparent 70%), radial-gradient(60% 50% at 0% 100%, rgb(221 177 104 / 0.08), transparent 70%)"
+            className="p-6 md:p-8"
+            background="radial-gradient(80% 60% at 85% 0%, rgb(221 177 104 / 0.18), transparent 70%)"
           >
             <div className="relative flex h-full flex-col justify-between gap-8">
               <div className="flex items-center justify-between">
@@ -438,6 +439,7 @@ export async function Overview({ member = false }: { member?: boolean }) {
               )}
             </div>
           </Tile>
+          )}
         </Reveal>
 
         {/* Next matchday */}
@@ -563,7 +565,7 @@ export async function Overview({ member = false }: { member?: boolean }) {
         </Reveal>
 
         {/* GOTW clip */}
-        <Reveal className="col-span-2">
+        <Reveal className="col-span-2 md:row-span-2">
           {extras?.gotw ? (
             <HomeClipTile
               provider={extras.gotw.provider}
@@ -609,47 +611,38 @@ export async function Overview({ member = false }: { member?: boolean }) {
         </Reveal>
 
         {/* WPOTW */}
-        <Reveal delay={0.05} className="col-span-1">
-          <Tile className="p-5 ring-1 ring-depleted/20" background="radial-gradient(90% 70% at 100% 0%, rgb(255 69 58 / 0.14), transparent 70%)">
-            <div className="flex h-full flex-col justify-between gap-6">
-              <p className="text-[13px] font-semibold text-depleted">Player of the Weak</p>
-              <div>
+        <Reveal delay={0.05} className="col-span-2 md:row-span-2">
+          {real?.week.wpotw ? (
+            <WeeklyReveal kind="wpotw" week={real.week.key} label={real.week.label} winner={real.week.wpotw} />
+          ) : (
+            <Tile className="p-5 md:p-6" background="radial-gradient(90% 70% at 100% 0%, rgb(255 69 58 / 0.14), transparent 70%)">
+              <div className="flex h-full flex-col justify-between gap-6">
+                <p className="text-sm font-semibold text-depleted">{wpotw?.live ? "Struggling this week" : "Player of the Weak"}</p>
                 {wpotw ? (
-                  <>
+                  <div>
                     <p className="truncate text-3xl font-semibold tracking-tight">{wpotw.name}</p>
                     <p className="mt-1 text-sm text-mute">
                       <Ticker value={wpotw.avgRating} decimals={1} className="text-chalk" /> avg · {wpotw.live ? "so far" : "stamina depleted"}
                     </p>
-                  </>
+                  </div>
                 ) : (
                   <p className="text-sm text-mute">Nobody qualified yet.</p>
                 )}
               </div>
-            </div>
-          </Tile>
+            </Tile>
+          )}
         </Reveal>
 
-        {/* Sync status */}
-        <Reveal delay={0.1} className="col-span-1">
-          <Tile className="p-5">
-            <div className="flex h-full flex-col justify-between gap-6">
-              <p className="eyebrow">EA sync</p>
-              <div>
-                <p className="flex items-center gap-2 text-sm font-medium">
-                  <span className="relative flex size-2">
-                    <span
-                      className={`absolute inline-flex size-full rounded-full opacity-60 motion-safe:animate-ping ${sync?.ok ? "bg-accent" : sync ? "bg-depleted" : "bg-gold"}`}
-                    />
-                    <span className={`relative inline-flex size-2 rounded-full ${sync?.ok ? "bg-accent" : sync ? "bg-depleted" : "bg-gold"}`} />
-                  </span>
-                  {sync ? (sync.ok ? "Live from EA" : "Sync failed") : "Demo data"}
-                </p>
-                <p className="mt-1 text-sm text-mute">{sync ? `Last sync ${timeAgo(sync.at)}` : "Waiting for the first EA sync."}</p>
-              </div>
-            </div>
-          </Tile>
-        </Reveal>
       </div>
+
+      {/* Sync status */}
+      <p className="mt-6 flex items-center justify-center gap-2.5 text-sm text-mute">
+        <span className="relative flex size-2">
+          <span className={`absolute inline-flex size-full rounded-full opacity-60 motion-safe:animate-ping ${sync?.ok ? "bg-win" : sync ? "bg-depleted" : "bg-gold"}`} />
+          <span className={`relative inline-flex size-2 rounded-full ${sync?.ok ? "bg-win" : sync ? "bg-depleted" : "bg-gold"}`} />
+        </span>
+        {sync ? (sync.ok ? `Live from EA · synced ${timeAgo(sync.at)}` : `EA sync failed ${timeAgo(sync.at)}`) : "Demo data, waiting for the first EA sync"}
+      </p>
     </section>
   );
 }

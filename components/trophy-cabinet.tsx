@@ -16,6 +16,8 @@ export type Item = {
   url: string;
   file: string;
   video?: string | null;
+  /** still a secret on devices that haven't opened it */
+  seal?: string | null;
 };
 
 export type Tone = Record<Item["tone"], { box: string; icon: string; btn: string }>;

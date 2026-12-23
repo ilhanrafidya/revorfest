@@ -19,6 +19,8 @@ export type NightAward = {
   unit: string;
   /** winner first */
   nominees: Nominee[];
-  /** the winner's card; only the opener and the finale get a full walkout */
-  walkout?: CardFace;
+  /** the winner's card */
+  card: CardFace;
+  /** what the entrance counts up to, if the award is a tally */
+  count: number;
 };

@@ -1,24 +1,27 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AnimatePresence, m, useReducedMotion } from "motion/react";
+import { AnimatePresence, m } from "motion/react";
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import type { NightAward, Nominee } from "@/lib/awards-night-meta";
 import { DUR, EASE } from "@/lib/motion";
+import { isOpen, openSeal, useAllOpen } from "@/lib/reveals";
+import { seasonSeal } from "@/lib/seals";
+import type { ActName } from "@/lib/three/acts";
+import { LockIcon, ReplayIcon } from "./icons";
 import { ShareButton } from "./share-button";
 import { preloadWalkout } from "./three/lazy";
-import { WalkoutStage } from "./walkout";
+import { useStagePad, WalkoutStage } from "./walkout";
 
 type Phase = "nominees" | "drumroll" | "winner";
 
-function Face({ who, size, ring }: { who: Nominee; size: number; ring: string }) {
+/** Every award has its own entrance. */
+const ACT: Record<NightAward["key"], ActName> = { weak: "fracture", engine: "stream", motm: "flashes", assist: "pass", boot: "volley", pots: "assemble" };
+
+function Face({ who, className, ring }: { who: Nominee; className: string; ring: string }) {
   return (
-    <span
-      className="grid shrink-0 place-items-center overflow-hidden rounded-full bg-white/10 font-bold"
-      style={{ width: size, height: size, boxShadow: `0 0 0 3px ${ring}`, fontSize: size / 3 }}
-    >
+    <span className={`grid shrink-0 place-items-center overflow-hidden rounded-full bg-black/40 font-bold ${className}`} style={{ boxShadow: `0 0 0 2px ${ring}` }}>
       {who.avatar ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={who.avatar} alt="" className="size-full object-cover" />
@@ -29,43 +32,27 @@ function Face({ who, size, ring }: { who: Nominee; size: number; ring: string })
   );
 }
 
-function Confetti({ color }: { color: string }) {
-  const reduce = useReducedMotion();
-  const bits = useMemo(
-    () => Array.from({ length: 36 }, (_, i) => ({ x: (i * 29) % 100, d: (i % 9) * 0.06, r: (i * 47) % 360, c: [color, "#F5F5F7", "#DDB168"][i % 3], w: 6 + (i % 3) * 3 })),
-    [color],
-  );
-  if (reduce) return null;
-  return (
-    <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
-      {bits.map((b, i) => (
-        <m.span
-          key={i}
-          className="absolute top-0 block rounded-sm"
-          style={{ left: `${b.x}%`, width: b.w, height: b.w * 1.6, background: b.c }}
-          initial={{ y: -40, rotate: b.r, opacity: 0 }}
-          animate={{ y: "105vh", rotate: b.r + 600, opacity: [0, 1, 1, 0] }}
-          transition={{ duration: 2.8 + (i % 4) * 0.3, delay: b.d, ease: "easeIn" }}
-        />
-      ))}
-    </div>
-  );
-}
+const pill = "min-h-12 whitespace-nowrap rounded-full px-4 font-semibold transition active:scale-95";
 
 export function AwardsNight({ season, awards, preview }: { season: { n: number; name: string }; awards: NightAward[]; preview: boolean }) {
   const router = useRouter();
   const [step, setStep] = useState(-1); // -1 intro, awards.length = finale
   const [phase, setPhase] = useState<Phase>("nominees");
-  const [spot, setSpot] = useState(0);
+  const [spot, setSpot] = useState<number | null>(null);
+  const [take, setTake] = useState(0);
+  const [still, setStill] = useState(false); // opened before: the card is simply there
   const [skip, setSkip] = useState(false);
-  const [revealed, setRevealed] = useState(false); // the walkout has shown its card
+  const [out, setOut] = useState(false); // the winner is showing
+  const [again, setAgain] = useState(false); // watching the whole night once more
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
 
   const a = step >= 0 && step < awards.length ? awards[step] : null;
-  // show nominees in a neutral order so the winner isn't obviously first
+  const ids = useMemo(() => awards.map((x) => seasonSeal(season.n, x.key)), [awards, season.n]);
+  const allSeen = useAllOpen(ids) && !preview;
+  // a neutral order, so the winner isn't obviously first
   const order = useMemo(() => (a ? [...a.nominees].sort((x, y) => x.name.localeCompare(y.name)) : []), [a]);
-  const winnerAt = a ? order.indexOf(a.nominees[0]) : 0;
+  const { top, bottom, pad } = useStagePad(`${mounted}-${step}-${phase === "winner"}`);
 
   useEffect(() => {
     document.documentElement.style.overflow = "hidden";
@@ -74,31 +61,42 @@ export function AwardsNight({ season, awards, preview }: { season: { n: number; 
     };
   }, []);
 
-  // drumroll: the spotlight hops between nominees, slowing down, then lands on the winner
+  // drumroll: the light hops between the nominees, slows down, then goes out. It never hints at who won.
   useEffect(() => {
     if (phase !== "drumroll" || !order.length) return;
     let k = 0;
-    const hops = order.length * 3 + winnerAt + 1;
+    let last = -1;
     let t: ReturnType<typeof setTimeout>;
     const hop = () => {
-      setSpot(k % order.length);
-      k++;
-      if (k >= hops) {
-        t = setTimeout(() => setPhase("winner"), 450);
+      if (k++ >= 11) {
+        setSpot(null);
+        t = setTimeout(() => setPhase("winner"), 420);
         return;
       }
-      t = setTimeout(hop, 90 + k * 14);
+      const at = order.length < 2 ? 0 : (last + 1 + Math.floor(Math.random() * (order.length - 1))) % order.length;
+      last = at;
+      setSpot(at);
+      t = setTimeout(hop, 90 + k * 13);
     };
     hop();
     return () => clearTimeout(t);
-  }, [phase, order.length, winnerAt]);
+  }, [phase, order.length]);
 
-  function next() {
-    setPhase("nominees");
-    setSpot(0);
+  function go(to: number, replayAll = again) {
+    const seen = to >= 0 && to < awards.length && !preview && !replayAll && isOpen(ids[to]);
+    setSpot(null);
     setSkip(false);
-    setRevealed(false);
-    setStep((s) => Math.min(s + 1, awards.length));
+    setStill(seen);
+    setOut(seen);
+    setPhase(seen ? "winner" : "nominees");
+    setTake((t) => t + 1);
+    setStep(to);
+  }
+  function replay() {
+    setStill(false);
+    setSkip(false);
+    setOut(false);
+    setTake((t) => t + 1);
   }
   function close() {
     if (window.history.length > 1) router.back();
@@ -108,209 +106,214 @@ export function AwardsNight({ season, awards, preview }: { season: { n: number; 
   if (!mounted) return <div className="fixed inset-0 z-[80] bg-black" />;
 
   const accent = a?.color ?? "#DDB168";
-  const show = phase === "winner" ? a?.walkout : undefined;
-  const settled = phase === "winner" && (!show || revealed);
+  const onStage = !!a && phase === "winner";
+  const win = a?.nominees[0];
   return createPortal(
     <div className="fixed inset-0 z-[80] overflow-hidden bg-black text-chalk">
       <m.div
         aria-hidden
         className="absolute inset-0"
-        animate={{ background: `radial-gradient(90% 60% at 50% 0%, ${accent}${settled ? "55" : show ? "10" : "2a"}, #000 72%)` }}
+        animate={{ background: `radial-gradient(90% 60% at 50% ${onStage ? 38 : 0}%, ${accent}${onStage ? (out ? "3a" : "08") : "2e"}, #000 74%)` }}
         transition={{ duration: DUR.cine, ease: EASE }}
       />
-      {/* stage lights */}
-      <div aria-hidden className="ken-burns absolute -inset-20 opacity-30" style={{ background: "conic-gradient(from 200deg at 50% -10%, transparent, rgba(255,255,255,0.12), transparent 30%)" }} />
 
-      <div className="relative mx-auto flex h-[100dvh] max-w-md flex-col px-6 pb-[calc(env(safe-area-inset-bottom)+20px)] pt-[calc(env(safe-area-inset-top)+16px)]">
-        <div className="flex items-center justify-between">
-          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-white/70">
-            Awards night · {season.name}
-            {preview && " · preview"}
-          </p>
-          <button onClick={close} aria-label="Close" className="grid size-9 place-items-center rounded-full bg-white/10 transition active:scale-95">
-            <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
-              <path d="M6 6l12 12M18 6 6 18" />
-            </svg>
-          </button>
-        </div>
-        {step >= 0 && step < awards.length && (
-          <div className="mt-3 flex gap-1.5">
-            {awards.map((x, k) => (
-              <span key={x.key} className={`h-[3px] flex-1 rounded-full ${k < step ? "bg-white" : k === step ? "bg-white/60" : "bg-white/15"}`} />
-            ))}
+      {/* the stage fills the screen; everything else floats on top, so nothing on it is ever cut off */}
+      {onStage && pad && (
+        <WalkoutStage
+          key={take}
+          show={{ face: a.card, photo: win!.avatar, act: ACT[a.key], count: a.count, unit: a.unit }}
+          skip={skip}
+          still={still}
+          pad={pad}
+          onReveal={() => {
+            setOut(true);
+            if (!preview) openSeal(ids[step]);
+          }}
+        />
+      )}
+
+      <div className="pointer-events-none absolute inset-0 mx-auto flex max-w-md flex-col">
+        <div ref={top} className="px-5 pt-[calc(env(safe-area-inset-top)+16px)]">
+          <div className="flex items-center justify-between gap-3">
+            <p className="caps min-w-0 truncate text-white/65">
+              Awards night · {season.name}
+              {preview && " · preview"}
+            </p>
+            <div className="pointer-events-auto flex shrink-0 items-center gap-2">
+              {onStage && !out && (
+                <button type="button" onClick={() => setSkip(true)} className="glass hairline h-10 rounded-full px-4 text-sm font-semibold transition active:scale-95">
+                  Skip
+                </button>
+              )}
+              <button type="button" onClick={close} aria-label="Close" className="grid size-10 place-items-center rounded-full bg-white/10 transition active:scale-95">
+                <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden>
+                  <path d="M6 6l12 12M18 6 6 18" />
+                </svg>
+              </button>
+            </div>
           </div>
-        )}
+          {a && (
+            <div className="mt-3 flex gap-1.5">
+              {awards.map((x, k) => (
+                <span key={x.key} className="h-[3px] flex-1 rounded-full transition-colors duration-500" style={{ background: k < step ? "#ffffffd9" : k === step ? x.color : "#ffffff26" }} />
+              ))}
+            </div>
+          )}
+        </div>
 
-        {/* scrolls on short screens so the buttons below are never pushed off */}
-        <div className="relative -mx-6 flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-6 py-4 [scrollbar-width:none]">
-          <div className="my-auto">
-          <AnimatePresence mode="wait">
-            {step === -1 && (
-              <m.div key="intro" className="text-center" initial={{ opacity: 0, y: 20, filter: "blur(10px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} exit={{ opacity: 0, scale: 1.04, filter: "blur(8px)" }} transition={{ duration: DUR.cine, ease: EASE }}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/brand/crest.png" alt="" className="mx-auto size-28" />
-                <p className="eyebrow mt-8 text-gold">Revorfest presents</p>
-                <h1 className="text-display mt-3 text-5xl leading-[0.95]">
-                  Awards Night
-                  <br />
-                  <span className="text-gradient">{season.name}</span>
-                </h1>
-                <p className="mt-5 text-white/70">{awards.length} awards. One stage. Tap to begin.</p>
-              </m.div>
-            )}
+        {!onStage && (
+          // scrolls on short screens, so the buttons below are never pushed off
+          <div className="pointer-events-auto flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-6 py-5 [scrollbar-width:none]">
+            <div className="my-auto">
+              <AnimatePresence mode="wait">
+                {step === -1 && (
+                  <m.div key="intro" className="text-center" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 1.04 }} transition={{ duration: DUR.cine, ease: EASE }}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src="/brand/crest.png" alt="" className="mx-auto size-32" />
+                    <h1 className="text-display mt-8 text-[3.4rem] leading-[0.95]">
+                      Awards Night
+                      <br />
+                      <span className="text-gradient">{season.name}</span>
+                    </h1>
+                    <p className="mx-auto mt-5 max-w-[17rem] text-white/70">
+                      {allSeen ? "You've opened every envelope. Look back, or watch it all again." : `${awards.length} awards, opened one by one.`}
+                    </p>
+                  </m.div>
+                )}
 
-            {a && (
-              <m.div key={a.key} initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -16, filter: "blur(6px)" }} transition={{ duration: DUR.base, ease: EASE }}>
-                {!show && (
-                  <>
-                    <h2 className="text-display text-[2.75rem] leading-[0.95]" style={{ color: a.color }}>
+                {a && (
+                  <m.div key={a.key} initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: DUR.base, ease: EASE }}>
+                    <h2 className="text-display text-center text-[2.9rem] leading-[0.98]" style={{ color: a.color }}>
                       {a.title}
                     </h2>
-                    <p className="mt-2 text-white/70">{a.tagline}</p>
-                  </>
-                )}
-
-                {phase !== "winner" ? (
-                  <div className="mt-8 space-y-3">
-                    <p className="text-xs font-semibold uppercase tracking-[0.12em] text-white/50">The nominees</p>
-                    {order.map((n, k) => {
-                      const lit = phase === "drumroll" && spot === k;
-                      return (
-                        <m.div
-                          key={n.name}
-                          initial={{ opacity: 0, x: -16 }}
-                          animate={{ opacity: phase === "drumroll" && !lit ? 0.35 : 1, x: 0, scale: lit ? 1.03 : 1 }}
-                          transition={{ duration: phase === "drumroll" ? 0.12 : 0.5, delay: phase === "nominees" ? 0.2 + k * 0.15 : 0, ease: EASE }}
-                          className="flex items-center gap-4 rounded-2xl bg-white/[0.07] px-4 py-3"
-                          style={{ boxShadow: lit ? `0 0 0 2px ${a.color}` : "none" }}
-                        >
-                          <Face who={n} size={48} ring={lit ? a.color : "rgba(255,255,255,0.15)"} />
-                          <span className="min-w-0 flex-1 truncate text-lg font-semibold">{n.name}</span>
-                          <span className="grid size-9 place-items-center rounded-full bg-white/[0.07] text-sm font-semibold text-white/40">?</span>
-                        </m.div>
-                      );
-                    })}
-                  </div>
-                ) : show ? (
-                  <div>
-                    <div className="-mx-6 h-[min(62dvh,600px)] min-h-[380px] [mask-image:linear-gradient(transparent,#000_9%,#000_91%,transparent)]">
-                      <WalkoutStage face={show} photo={a.nominees[0].avatar} skip={skip} onReveal={() => setRevealed(true)} />
+                    <p className="mt-3 text-center text-white/70">{a.tagline}</p>
+                    <div className="mt-9 flex justify-center gap-2.5">
+                      {order.map((n, k) => {
+                        const lit = spot === k;
+                        const dim = phase === "drumroll" && !lit;
+                        return (
+                          <m.div
+                            key={n.name}
+                            initial={{ opacity: 0, y: 40, rotate: (k - (order.length - 1) / 2) * 5 }}
+                            animate={{ opacity: dim ? 0.28 : 1, y: lit ? -10 : 0, rotate: 0, scale: lit ? 1.05 : 1 }}
+                            transition={phase === "drumroll" ? { duration: 0.12 } : { type: "spring", stiffness: 190, damping: 22, delay: 0.15 + k * 0.12 }}
+                            style={{ "--tone": a.color, boxShadow: lit ? `0 18px 50px -12px ${a.color}` : "none" } as React.CSSProperties}
+                            className="foil foil-back flex aspect-[5/8] w-full max-w-[8rem] min-w-0 flex-1 flex-col items-center justify-center gap-4 rounded-[20px] px-2"
+                          >
+                            <Face who={n} className="size-[72px] text-xl" ring={lit ? a.color : "#ffffff40"} />
+                            <span className="w-full truncate text-center text-[15px] font-semibold">{n.name}</span>
+                          </m.div>
+                        );
+                      })}
                     </div>
-                    <m.div className="text-center" initial={false} animate={{ opacity: revealed ? 1 : 0, y: revealed ? 0 : 14 }} transition={{ duration: DUR.cine, ease: EASE, delay: revealed ? 0.3 : 0 }}>
-                      <p className="text-sm font-semibold" style={{ color: a.color }}>
-                        {a.title}
-                      </p>
-                      <p className="text-display mt-1 text-4xl">{a.nominees[0].name}</p>
-                      {a.nominees.length > 1 && (
-                        <p className="mt-2 text-sm text-white/60">
-                          Ahead of {a.nominees.slice(1).map((n) => `${n.name} (${n.value})`).join(" and ")}
-                        </p>
-                      )}
-                    </m.div>
-                  </div>
-                ) : (
-                  <div className="relative mt-6" style={{ perspective: 1200 }}>
-                    <Confetti color={a.color} />
-                    <m.div
-                      className="gold-sheen relative rounded-[28px] px-6 py-6 text-center"
-                      style={{ background: `linear-gradient(160deg, ${a.color}33, rgba(255,255,255,0.04))`, boxShadow: `0 0 0 1px ${a.color}77, 0 30px 90px -20px ${a.color}66` }}
-                      initial={{ rotateY: 90, opacity: 0, scale: 0.9 }}
-                      animate={{ rotateY: 0, opacity: 1, scale: 1 }}
-                      transition={{ duration: DUR.cine, ease: EASE }}
-                    >
-                      <p className="text-xs font-semibold uppercase tracking-[0.12em]" style={{ color: a.color }}>
-                        And the winner is
-                      </p>
-                      <div className="mt-6 flex justify-center">
-                        <Face who={a.nominees[0]} size={116} ring={a.color} />
-                      </div>
-                      <p className="text-display mt-5 text-5xl">{a.nominees[0].name}</p>
-                      <p className="mt-2 text-white/80">
-                        <span className="text-display text-3xl tabular-nums" style={{ color: a.color }}>
-                          {a.nominees[0].value}
-                        </span>{" "}
-                        {a.unit} · {a.nominees[0].matches} MP
-                      </p>
-                    </m.div>
-                    {a.nominees.length > 1 && (
-                      <m.div className="mt-4 space-y-2" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.1, duration: DUR.base, ease: EASE }}>
-                        {a.nominees.slice(1).map((n, k) => (
-                          <div key={n.name} className="flex items-center gap-3 rounded-2xl bg-white/[0.04] px-4 py-2.5 text-sm">
-                            <span className="w-4 text-mute">{k + 2}</span>
-                            <Face who={n} size={28} ring="rgba(255,255,255,0.15)" />
-                            <span className="min-w-0 flex-1 truncate">{n.name}</span>
-                            <span className="font-semibold tabular-nums">{n.value}</span>
-                            <span className="w-12 text-right text-[11px] text-mute">{n.matches} MP</span>
-                          </div>
-                        ))}
-                      </m.div>
-                    )}
-                  </div>
+                  </m.div>
                 )}
-              </m.div>
-            )}
 
-            {step === awards.length && (
-              <m.div key="finale" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: DUR.base, ease: EASE }}>
-                <p className="eyebrow text-gold">That&apos;s a wrap</p>
-                <h2 className="text-display mt-2 text-4xl">{season.name} winners</h2>
-                <div className="mt-6 space-y-2">
-                  {awards.map((x, k) => (
-                    <m.div key={x.key} initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.15 + k * 0.1, duration: DUR.base, ease: EASE }} className="flex items-center gap-3 rounded-2xl bg-white/[0.07] px-4 py-3">
-                      <Face who={x.nominees[0]} size={40} ring={x.color} />
-                      <span className="min-w-0 flex-1">
-                        <span className="block text-[11px] font-semibold uppercase tracking-[0.12em]" style={{ color: x.color }}>
-                          {x.title}
-                        </span>
-                        <span className="block truncate font-semibold">{x.nominees[0].name}</span>
-                      </span>
-                      <span className="font-semibold tabular-nums">{x.nominees[0].value}</span>
-                    </m.div>
-                  ))}
-                </div>
-              </m.div>
-            )}
-          </AnimatePresence>
+                {step === awards.length && (
+                  <m.div key="finale" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: DUR.base, ease: EASE }}>
+                    <h2 className="text-display text-center text-[2.6rem] leading-[0.98]">{season.name} winners</h2>
+                    <div className="mt-7 space-y-2">
+                      {[...awards].reverse().map((x, k) => (
+                        <m.button
+                          type="button"
+                          key={x.key}
+                          onClick={() => {
+                            setAgain(false);
+                            go(awards.indexOf(x), false);
+                          }}
+                          initial={{ opacity: 0, y: 14 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ delay: 0.1 + k * 0.08, duration: DUR.base, ease: EASE }}
+                          style={{ "--tone": x.color } as React.CSSProperties}
+                          className={`foil ${x.card.finish === "default" ? "foil-tone" : `foil-${x.card.finish}`} flex w-full items-center gap-3 rounded-[20px] px-4 text-left ${k === 0 ? "py-5" : "py-3"}`}
+                        >
+                          <span aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgb(0_0_0/0.72),rgb(0_0_0/0.45))]" />
+                          <Face who={x.nominees[0]} className={k === 0 ? "size-14" : "size-11 text-sm"} ring={x.color} />
+                          <span className="min-w-0 flex-1">
+                            <span className="block text-[13px] font-semibold" style={{ color: x.color }}>
+                              {x.title}
+                            </span>
+                            <span className={`block truncate font-semibold ${k === 0 ? "text-2xl tracking-tight" : "text-base"}`}>{x.nominees[0].name}</span>
+                          </span>
+                          <span className={`text-display tabular-nums ${k === 0 ? "text-4xl" : "text-2xl"}`}>{x.nominees[0].value}</span>
+                        </m.button>
+                      ))}
+                    </div>
+                  </m.div>
+                )}
+              </AnimatePresence>
+            </div>
           </div>
-        </div>
+        )}
+        {onStage && <div className="flex-1" />}
 
-        <div className="flex min-h-12 shrink-0 items-center justify-between gap-3 pt-3">
-          {a && settled ? (
-            <ShareButton
-              url={`/share/night?season=${season.n}&key=${a.key}`}
-              filename={`revorfest-s${season.n}-${a.key}.png`}
-              title={`${a.title} · ${season.name}`}
-              label="Share winner"
-              className="bg-white py-2.5 text-black"
-            />
-          ) : (
-            <span />
+        <div ref={bottom} className="shrink-0 px-5 pb-[calc(env(safe-area-inset-bottom)+20px)] pt-2">
+          {onStage && win && (
+            <m.div
+              inert={!out}
+              className="flex flex-col items-center text-center"
+              initial={false}
+              animate={{ opacity: out ? 1 : 0, y: out ? 0 : 18 }}
+              transition={{ duration: out ? DUR.base : 0.1, ease: EASE, delay: out && !still ? 0.35 : 0 }}
+            >
+              <p className="text-sm font-semibold" style={{ color: a.color }}>
+                {a.title}
+              </p>
+              <p className="text-display mt-0.5 max-w-full truncate pb-1 text-[2.6rem]">{out ? win.name : "\u00a0"}</p>
+              <p className="text-sm text-white/70">
+                <span className="font-semibold text-white">{win.value}</span> {a.unit}
+                {a.key !== "engine" && ` in ${win.matches} matches`}
+              </p>
+              {a.nominees.length > 1 && (
+                <p className="mt-1 max-w-full truncate text-[13px] text-white/50">
+                  Ahead of {a.nominees.slice(1).map((n) => `${n.name} ${n.value}`).join(" and ")}
+                </p>
+              )}
+              <div className="pointer-events-auto mt-4 flex w-full items-center gap-2">
+                <button type="button" onClick={replay} aria-label="Replay" title="Replay" className="glass hairline grid size-12 shrink-0 place-items-center rounded-full transition active:scale-90">
+                  <ReplayIcon className="size-5" />
+                </button>
+                <ShareButton url={`/share/night?season=${season.n}&key=${a.key}`} filename={`revorfest-s${season.n}-${a.key}.png`} title={`${a.title} · ${season.name}`} label="Share" className="glass hairline min-h-12 px-5" />
+                <button type="button" onClick={() => go(step + 1)} className={`${pill} flex-1 text-black`} style={{ background: a.color }}>
+                  {step === awards.length - 1 ? "All winners" : "Next award"}
+                </button>
+              </div>
+            </m.div>
           )}
-          {step === -1 && (
-            <button onClick={next} className="rounded-full bg-gold px-6 py-3 font-semibold text-black transition active:scale-95">
-              Begin
-            </button>
-          )}
-          {a && phase === "nominees" && (
-            <button onPointerDown={a.walkout ? preloadWalkout : undefined} onClick={() => setPhase("drumroll")} className="rounded-full px-6 py-3 font-semibold text-black transition active:scale-95" style={{ background: a.color }}>
-              Reveal winner
-            </button>
-          )}
-          {a && phase === "drumroll" && <span className="text-sm text-white/60">Drumroll…</span>}
-          {show && !revealed && (
-            <button onClick={() => setSkip(true)} className="rounded-full bg-white/10 px-5 py-3 font-semibold transition active:scale-95">
-              Skip
-            </button>
-          )}
-          {a && settled && (
-            <button onClick={next} className="rounded-full bg-white/10 px-5 py-3 font-semibold transition active:scale-95">
-              {step === awards.length - 1 ? "Finish" : "Next award"}
-            </button>
-          )}
-          {step === awards.length && (
-            <Link href="/stats" className="rounded-full bg-white/10 px-5 py-3 font-semibold">
-              Done
-            </Link>
+          {!onStage && (
+            <div className="pointer-events-auto flex min-h-12 items-center justify-center gap-2">
+              {step === -1 && !allSeen && (
+                <button type="button" onPointerDown={preloadWalkout} onClick={() => go(0)} className={`${pill} w-full bg-gold text-[#2b1d03]`}>
+                  Begin
+                </button>
+              )}
+              {((step === -1 && allSeen) || step === awards.length) && (
+                <>
+                  <button
+                    type="button"
+                    onPointerDown={preloadWalkout}
+                    onClick={() => {
+                      setAgain(true);
+                      go(0, true);
+                    }}
+                    className={`${pill} glass hairline flex flex-1 items-center justify-center gap-2`}
+                  >
+                    <ReplayIcon className="size-4" />
+                    Watch again
+                  </button>
+                  <button type="button" onClick={() => (step === -1 ? go(awards.length) : close())} className={`${pill} flex-1 bg-gold text-[#2b1d03]`}>
+                    {step === -1 ? "See winners" : "Done"}
+                  </button>
+                </>
+              )}
+              {a && phase === "nominees" && (
+                <button type="button" onPointerDown={preloadWalkout} onClick={() => setPhase("drumroll")} className={`${pill} flex w-full items-center justify-center gap-2 text-black`} style={{ background: a.color }}>
+                  <LockIcon className="size-4" />
+                  Reveal
+                </button>
+              )}
+              {a && phase === "drumroll" && <span className="text-sm text-white/60">And it goes to…</span>}
+            </div>
           )}
         </div>
       </div>

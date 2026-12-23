@@ -81,13 +81,17 @@ export type Card3D = {
   setFace: (f: CardFace) => void;
   /** 0 = unlit silhouette, 1 = fully lit. */
   lit: (v: number) => void;
+  /** The baked pattern, so another card can crack along the same lines. */
+  pattern: Texture;
+  /** Drives the fracture of a card built with `fracture`. */
+  fracture: (red: number, crack: number, breakUp: number) => void;
   /** 0..1 light sweep across the foil. */
   flash: (v: number) => void;
   dispose: () => void;
 };
 
 /** Builds one card. The pattern is baked once on the GPU; per frame it is a single shaded quad. */
-export async function buildCard(renderer: WebGLRenderer, face: CardFace, photo: string | null, kit: Kit): Promise<Card3D> {
+export async function buildCard(renderer: WebGLRenderer, face: CardFace, photo: string | null, kit: Kit, opts: { fracture?: Texture } = {}): Promise<Card3D> {
   await document.fonts?.ready;
   const kitLook = KIT_LOOK[kit];
   const shade = (k: number) => `#${new Color(face.tone).multiplyScalar(k).getHexString()}`;
@@ -141,9 +145,10 @@ export async function buildCard(renderer: WebGLRenderer, face: CardFace, photo: 
     new ShaderMaterial({
       vertexShader: CARD_VERT,
       fragmentShader: FRONT_FRAG,
-      defines: { FINISH },
+      defines: { FINISH, ...(opts.fracture ? { FRACTURE: 1 } : {}) },
       uniforms: {
         ...shared,
+        ...(opts.fracture ? { uShard: { value: opts.fracture }, uRed: { value: 0 }, uCrack: { value: 0 }, uBreak: { value: 0 } } : {}),
         uFront: { value: tFront as Texture },
         uMask: { value: tMask as Texture },
         uPhoto: { value: tPhoto as Texture },
@@ -199,6 +204,13 @@ export async function buildCard(renderer: WebGLRenderer, face: CardFace, photo: 
       tMask.needsUpdate = true;
     },
     lit: (v) => void (lit.value = v),
+    pattern: rt.texture,
+    fracture(red, crack, breakUp) {
+      if (!opts.fracture) return;
+      front.uniforms.uRed.value = red;
+      front.uniforms.uCrack.value = crack;
+      front.uniforms.uBreak.value = breakUp;
+    },
     flash: (v) => void (front.uniforms.uFlash.value = v),
     dispose: () => junk.forEach((j) => j.dispose()),
   };

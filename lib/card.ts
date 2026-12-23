@@ -4,6 +4,7 @@ import { avatarUrl, type PlayerCard } from "./players";
 import { memberStats } from "./stats";
 import { cardFinish, type Finish } from "./card-finish";
 import { weekKey, weekStart } from "./honors";
+import { announced, weekSeal } from "./seals";
 
 export type CardData = {
   slug: string;
@@ -18,7 +19,24 @@ export type CardData = {
   awards: PlayerAwards;
   /** what the card is made of right now */
   finish: Finish;
+  /** a weekly finish is a result: until this seal is opened the card wears `resting` */
+  seal: string | null;
+  resting: Finish;
+  /** the last season, while its winners may still be unopened */
+  sealedSeason: number | null;
 };
+
+/** The finish, and what it falls back to while last week's result is sealed. */
+export function finishOf(a: PlayerAwards, lastWeek: string, latest: number): Pick<CardData, "finish" | "seal" | "resting" | "sealedSeason"> {
+  const finish = cardFinish(a, lastWeek, latest);
+  const weekly = finish === "gold" || finish === "weak";
+  return {
+    finish,
+    seal: weekly ? weekSeal(lastWeek, finish === "gold" ? "potw" : "wpotw") : null,
+    resting: cardFinish({ ...a, potwWeeks: [], weakWeeks: [] }, lastWeek, latest),
+    sealedSeason: latest > 0 && !announced(latest) ? latest : null,
+  };
+}
 
 export async function cardFor(p: PlayerCard, awardsMap?: Map<string, PlayerAwards>): Promise<CardData> {
   const [map, season, m] = await Promise.all([
@@ -41,6 +59,6 @@ export async function cardFor(p: PlayerCard, awardsMap?: Map<string, PlayerAward
     stats: season,
     career,
     awards: a,
-    finish: cardFinish(a, lastWeek, latest),
+    ...finishOf(a, lastWeek, latest),
   };
 }

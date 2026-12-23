@@ -3,16 +3,16 @@ import Link from "next/link";
 import { BackLink } from "@/components/back-link";
 import { notFound } from "next/navigation";
 import { Reveal } from "@/components/motion-primitives";
-import { PlayerAvatar } from "@/components/player-avatar";
+import { ProfileHero } from "@/components/profile-hero";
+import { finishOf } from "@/lib/card";
 import { avatarUrl, getPlayerBySlug } from "@/lib/players";
 import { currentPlayer } from "@/lib/session";
 import { memberStats, recentRatings } from "@/lib/stats";
 import { ResultPill } from "@/components/stat-bits";
-import { ViewCardButton } from "@/components/view-card-button";
 import { TrophyCabinet } from "@/components/trophy-cabinet";
-import { allAwards, hattricks, maestros, milestonesFor, seasonStats } from "@/lib/awards";
+import { allAwards, hattricks, maestros, milestonesFor, seasonStats, type PlayerAwards } from "@/lib/awards";
 import { seasonAt } from "@/lib/seasons";
-import { weekStart } from "@/lib/honors";
+import { weekKey, weekStart } from "@/lib/honors";
 import { wrappedSeasons } from "@/lib/wrapped";
 import { clipHonours } from "@/lib/clips";
 import { WrappedBadge } from "@/components/wrapped-badge";
@@ -46,17 +46,12 @@ export default async function PlayerPage({
   const assistTricks = (await maestros(p.ea_gamertag)).filter((m) => new Date(m.playedAt) >= weekStart());
   const wrapList = wraps.filter((w) => w.finished || me?.role === "admin");
   const isMe = me?.id === p.id;
+  const mine: PlayerAwards = awards.get(p.id) ?? { potw: 0, weak: 0, potwWeeks: [], weakWeeks: [], season: [] };
+  const latest = Math.max(0, ...[...awards.values()].flatMap((a) => a.season.filter((x) => x.kind === "pots").map((x) => x.n)));
   const joined = new Date(p.created_at).toLocaleDateString("en-GB", { month: "short", year: "numeric" });
 
   return (
     <section className="relative mx-auto max-w-5xl px-4 pb-40 pt-24 md:px-6 md:pt-32">
-      <span
-        aria-hidden
-        className="text-display pointer-events-none absolute right-0 top-10 select-none text-[14rem] leading-none text-white/[0.04] md:text-[22rem]"
-      >
-        {p.jersey_number}
-      </span>
-
       <Reveal className="relative mb-0 md:mb-8">
         <BackLink href="/squad" label="Squad" />
       </Reveal>
@@ -69,33 +64,22 @@ export default async function PlayerPage({
         </Reveal>
       )}
 
-      <Reveal blur className="relative flex flex-col items-start gap-6 md:flex-row md:items-end">
-        <PlayerAvatar name={p.display_name} src={avatarUrl(p)} className="size-32 text-4xl md:size-40" />
-        <div>
-          <p className="eyebrow">
-            #{p.jersey_number} · {p.primary_position}
-          </p>
-          <h1 className="text-display mt-2 text-5xl md:text-7xl">{p.display_name}</h1>
-          <p className="mt-3 text-mute">
-            EA ID <span className="font-medium text-chalk">{p.ea_gamertag}</span> · Joined {joined}
-          </p>
-        </div>
-      </Reveal>
-
-      <Reveal delay={0.1} className="relative mt-8 flex flex-wrap gap-2">
-        <span className="rounded-full bg-accent px-4 py-2 text-sm font-semibold text-on-accent">{p.primary_position}</span>
-        {p.secondary_positions.map((s) => (
-          <span key={s} className="rounded-full bg-white/10 px-4 py-2 text-sm font-semibold">
-            {s}
-          </span>
-        ))}
-        {p.role !== "player" && (
-          <span className="rounded-full bg-gold/15 px-4 py-2 text-sm font-semibold text-gold">Captain</span>
-        )}
-      </Reveal>
-
-      <Reveal delay={0.15} className="relative mt-6">
-        <ViewCardButton slug={p.slug} />
+      <Reveal className="relative mt-5 md:mt-0">
+        <ProfileHero
+          eaId={p.ea_gamertag}
+          joined={joined}
+          p={{
+            slug: p.slug,
+            name: p.display_name,
+            number: p.jersey_number,
+            positions: [p.primary_position, ...p.secondary_positions],
+            avatar: avatarUrl(p),
+            captain: p.role !== "player",
+            champion: null,
+            ...finishOf(mine, weekKey(new Date(weekStart().getTime() - 7 * 86400000)), latest),
+            awards: { potw: mine.potw, weak: mine.weak, season: mine.season.map(({ kind, n }) => ({ kind, n })) },
+          }}
+        />
       </Reveal>
 
       {/* this season first (league + playoff), all-time in the club underneath */}

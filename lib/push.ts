@@ -106,27 +106,15 @@ export async function announcePending() {
   if ((await claim("announced_week", key)) === "claimed") {
     const { potw, wpotw } = pickHonors(await rangeTable(last, weekStart()));
     const label = weekLabel(last);
-    if (potw) {
-      const stats = `${potw.avgRating.toFixed(1)} avg · ${potw.goals} G · ${potw.assists} A`;
-      await notify((pid) => ({
-        title: "🏆 Player of the Week",
-        body: pid === potw.playerId ? `You're Player of the Week, ${potw.name}! ${stats} (${label}). Go flex it 👀` : `${potw.name} is Player of the Week (${label}) · ${stats}`,
+    if (potw || wpotw) {
+      // the app keeps the names sealed until someone opens them, so the notification does too
+      await notify(() => ({
+        title: "🏆 Last week's results are in",
+        body: `Player of the ${potw && wpotw ? "Week and Player of the Weak" : potw ? "Week" : "Weak"} (${label}). Tap to reveal.`,
         url: "/stats",
-        tag: `potw-${key}`,
+        tag: `week-${key}`,
       }));
-      out.push("potw");
-    }
-    if (wpotw) {
-      await notify((pid) => ({
-        title: "😴 Player of the Weak",
-        body:
-          pid === wpotw.playerId
-            ? `Stamina depleted, ${wpotw.name}… you're Player of the Weak (${label}) · ${wpotw.avgRating.toFixed(1)} avg`
-            : `Stamina depleted… ${wpotw.name} is Player of the Weak (${label}) · ${wpotw.avgRating.toFixed(1)} avg`,
-        url: "/stats",
-        tag: `weak-${key}`,
-      }));
-      out.push("weak");
+      out.push("week");
     }
   }
 
@@ -197,14 +185,13 @@ export async function announcePending() {
   const season = finishedSeasons()[0];
   if (season && (await claim("announced_season", String(season.n))) === "claimed") {
     const w = seasonWinners(await seasonTable(season, season.end));
-    const awards = [
-      w.pots && { who: w.pots, title: `👑 Player of ${season.name}`, other: `${w.pots.name} is Player of ${season.name} · ${w.pots.avgRating.toFixed(1)} avg`, me: `You're Player of ${season.name}, ${w.pots.name}! 👑` },
-      w.boot && { who: w.boot, title: "⚽ Golden Boot", other: `${w.boot.name} wins the ${season.name} Golden Boot · ${w.boot.goals} goals`, me: `Golden Boot is yours, ${w.boot.name}! ${w.boot.goals} goals in ${season.name}` },
-      w.assist && { who: w.assist, title: "🎯 Playmaker", other: `${w.assist.name} is ${season.name} Playmaker · ${w.assist.assists} assists`, me: `You're the ${season.name} Playmaker, ${w.assist.name}! ${w.assist.assists} assists` },
-    ].filter(Boolean) as { who: { playerId: string | null }; title: string; other: string; me: string }[];
-    for (const [i, a] of awards.entries()) {
-      await notify((pid) => ({ title: a.title, body: pid === a.who.playerId ? a.me : a.other, url: "/stats", tag: `season-${season.n}-${i}` }));
-    }
+    if (w.pots || w.boot || w.assist)
+      await notify(() => ({
+        title: `👑 ${season.name} Awards Night`,
+        body: "Every winner is in. Open the awards one by one.",
+        url: `/awards/${season.n}`,
+        tag: `season-${season.n}`,
+      }));
     out.push(`season-${season.n}`);
   }
 

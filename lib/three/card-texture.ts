@@ -15,6 +15,8 @@ export type CardFace = {
   tone?: string;
   sub?: string;
   edition?: string;
+  /** two short lines, top right */
+  top?: [string, string];
 };
 
 export const CARD_W = 300;
@@ -53,7 +55,7 @@ type TextOpts = { size: number; weight?: number; color: string; align?: CanvasTe
 function paint(ctx: CanvasRenderingContext2D, c: CardFace, pass: Pass, accent: string, family: string) {
   const ink = INK[c.finish];
   const hi = c.tone ? "#ffffff" : ink.hi === "var" ? accent : ink.hi;
-  const label = { ...FINISH_LABEL[c.finish], ...(c.edition ? { edition: c.edition } : {}) };
+  const label = { ...FINISH_LABEL[c.finish], ...(c.edition ? { edition: c.edition } : {}), ...(c.top ? { top: c.top } : {}) };
   const solid = pass !== "color";
   const chan = pass === "number" ? "#f00" : pass === "height" ? "#0f0" : "#00f";
 
@@ -80,6 +82,7 @@ function paint(ctx: CanvasRenderingContext2D, c: CardFace, pass: Pass, accent: s
   };
 
   if (pass === "number") {
+    if (!c.number) return;
     ctx.fillStyle = "#f00";
     ctx.font = `800 176px ${family}`;
     ctx.textAlign = "right";
@@ -99,7 +102,7 @@ function paint(ctx: CanvasRenderingContext2D, c: CardFace, pass: Pass, accent: s
     text(label.top[0], CARD_W - 24, 34, { size: 11, weight: 800, color: ink.top, align: "right", track: 1.4 });
     text(label.top[1], CARD_W - 24, 48, { size: 11, weight: 800, color: ink.top, align: "right", track: 1.4 });
   } else {
-    text(`#${c.number}`, CARD_W - 24, 44, { size: 24, weight: 800, color: ink.top, align: "right", track: -0.6 });
+    if (c.number) text(`#${c.number}`, CARD_W - 24, 44, { size: 24, weight: 800, color: ink.top, align: "right", track: -0.6 });
     text("REVORFEST", CARD_W - 24, 59, { size: 10, weight: 700, color: ink.mute, align: "right", track: 1.4, flat: true });
   }
 

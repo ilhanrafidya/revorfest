@@ -12,6 +12,7 @@ import {
   ShaderMaterial,
 } from "three";
 import type { Kit } from "@/lib/kits";
+import { ACTS, ease, ramp, type ActName, type ActRun } from "./acts";
 import { buildCard, SIZE, type Card3D } from "./card";
 import { fitCard } from "./card-scene";
 import type { CardFace } from "./card-texture";
@@ -19,9 +20,6 @@ import { createStage } from "./stage";
 import { createTilt, type Tilt } from "./tilt";
 
 const TINT = { default: ["#dfe8ff", "#4d7cff"], gold: ["#ffe2ab", "#ff9d2e"], violet: ["#d9ccff", "#7c3aed"], weak: ["#ff8a78", "#ff1e10"] } as const;
-
-/** Seconds: lights on, card walks in, lights slam, everything has settled. */
-const T = { beams: 0.25, walk: 0.7, slam: 3.1, done: 4.9 };
 
 const BEAM_V = `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`;
 const BEAM_F = `precision highp float; varying vec2 vUv; uniform vec3 uC; uniform float uOn,uTime,uSeed;
@@ -38,25 +36,37 @@ const VEIL_F = `precision highp float; varying vec2 vUv; void main(){ float d=(1
 const DUST_V = `attribute vec4 aSeed; uniform float uTime,uPx,uBurst; varying float vA; varying float vHot;
 void main(){ vec3 p=position; float s=aSeed.w;
   if(s<.5){ p.y+=mod(uTime*(.05+.12*aSeed.x)+aSeed.y*6.,6.)-3.; p.x+=sin(uTime*.3+aSeed.z*6.28)*.25; vA=.32*(.4+.6*aSeed.x)*(.6+.4*sin(uTime*2.+aSeed.z*20.)); vHot=0.; }
-  else { float t=uBurst*2.6; vec3 v=normalize(aSeed.xyz-.5)*(1.6+5.2*fract(aSeed.x*7.31))*vec3(1.,.95,.6)+vec3(0.,1.5,.9); p=vec3(0.,.1,.1)+v*(1.-exp(-t*1.7))/1.7+vec3(0.,-1.15,0.)*t*t; vA=step(.0001,uBurst)*smoothstep(1.,.25,uBurst); vHot=1.; }
+  else { float t=uBurst*2.6; vec3 v=normalize(aSeed.xyz-.5)*(1.6+5.2*fract(aSeed.x*7.31))*vec3(1.,.95,.6)+vec3(0.,1.5,.9); p=vec3(normalize(aSeed.xy-.5)*vec2(1.35,2.3),.1)+v*(1.-exp(-t*1.7))/1.7+vec3(0.,-1.15,0.)*t*t; vA=step(.0001,uBurst)*smoothstep(1.,.25,uBurst); vHot=1.; }
   vec4 mv=modelViewMatrix*vec4(p,1.); gl_Position=projectionMatrix*mv; gl_PointSize=uPx*(s<.5?.030+.045*aSeed.y:.045+.075*aSeed.y)/-mv.z; }`;
 const DUST_F = `precision highp float; uniform vec3 uC; varying float vA; varying float vHot; void main(){ float d=length(gl_PointCoord-.5); float a=smoothstep(.5,.0,d); a*=a*vA; gl_FragColor=vec4(mix(uC,vec3(1.),vHot*.45)*a*(1.+vHot*1.6),a); }`;
 
-const ease = (x: number) => 1 - Math.pow(1 - Math.min(Math.max(x, 0), 1), 4);
-const ramp = (t: number, a: number, b: number) => Math.min(Math.max((t - a) / (b - a), 0), 1);
-
 export type Walkout = { skip: () => void; gyro: (on: boolean) => void; dispose: () => void };
 
-/** The entrance: beams, a silhouette spinning in, the lights slam, and the card is yours to play with. */
+/** The stage every award shares: beams, dust, a mirror floor and a camera. What happens on it is the act. */
 export function mountWalkout(
   host: HTMLElement,
-  p: { face: CardFace; photo: string | null; kit: Kit; low?: boolean; /** px kept free for the page's own text */ pad?: { top: number; bottom: number }; onReady?: () => void; onReveal?: () => void; onDone?: () => void; onFail?: () => void },
+  p: {
+    face: CardFace;
+    photo: string | null;
+    kit: Kit;
+    act?: ActName;
+    /** the number the award counts (goals, matches…) */
+    count?: number;
+    /** skip the show: the card is simply there */
+    still?: boolean;
+    /** 0..1 while the act counts up, null before and after */
+    onCount?: (k: number | null) => void;
+    low?: boolean; /** px kept free for the page's own text */ pad?: { top: number; bottom: number }; onReady?: () => void; onReveal?: () => void; onDone?: () => void; onFail?: () => void;
+  },
 ): Walkout {
-  const [warm, deep] = TINT[p.face.finish];
+  const act = ACTS[p.act ?? "spin"];
+  const [warm, deep] = p.face.tone ? [`#${new Color(p.face.tone).lerp(new Color("#ffffff"), 0.35).getHexString()}`, p.face.tone] : TINT[p.face.finish];
   let card: Card3D | null = null;
   let tilt: Tilt | null = null;
   let gone = false;
-  let clock = 0; // the show's own time: it waits for the card to be built
+  let run: ActRun | null = null;
+  let clock = p.still ? act.done + 3 : 0; // the show's own time: it waits for the card to be built
+  let counted: number | null = null;
   let slammed = false;
   let finished = false;
   let wakeStage = () => {};
@@ -128,22 +138,31 @@ export function mountWalkout(
       mirror.scale.y = -1;
       scene.add(mirror);
 
-      buildCard(renderer, p.face, p.photo, p.kit)
-        .then((c) => {
-          if (gone) return c.dispose();
-          card = c;
-          rig.add(c.group);
-          const twin = c.group.clone();
-          twin.traverse((o) => (o.matrixAutoUpdate = true));
-          mirror.add(twin);
-          c.lit(0);
-          return renderer.compileAsync(scene, camera).then(() => {
-            if (gone) return;
-            p.onReady?.();
-            wake();
-          });
-        })
-        .catch(() => p.onFail?.());
+      const root = new Group(); // props that don't move with the card
+      scene.add(root);
+      const build = async () => {
+        const made = await act.start({ renderer, root, rig, face: p.face, photo: p.photo, kit: p.kit, low: !!p.low, count: p.count ?? 0, uTime, warm: new Color(warm), deep: new Color(deep), floorY });
+        let c = made.cards?.[0];
+        if (!c) {
+          const own = await buildCard(renderer, p.face, p.photo, p.kit);
+          const end = made.dispose;
+          made.dispose = () => (own.dispose(), end());
+          rig.add(own.group);
+          c = own;
+        }
+        if (gone) return made.dispose();
+        mirror.add(c.group.clone());
+        run = made;
+        card = c;
+        await renderer.compileAsync(scene, camera).catch(() => {});
+        if (gone) return;
+        p.onReady?.();
+        wake();
+      };
+      build().catch((e) => {
+        console.error(e);
+        if (!gone) p.onFail?.();
+      });
 
       let far = 10;
       return {
@@ -154,47 +173,55 @@ export function mountWalkout(
           let moving = true;
           if (card) clock += dt;
           const c = clock;
-          const on = ramp(c, T.beams, T.beams + 0.7);
+          const T = act;
+          const on = ramp(c, 0.25, 0.95);
           const slam = ramp(c, T.slam, T.slam + 0.16);
           const after = ramp(c, T.slam, T.done);
-          if (!slammed && c >= T.slam) {
+          if (!slammed && card && c >= T.slam) {
             slammed = true;
             p.onReveal?.();
           }
-          if (!finished && c >= T.done) {
+          if (!finished && card && c >= T.done) {
             finished = true;
             p.onDone?.();
           }
+          if (T.count && p.onCount && card) {
+            const k = c < T.count[0] || c >= T.slam ? null : ramp(c, T.count[0], T.count[1]);
+            if (k !== counted) p.onCount((counted = k));
+          }
 
+          const pose = run?.pose(c, dt);
+          const lights = pose?.beams ?? 1;
           for (const { m, side } of beams) {
             m.rotation.z = side * (0.62 - 0.2 * ease(ramp(c, 0.3, T.slam))) + Math.sin(t * 0.5 + side * 2) * 0.035;
-            m.material.uniforms.uOn.value = on * (side ? 0.30 : 0.16 * ramp(c, 0.9, 1.8)) * (1 + slam * (1 - after) * 2.4 + slam * 0.55);
+            m.material.uniforms.uOn.value = on * lights * (side ? 0.3 : 0.16 * ramp(c, 0.9, 1.8)) * (1 + slam * (1 - after) * 2.4 + slam * 0.55);
           }
-          floor.material.uniforms.uOn.value = on * 0.5 + slam * 0.8;
+          floor.material.uniforms.uOn.value = on * 0.5 * (0.4 + 0.6 * lights) + slam * 0.8;
           floor.material.uniforms.uSlam.value = after;
           dustMat.uniforms.uBurst.value = slam ? Math.min((c - T.slam) / 2.6, 1) : 0;
 
-          if (card) {
-            const w = ease(ramp(c, T.walk, T.slam));
-            const g = card.group;
+          if (card && pose) {
             moving = tilt!.step(dt, finished ? t : 0);
-            const show = ramp(c, T.slam, T.slam + 0.5);
-            const spin = (1 - w) * Math.PI * 5; // two and a half turns, landing face-on
-            g.rotation.set(tilt!.pitch * show, spin + tilt!.yaw * show, 0);
-            g.position.set(0, (1 - w) * 0.25 + (1 - slam) * -0.02, -9 * (1 - w) + Math.sin(slam * Math.PI) * 0.5);
-            card.lit(0.012 + 0.075 * w * (1 - slam) + slam * (1 + 0.5 * (1 - after) * (1 - after)));
-            card.flash(after);
+            const mine = ramp(c, T.slam, T.slam + 0.5); // how much the viewer's own tilt counts
+            const [rx, ry, rz] = pose.rot ?? [0, 0, 0];
+            rig.position.set(...(pose.pos ?? [0, 0, 0]));
+            rig.rotation.set(rx + tilt!.pitch * mine, ry + tilt!.yaw * mine, rz);
+            if (!run!.cards) card.group.visible = pose.show ?? true;
             const twin = mirror.children[0];
-            twin.position.copy(g.position);
-            twin.rotation.copy(g.rotation);
-            card.sync(camera, t);
+            twin.visible = pose.show ?? (!run!.cards || slam > 0);
+            twin.position.copy(rig.position);
+            twin.rotation.copy(rig.rotation);
+            for (const x of run!.cards ?? [card]) {
+              x.lit(pose.lit);
+              x.flash(after);
+              x.sync(camera, t);
+            }
           }
-          // camera: slow push in, a knock when the lights hit
-          const knock = slam ? Math.exp(-(c - T.slam) * 7) * 0.07 : 0;
+          const knock = (pose?.shake ?? (slam ? Math.exp(-(c - T.slam) * 7) : 0)) * 0.07;
           camera.position.set(Math.sin(c * 47) * knock, 0.12 + Math.cos(c * 53) * knock, far * (1.12 - 0.12 * ease(ramp(c, 0, T.done))));
           camera.lookAt(0, -0.12, 0);
           camera.updateMatrixWorld();
-          return moving || clock < 40; // dust and beams drift for a while, then the scene rests
+          return moving || clock < act.done + 34; // dust and beams drift for a while, then the scene rests
         },
         resize(w, h) {
           const pad = p.pad ?? { top: 0, bottom: 0 };
@@ -209,7 +236,7 @@ export function mountWalkout(
         dispose() {
           gone = true;
           tilt?.dispose();
-          card?.dispose();
+          run?.dispose();
           junk.forEach((j) => j.dispose());
         },
       };
@@ -219,7 +246,7 @@ export function mountWalkout(
 
   return {
     skip() {
-      if (clock < T.slam) clock = T.slam;
+      if (clock < act.slam) clock = act.slam;
       wakeStage();
     },
     gyro: (on) => tilt?.gyro(on),
