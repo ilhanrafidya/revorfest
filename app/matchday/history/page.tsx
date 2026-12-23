@@ -160,9 +160,7 @@ export default async function MatchdayHistory() {
               <Reveal key={md.id} delay={Math.min(i * 0.04, 0.3)}>
                 <li className="tile relative p-5 md:p-6">
                  {me && (moderator || md.created_by === me.id) && (
-                   <div className="absolute right-4 top-4 z-10">
-                     <MatchdayTools id={md.id} name={`${p.day} ${p.month}, ${p.rest}`} scheduledAt={md.scheduled_at} />
-                   </div>
+                   <MatchdayTools id={md.id} scheduledAt={md.scheduled_at} />
                  )}
                  <div className="flex items-center">
                   <div className="flex items-center gap-5 pr-24">
