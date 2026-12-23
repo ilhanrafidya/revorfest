@@ -2,6 +2,8 @@ import "server-only";
 import { allAwards, seasonStats, type CardStats, type PlayerAwards } from "./awards";
 import { avatarUrl, type PlayerCard } from "./players";
 import { memberStats } from "./stats";
+import { cardFinish, type Finish } from "./card-finish";
+import { weekKey, weekStart } from "./honors";
 
 export type CardData = {
   slug: string;
@@ -14,11 +16,12 @@ export type CardData = {
   /** all-time in the club, from EA (null if EA has nothing) */
   career: CardStats | null;
   awards: PlayerAwards;
-  gold: boolean;
+  /** what the card is made of right now */
+  finish: Finish;
 };
 
 export async function cardFor(p: PlayerCard, awardsMap?: Map<string, PlayerAwards>): Promise<CardData> {
-  const [awards, season, m] = await Promise.all([
+  const [map, season, m] = await Promise.all([
     awardsMap ? Promise.resolve(awardsMap) : allAwards(),
     seasonStats(p.ea_gamertag),
     memberStats(p.ea_gamertag).catch(() => null),
@@ -26,7 +29,9 @@ export async function cardFor(p: PlayerCard, awardsMap?: Map<string, PlayerAward
   const career: CardStats | null = m
     ? { scope: "All-time", matches: m.gamesPlayed, goals: m.goals, assists: m.assists, motm: m.motm, winRate: m.winRate, rating: m.ratingAve || null }
     : null;
-  const a = awards.get(p.id) ?? { potw: 0, weak: 0, potwWeeks: [], weakWeeks: [], season: [] };
+  const a = map.get(p.id) ?? { potw: 0, weak: 0, potwWeeks: [], weakWeeks: [], season: [] };
+  const lastWeek = weekKey(new Date(weekStart().getTime() - 7 * 86400000));
+  const latest = Math.max(0, ...[...map.values()].flatMap((x) => x.season.filter((s) => s.kind === "pots").map((s) => s.n)));
   return {
     slug: p.slug,
     name: p.display_name,
@@ -36,6 +41,6 @@ export async function cardFor(p: PlayerCard, awardsMap?: Map<string, PlayerAward
     stats: season,
     career,
     awards: a,
-    gold: a.season.some((s) => s.kind === "pots"),
+    finish: cardFinish(a, lastWeek, latest),
   };
 }

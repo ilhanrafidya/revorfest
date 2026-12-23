@@ -3,7 +3,12 @@
 import { AnimatePresence, m } from "motion/react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { FINISH_LABEL, type Finish } from "@/lib/card-finish";
+import { cardFace } from "@/lib/card-face";
 import { DUR, EASE } from "@/lib/motion";
+import { askGyro, gyroIsFree, needsGyroTap, tier } from "@/lib/three/device";
+import { useKit } from "./kit-provider";
+import { Card3D, preloadCard3D } from "./three/lazy";
 import { ShareButton } from "./share-button";
 
 type Stats = { scope: string; matches: number; goals: number; assists: number; motm: number; winRate: number | null; rating: number | null };
@@ -17,13 +22,7 @@ export type CardData = {
   stats: Stats;
   career?: Stats | null;
   awards: { potw: number; weak: number; season: SeasonAward[] };
-  gold: boolean;
-};
-
-const AWARD: Record<SeasonAward["kind"], { label: string; icon: string }> = {
-  pots: { label: "Player of the Season", icon: "crown" },
-  boot: { label: "Golden Boot", icon: "cleat" },
-  assist: { label: "Playmaker", icon: "assist" },
+  finish: Finish;
 };
 
 export function AwardIcon({ kind, className = "size-3.5" }: { kind: string; className?: string }) {
@@ -65,31 +64,46 @@ export function AwardIcon({ kind, className = "size-3.5" }: { kind: string; clas
   }
 }
 
-/** The Revorfest player card. Gold edition for Player of the Season winners. */
+const SKIN: Record<Finish, { box: string; hi: string; soft: string; ring: string; line: string; ghost: string }> = {
+  default: {
+    box: "border-[color-mix(in_oklab,var(--accent-2)_60%,transparent)] bg-[color-mix(in_oklab,var(--accent-2)_22%,#07090f)]",
+    hi: "text-accent", soft: "text-white/60", ring: "border-accent bg-white/10", line: "border-white/[0.08]", ghost: "text-white/[0.07]",
+  },
+  gold: {
+    box: "border-gold/70 bg-[radial-gradient(120%_60%_at_70%_0%,#5a4213,#1f1708_70%)]",
+    hi: "text-[#F2CF8A]", soft: "text-gold", ring: "border-gold bg-[#3a2b0e]", line: "border-gold/25", ghost: "text-gold/10",
+  },
+  violet: {
+    box: "border-violet/70 bg-[radial-gradient(120%_60%_at_70%_0%,#4a2a9c,#140a30_70%)]",
+    hi: "text-[#DDD2FF]", soft: "text-violet-hi", ring: "border-violet bg-[#2a1760]", line: "border-violet/25", ghost: "text-violet/15",
+  },
+  weak: {
+    box: "border-depleted/50 bg-[radial-gradient(120%_60%_at_80%_0%,#4a1512,#120c0d_70%)]",
+    hi: "text-[#FF6B61]", soft: "text-white/60", ring: "border-[#8d8587] bg-[#2a1c1d]", line: "border-depleted/25", ghost: "text-depleted/10",
+  },
+};
+
+/** The flat player card: shown while the 3D one loads, and on devices that skip 3D. */
 export function PlayerCardView({ c }: { c: CardData }) {
-  const s = c.stats;
-  const gold = c.gold;
-  const ga = s.matches ? ((s.goals + s.assists) / s.matches).toFixed(1) : "—";
-  const pots = c.awards.season.find((a) => a.kind === "pots");
+  const face = cardFace(c);
+  const k = SKIN[c.finish];
+  const label = FINISH_LABEL[c.finish];
+  const tone = { violet: "bg-violet/20 text-violet-hi", gold: "bg-gold/15 text-gold", red: "bg-depleted/15 text-[#FF6B61]" };
   return (
-    <div
-      className={`relative w-[300px] overflow-hidden rounded-[28px] p-5 text-chalk ${
-        gold ? "border border-gold/70 bg-[#1f1708]" : "border border-[color-mix(in_oklab,var(--accent-2)_60%,transparent)] bg-[color-mix(in_oklab,var(--accent-2)_22%,#07090f)]"
-      }`}
-    >
-      <span aria-hidden className={`text-display pointer-events-none absolute -right-2 -top-6 text-[150px] leading-none tracking-[-0.06em] ${gold ? "text-gold/10" : "text-white/[0.07]"}`}>
+    <div className={`relative w-[300px] overflow-hidden rounded-[28px] border p-5 text-chalk ${k.box}`}>
+      <span aria-hidden className={`text-display pointer-events-none absolute -right-2 -top-6 text-[150px] leading-none tracking-[-0.06em] ${k.ghost}`}>
         {c.number}
       </span>
       <div className="relative flex items-start justify-between">
         <div>
-          <p className={`text-display text-5xl leading-[0.9] tabular-nums ${gold ? "text-[#F2CF8A]" : "text-accent"}`}>{s.rating ? s.rating.toFixed(1) : "—"}</p>
-          <p className={`mt-1.5 text-sm font-bold tracking-[0.12em] ${gold ? "text-gold" : ""}`}>{c.positions[0]}</p>
+          <p className={`text-display text-5xl leading-[0.9] tabular-nums ${k.hi}`}>{face.rating}</p>
+          <p className="mt-1.5 text-sm font-bold tracking-[0.12em]">{c.positions[0]}</p>
         </div>
-        {gold ? (
-          <p className="text-right text-[11px] font-bold leading-tight tracking-[0.12em] text-gold">
-            PLAYER OF
+        {label.top ? (
+          <p className={`text-right text-[11px] font-bold leading-tight tracking-[0.12em] ${k.soft}`}>
+            {label.top[0]}
             <br />
-            THE SEASON
+            {label.top[1]}
           </p>
         ) : (
           <div className="text-right">
@@ -99,67 +113,79 @@ export function PlayerCardView({ c }: { c: CardData }) {
         )}
       </div>
 
-      <div className={`relative mx-auto mt-2 size-[150px] overflow-hidden rounded-full border-[3px] ${gold ? "border-gold bg-[#3a2b0e]" : "border-accent bg-white/10"}`}>
+      <div className={`relative mx-auto mt-2 size-[150px] overflow-hidden rounded-full border-[3px] ${k.ring}`}>
         {c.avatar ? (
           <img src={c.avatar} alt={c.name} className="size-full object-cover" />
         ) : (
-          <span className={`grid size-full place-items-center text-5xl font-bold ${gold ? "text-[#F2CF8A]" : ""}`}>{c.name.slice(0, 2).toUpperCase()}</span>
+          <span className={`grid size-full place-items-center text-5xl font-bold ${k.hi}`}>{c.name.slice(0, 2).toUpperCase()}</span>
         )}
       </div>
 
-      <p className={`relative mt-4 truncate text-center text-3xl font-extrabold uppercase tracking-tight ${gold ? "text-[#F7E2B0]" : ""}`}>{c.name}</p>
-      <p className={`relative mt-0.5 text-center text-xs ${gold ? "text-gold" : "text-white/60"}`}>
-        {gold ? `#${c.number} · ${pots?.season ?? ""}` : c.positions.join(" · ")}
+      <p className="relative mt-4 truncate text-center text-3xl font-extrabold uppercase tracking-tight">{c.name}</p>
+      <p className={`relative mt-0.5 text-center text-xs ${k.soft}`}>
+        {label.top ? `#${c.number} · ${face.season ?? c.positions.join(" · ")}` : c.positions.join(" · ")}
       </p>
 
-      <div className={`relative mt-4 grid grid-cols-3 gap-y-3 border-t pt-4 ${gold ? "border-gold/25" : "border-white/[0.08]"}`}>
-        {[
-          ["MP", s.matches],
-          ["GOL", s.goals],
-          ["AST", s.assists],
-          ["MOTM", s.motm],
-          ["WIN", s.winRate != null ? `${s.winRate}%` : "—"],
-          ["G+A/MP", ga],
-        ].map(([k, v]) => (
-          <div key={k} className="text-center">
+      <div className={`relative mt-4 grid grid-cols-3 gap-y-3 border-t pt-4 ${k.line}`}>
+        {face.stats.map(([key, v]) => (
+          <div key={key} className="text-center">
             <p className="text-[22px] font-bold leading-none tracking-tight tabular-nums">{v}</p>
-            <p className="mt-1 text-[11px] tracking-[0.12em] text-white/55">{k}</p>
+            <p className="mt-1 text-[11px] tracking-[0.12em] text-white/55">{key}</p>
           </div>
         ))}
       </div>
 
-      {(c.awards.season.length > 0 || c.awards.potw > 0 || c.awards.weak > 0) && (
+      {face.badges.length > 0 && (
         <div className="relative mt-4 flex flex-wrap justify-center gap-1.5">
-          {c.awards.season.map((a, i) => (
-            <span
-              key={i}
-              className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold ${
-                a.kind === "pots" ? "bg-gold text-[#2b1d03]" : "bg-gold/15 text-gold"
-              }`}
-            >
-              <AwardIcon kind={AWARD[a.kind].icon} />
-              {AWARD[a.kind].label} <span className="opacity-60">{a.season.replace("Season ", "S")}</span>
+          {face.badges.map((b) => (
+            <span key={b.text} className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold ${tone[b.tone]}`}>
+              <AwardIcon kind={b.icon} />
+              {b.text}
             </span>
           ))}
-          {c.awards.potw > 0 && (
-            <span className="flex items-center gap-1 rounded-full bg-gold/15 px-2.5 py-1 text-[11px] font-semibold text-gold">
-              <AwardIcon kind="trophy" />
-              POTW ×{c.awards.potw}
-            </span>
-          )}
-          {c.awards.weak > 0 && (
-            <span className="flex items-center gap-1 rounded-full bg-depleted/15 px-2.5 py-1 text-[11px] font-semibold text-[#FF6B61]">
-              <AwardIcon kind="sad" />
-              Weak ×{c.awards.weak}
-            </span>
-          )}
         </div>
       )}
 
-      <div className={`relative mt-4 flex justify-between text-[11px] tracking-[0.12em] ${gold ? "text-gold/70" : "text-white/45"}`}>
-        <span>{s.scope.toUpperCase()}</span>
-        <span>{gold ? "GOLD EDITION" : "REVORFEST"}</span>
+      <div className={`relative mt-4 flex justify-between text-[11px] tracking-[0.12em] ${c.finish === "default" ? "text-white/45" : k.soft}`}>
+        <span>{c.stats.scope.toUpperCase()}</span>
+        <span>{label.edition}</span>
       </div>
+    </div>
+  );
+}
+
+const GLOW: Record<Finish, string> = { default: "var(--glow)", gold: "#ddb168", violet: "#8b5cf6", weak: "#ff453a" };
+
+/** The card on show: flat first, then the 3D one fades in over it once it is ready. */
+function CardOnShow({ c }: { c: CardData }) {
+  const { kit } = useKit();
+  const [mode, setMode] = useState<"flat" | "loading" | "live">(() => (tier() === "off" ? "flat" : "loading"));
+  const [gyro, setGyro] = useState(gyroIsFree);
+  const live = mode === "live";
+  return (
+    <div className="relative grid h-[min(600px,calc(100svh-170px))] w-[300px] place-items-center">
+      <div aria-hidden className="pointer-events-none absolute -inset-24" style={{ background: `radial-gradient(closest-side, color-mix(in oklab, ${GLOW[c.finish]} 34%, transparent), transparent)` }} />
+      <div className={`relative transition-[opacity,transform] duration-500 ${live ? "pointer-events-none scale-95 opacity-0" : ""}`} aria-hidden={live}>
+        <PlayerCardView c={c} />
+      </div>
+      {mode !== "flat" && (
+        <div className={`absolute inset-y-0 -inset-x-10 transition-opacity duration-500 ${live ? "opacity-100" : "opacity-0"}`}>
+          <Card3D
+            face={cardFace(c)}
+            photo={c.avatar}
+            kit={kit}
+            gyro={gyro}
+            label={`${c.name}, number ${c.number}. ${FINISH_LABEL[c.finish].edition}`}
+            onReady={() => setMode("live")}
+            onFail={() => setMode("flat")}
+          />
+        </div>
+      )}
+      {live && !gyro && needsGyroTap() && (
+        <button type="button" onClick={async () => setGyro(await askGyro())} className="glass hairline absolute -bottom-1 rounded-full px-3.5 py-1.5 text-xs font-semibold text-white/80">
+          Tilt with phone
+        </button>
+      )}
     </div>
   );
 }
@@ -175,6 +201,7 @@ export function CardSheet({ slug, onClose, showProfile = true }: { slug: string 
     if (!slug) return;
     setScope("season");
     let live = true;
+    preloadCard3D(); // download the scene while the numbers load
     setData(null);
     setFailed(false);
     fetch(`/api/card/${slug}`)
@@ -224,9 +251,9 @@ export function CardSheet({ slug, onClose, showProfile = true }: { slug: string 
               </div>
             )}
             {view ? (
-              <PlayerCardView c={view} />
+              <CardOnShow key={view.slug} c={view} />
             ) : (
-              <div className="grid h-[520px] w-[300px] place-items-center rounded-[28px] border border-white/[0.08] bg-white/[0.04] text-sm text-mute">
+              <div className="grid h-[min(600px,calc(100svh-170px))] w-[300px] place-items-center text-sm text-mute">
                 {failed ? "Couldn't load this card." : <span className="size-6 animate-spin rounded-full border-2 border-white/20 border-t-accent" />}
               </div>
             )}
