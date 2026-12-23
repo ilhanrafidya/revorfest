@@ -39,6 +39,9 @@ function whenParts(iso: string) {
   return { weekday: f({ weekday: "long" }), date: f({ day: "numeric", month: "long" }), time: f({ hour: "2-digit", minute: "2-digit" }) };
 }
 
+/** The 3D view of the lineup is being redesigned; the flat board is the only one until it is ready. */
+const TABLE_3D: boolean = false;
+
 export function MatchdayBoard({
   matchday,
   roster,
@@ -90,7 +93,7 @@ export function MatchdayBoard({
   const [mode, setMode] = useState<"board" | "stadium">("board");
   const [can3D, setCan3D] = useState(false);
   useEffect(() => {
-    if (tier() === "off") return;
+    if (!TABLE_3D || tier() === "off") return;
     setCan3D(true);
     try {
       if (localStorage.getItem("rf-pitch") === "stadium") setMode("stadium");
