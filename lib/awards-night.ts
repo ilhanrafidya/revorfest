@@ -56,7 +56,7 @@ export async function awardsNight(n: number): Promise<{ season: { n: number; nam
     { key: "engine", title: "Ever-present", tagline: "Most matches played", color: "#FF9F43", unit: "matches" },
     top3(linked, (a, b) => b.matches - a.matches || b.avgRating - a.avgRating),
     (l) => String(l.matches),
-    { finish: "default", tone: "#FF9F43", sub: "Ever-present", edition: "NEVER MISSED ONE" },
+    { finish: "default", tone: "#FF9F43", motif: "lanes", sub: "Ever-present", edition: "NEVER MISSED ONE" },
     (l) => l.matches,
   );
   add(
@@ -66,17 +66,17 @@ export async function awardsNight(n: number): Promise<{ season: { n: number; nam
       (a, b) => b.motm - a.motm || a.matches - b.matches,
     ),
     (l) => `${l.motm}×`,
-    { finish: "default", tone: "#8AB4FF", sub: "Mr. Man of the Match", edition: "IN THE SPOTLIGHT" },
+    { finish: "default", tone: "#8AB4FF", motif: "rays", sub: "Mr. Man of the Match", edition: "IN THE SPOTLIGHT" },
     (l) => l.motm,
   );
   add(
-    { key: "assist", title: "Playmaker", tagline: "Most assists", color: "#7EE0C3", unit: "assists" },
+    { key: "assist", title: "Playmaker", tagline: "Most assists", color: "#5FE0C0", unit: "assists" },
     top3(
       linked.filter((l) => l.assists > 0),
       (a, b) => b.assists - a.assists || a.matches - b.matches,
     ),
     (l) => String(l.assists),
-    { finish: "default", tone: "#7EE0C3", sub: "Playmaker", edition: "ASSIST KING" },
+    { finish: "default", tone: "#5FE0C0", motif: "flow", sub: "Playmaker", edition: "ASSIST KING" },
     (l) => l.assists,
   );
   add(
@@ -86,7 +86,7 @@ export async function awardsNight(n: number): Promise<{ season: { n: number; nam
       (a, b) => b.goals - a.goals || a.matches - b.matches,
     ),
     (l) => String(l.goals),
-    { finish: "gold", top: ["GOLDEN", "BOOT"], edition: "TOP SCORER" },
+    { finish: "default", tone: "#F2C464", motif: "net", sub: "Golden Boot", edition: "TOP SCORER" },
     (l) => l.goals,
   );
   // rangeTable is already ranked by the POTW score

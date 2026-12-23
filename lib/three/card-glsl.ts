@@ -70,6 +70,18 @@ void main(){
   else if(uKit<1.5){ vec2 w=p*mat2(.8,.6,-.6,.8); w+=.55*vec2(fbm(p*1.3+2.),fbm(p*1.3+8.));
     float v=1.-abs(2.*fbm(w*vec2(1.5,.62)+3.)-1.); float v2=1.-abs(2.*fbm(w*vec2(2.7,1.1)+13.)-1.);
     pat=smoothstep(.90,.985,v)+.55*smoothstep(.93,.99,v2); }
+  else if(uKit>5.5){ float d=length(vec2(p.x,max(abs(p.y-uHub.y)-.45,0.))); float g=d*4.6; pat=smoothstep(.10,.045,abs(fract(g)-.5))*smoothstep(3.4,.8,d); }
+  else if(uKit>4.5){ float a=atan(p.x,3.3-p.y), d=length(p-vec2(0.,3.3)); const float at[5]=float[5](-.62,-.27,.04,.33,.66);
+    for(int i=0;i<5;i++) pat+=smoothstep(.13,.0,abs(a-at[i]))*(.42+.2*h11(float(i)+2.)); pat*=smoothstep(5.2,1.,d)*(.8+.4*vn(vec2(a*26.,d*.7))); }
+  else if(uKit>3.5){ // passes across the pitch: long curves, some dashed, a player where they start and land
+    #define WAVE(x) (.50*sin((x)*1.15+.55)+.16*sin((x)*2.5+2.1))
+    float f=(p.y+WAVE(p.x))*2.5, n=floor(f+.5), w=fwidth(f); float ln=smoothstep(.030+w,.030,abs(f-n)); float odd=mod(n,2.);
+    float dash=mix(1.,smoothstep(.02,.08,.32-abs(fract(p.x*4.+n*.37)-.5)),odd); pat=ln*dash*(.42+.4*(1.-odd));
+    for(int k=0;k<9;k++){ float a=float(k); float x0=-1.25+2.5*fract(a*.618+.13), m=floor(-1.5+a*.95); vec2 c=vec2(x0,m/2.5-WAVE(x0)); float d=length(p-c);
+      pat=mix(pat,0.,smoothstep(.115,.105,d)); pat=max(pat,smoothstep(.075,.062,d)); pat=max(pat,.7*smoothstep(.012,.004,abs(d-.108))); } }
+  else if(uKit>2.5){ vec2 q=p-uHub; float r=length(q); q*=1.-.42*exp(-r*r*.9); q*=4.4; // the net gives where the ball hit it
+    const vec2 hs=vec2(1.,1.7320508); vec2 h1=mod(q,hs)-hs*.5, h2=mod(q-hs*.5,hs)-hs*.5; vec2 g=dot(h1,h1)<dot(h2,h2)?h1:h2; g=abs(g); float d=.5-max(dot(g,hs*.5),g.x);
+    pat=smoothstep(.085,.045,d); }
   else { float s=p.x*.86+p.y*.5; float b=h11(floor(s*4.5)+3.); pat=step(.52,b)*(.35+.65*h11(floor(s*4.5)+20.))*smoothstep(0.,.05,.5-abs(fract(s*4.5)-.5)); }
   o=vec4(clamp(pat,0.,1.), fbm(p*2.), .5+.25*(sin(p.x*170.)+sin(p.y*170.)), 1.);
 #endif
@@ -93,22 +105,18 @@ uniform sampler2D uShard; uniform float uRed,uCrack,uBreak;
 #endif
 ${NOISE}
 ${STUDIO}
+// flakes: wide lobes and soft edges, so they breathe with the light instead of blinking pixel by pixel
 float glitter(vec2 p, float scale, vec3 H, float dens){
   vec2 q=p*scale, c=floor(q), f=fract(q)-.5; vec2 r=h22(c);
-  float on=step(1.-dens,h21(c+5.)); vec2 n=(h22(c+11.)-.5)*.9;
+  float on=smoothstep(1.-dens,1.-dens*.4,h21(c+5.)); vec2 n=(h22(c+11.)-.5)*.7;
   float a=max(dot(normalize(vec3(n,1.)),H),0.);
-  float aa=clamp(1.3-fwidth(q.x)*1.1,0.,1.);
-  return on*smoothstep(.42,.05,length(f-(r-.5)*.4))*pow(a,240.)*aa;
+  float w=fwidth(q.x), aa=clamp(1.5-w*2.6,0.,1.);
+  return on*smoothstep(.34+w*.5,.0,length(f-(r-.5)*.3))*pow(a,42.)*aa;
 }
 vec3 spectrum(float t){ return .5+.5*cos(6.28318*(t+vec3(.0,.33,.67))); }
 void main(){
   vec3 V=normalize(uCam-vP); vec2 slip=V.xy/max(V.z,.4);
   vec2 p=(vUv-.5)*uSize, uv=vUv;
-#if FINISH==3
-  // a short glitch every few seconds, never constant
-  float beat=fract(uTime/5.5), burst=step(.955,beat)*uLit; float band=floor(uv.y*26.+floor(uTime*17.)*3.);
-  float jit=burst*(h11(band+floor(uTime*17.))-.5)*step(.62,h11(band*1.7)); uv.x+=jit*.05;
-#endif
   vec4 mk=texture2D(uMask,uv);
   float veil=smoothstep(1.35,.55,length((p-vec2(-1.05,2.1))*vec2(1.,1.15)))+.95*smoothstep(1.35,.45,length((p-vec2(1.0,2.2))*vec2(.85,1.5))); // quiet corners behind the text
   // engraved / raised ink: normal from the blurred height
@@ -139,7 +147,7 @@ void main(){
   col=mix(metal,dark+studio(R,.12,rim)*(.035+.6*fr),lac*(1.-frame));
   vec3 fm=F0*(studio(uRot*reflect(-V,normalize(vec3(dome+(b.g-.5)*vec2(.02,.22),1.))),.18,rim)*1.15+.13);
   col=mix(col,fm,frame); col*=1.-.72*groove;
-  col+=vec3(1.,.88,.6)*(glitter(p,34.,H,.16)*9.+glitter(p+3.,58.,H,.12)*6.)*(1.-lac*.88);
+  col+=vec3(1.,.88,.6)*glitter(p,22.,H,.10)*1.1*(1.-lac)*(1.-min(veil,1.));
 #elif FINISH==2
   rim=vec3(.62,.35,1.);
   vec4 b=texture2D(uBake,vUv), b2=texture2D(uBake,vUv-slip*.22/uSize);
@@ -147,16 +155,16 @@ void main(){
   float ph=dot(p,vec2(.17,.23))+dot(Nf.xy,vec2(1.3,.9))+dot(slip,vec2(.75,.95))+b.g*.55;
   // thin film: hue follows the view angle, pulled back towards violet so it stays on brand
   vec3 sp=spectrum(ph+b2.b*.10), film=mix(vec3(.42,.16,1.),sp,.42); film=mix(film,vec3(dot(film,vec3(.3,.5,.2))),.06);
-  float grat=pow(.5+.5*sin((p.x*.8+p.y*1.3)*9.+dot(slip,vec2(14.,18.))+b.g*9.),3.);
+  float grat=pow(.5+.5*sin((p.x*.8+p.y*1.3)*9.+dot(slip,vec2(4.5,6.))+b.g*9.),3.);
   vec3 base=mix(vec3(.050,.018,.150),vec3(.020,.008,.070),smoothstep(1.5,-2.,p.y));
-  float lum=(.07+.95*grat*(.25+.75*b.a)+.16*b2.b)*(1.-.72*min(veil,1.));
+  float lum=(.10+.62*grat*(.35+.65*b.a)+.16*b2.b)*(1.-.72*min(veil,1.));
   col=base+film*film*lum*.62+film*studio(Rf,.22,rim)*.30*(1.-.92*min(veil,1.))+studio(R,.05,rim)*(.04+.7*fr);
   col+=film*smoothstep(.07,.0,b.r)*.38*(1.-.6*min(veil,1.));
   col+=mix(vec3(.8,.7,1.),sp,.5)*num*.30*(.4+grat);
   vec3 dark=vec3(.016,.007,.045)+film*(.035+.10*grat*smoothstep(.09,.0,b.r))+film*num*.05;
   col=mix(col,dark+studio(R,.10,rim)*(.04+.6*fr),lac*(1.-frame));
   col=mix(col,mix(vec3(.72,.62,1.),film,.55)*(studio(R,.16,rim)*1.1+.20+.35*grat),frame); col*=1.-.75*groove;
-  col+=mix(vec3(1.),sp,.6)*(glitter(p,40.,H,.20)*11.+glitter(p+7.,72.,H,.16)*7.)*(1.-lac*.88);
+  col+=mix(vec3(1.),sp,.6)*glitter(p,22.,H,.11)*1.2*(1.-lac)*(1.-min(veil,1.));
 #elif FINISH==3
   rim=vec3(1.,.16,.10);
   vec4 b=texture2D(uBake,uv); float cool=1.-.80*lac; float w=.050*mix(.45,1.,smoothstep(3.2,.4,length(p-vec2(.72,.95))));
@@ -175,15 +183,18 @@ void main(){
   col+=vec3(1.,.08,.05)*.05*exp(-b.r*5.)*pulse*cool*uLit;
 #else
   vec4 b=texture2D(uBake,vUv); float pat=texture2D(uBake,vUv-slip*.05/uSize).r;
+  if(uKit>2.5) pat*=1.-.78*min(veil,1.); // the drawing steps back where the corners carry text
   vec3 body=mix(uA,uB,pat)*(.72+.5*b.g);
   if(uKit<.5){ rim=vec3(.8,.85,1.); body=mix(vec3(.46,.47,.50),vec3(.012),pat)*(.8+.3*b.g); }
   vec3 Nw=normalize(vec3(dome+emb+(b.b-.5)*vec2(.02,.02),1.)); vec3 Rw=uRot*reflect(-V,Nw);
+  if(uKit>2.5) rim=uAccent*.85+.08;
   float sheen=pow(1.-ndv,2.5);
   col=body*(.34+studio(Rw,.62,rim)*.55)+uAccent*sheen*.10;
+  if(uKit>2.5) col+=uB*pat*studio(Rw,.24,rim)*.55*(1.-.55*min(veil,1.));
   col+=mix(uAccent,vec3(1.),.4)*num*.055;
   vec3 dark=mix(uA,vec3(.02),.86)*.35+uAccent*num*.02;
   col=mix(col,dark,lac*(1.-frame));
-  vec3 fm=mix(vec3(.62),uAccent,.30)*(studio(uRot*reflect(-V,normalize(vec3(dome,1.))),.2,rim)*.75+.10);
+  vec3 fm=mix(vec3(.62),uAccent,uKit>2.5?.82:.30)*(studio(uRot*reflect(-V,normalize(vec3(dome,1.))),.2,rim)*.75+.10);
   col=mix(col,fm,frame); col*=1.-.7*groove;
   col+=studio(R,.04,rim)*(.030+.75*fr);
 #endif
@@ -193,16 +204,12 @@ void main(){
     vec2 q=(p-uHub-slip*.10)/uHubR; vec3 ph=toLin(texture2D(uPhoto,q*.5*.94+.5).rgb);
 #if FINISH==3
     float g=dot(ph,vec3(.3,.59,.11)); ph=mix(ph,vec3(g)*vec3(1.,.72,.70),.72);
-    ph.r+=burst*.25*step(.5,h11(band+2.)); ph*=.92+.08*sin(q.y*120.);
 #endif
     vec2 sh=(p-uHub)/uHubR; float wall=smoothstep(.80,1.02,length(sh-vec2(0.,-.06)-slip*.10));
     ph=ph*mix(1.,.28,wall)*1.02; ph+=studio(R,.03,rim)*(.018+.5*fr);
     col=mix(col,ph,inside);
   }
   vec4 f=texture2D(uFront,uv);
-#if FINISH==3
-  if(burst>0.){ float s=.006+abs(jit)*.05; f.r=texture2D(uFront,uv+vec2(s,0.)).r; f.b=texture2D(uFront,uv-vec2(s,0.)).b; }
-#endif
   if(f.a>.002){
     vec3 ink=toLin(f.rgb/max(f.a,.004));
     vec3 shiny=ink*(studio(R,.22,rim)*.60+.86);

@@ -37,7 +37,10 @@ export function createStage(
   let dead = false;
   let ready = false;
   let api: SceneApi | null = null;
+  const floor = Math.min(cap, 1.5);
   const samples: number[] = [];
+  let warm = 45; // the first frames share the phone with the page still settling
+  let slow = 0;
 
   const fail = () => {
     if (dead) return;
@@ -47,14 +50,17 @@ export function createStage(
 
   function measure(ms: number) {
     if (ms > 120) return; // tab switch or a long task, not the GPU
+    if (warm > 0) return void warm--;
     samples.push(ms);
     if (samples.length < 50) return;
     const mid = samples.sort((a, b) => a - b)[25];
     samples.length = 0;
     // Low Power Mode caps rAF at 30 fps (33 ms): that is a cap, not a struggle, so the bar sits above it
-    if (mid <= 38 && !(mid > 21 && mid < 31)) return;
-    if (cap > 1) {
-      cap = cap > 1.5 ? 1.5 : 1;
+    if (mid <= 38 && !(mid > 22 && mid < 30)) return void (slow = 0);
+    if (++slow < 2) return;
+    slow = 0;
+    if (cap > floor) {
+      cap = floor;
       renderer.setPixelRatio(cap);
       size();
     } else if (mid > 60 && !forced()) fail();

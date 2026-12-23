@@ -225,9 +225,9 @@ export function AwardsNight({ season, awards, preview }: { season: { n: number; 
                           animate={{ opacity: 1, y: 0 }}
                           transition={{ delay: 0.1 + k * 0.08, duration: DUR.base, ease: EASE }}
                           style={{ "--tone": x.color } as React.CSSProperties}
-                          className={`foil ${x.card.finish === "default" ? "foil-tone" : `foil-${x.card.finish}`} flex w-full items-center gap-3 rounded-[20px] px-4 text-left ${k === 0 ? "py-5" : "py-3"}`}
+                          className={`foil ${x.card.motif ? `foil-${x.card.motif}` : `foil-${x.card.finish}`} flex w-full items-center gap-3 rounded-[20px] px-4 text-left ${k === 0 ? "py-5" : "py-3"}`}
                         >
-                          <span aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgb(0_0_0/0.72),rgb(0_0_0/0.45))]" />
+                          <span aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgb(0_0_0/0.88),rgb(0_0_0/0.62))]" />
                           <Face who={x.nominees[0]} className={k === 0 ? "size-14" : "size-11 text-sm"} ring={x.color} />
                           <span className="min-w-0 flex-1">
                             <span className="block text-[13px] font-semibold" style={{ color: x.color }}>

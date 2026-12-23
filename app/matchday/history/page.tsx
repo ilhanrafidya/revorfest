@@ -7,8 +7,7 @@ import { formationSlots } from "@/lib/formations";
 import { KITS } from "@/lib/kits";
 import { canModerate, pastMatchdays } from "@/lib/matchday";
 import { currentPlayer } from "@/lib/session";
-import { DeleteMatchday } from "@/components/delete-matchday";
-import { RetimeMatchday } from "@/components/retime-matchday";
+import { MatchdayTools } from "@/components/matchday-tools";
 import { matchdayRecap, type Recap } from "@/lib/recap";
 
 function Face({ src, name, size = 32, gold = false }: { src: string | null; name: string; size?: number; gold?: boolean }) {
@@ -43,7 +42,7 @@ function RecapBlock({ r, lineup }: { r: Recap | null; lineup: ReactNode }) {
   return (
     <div className="mt-4 space-y-2">
       {has && r && (
-        <div className="rounded-2xl bg-white/[0.04] px-3">
+        <div className="overflow-hidden rounded-2xl bg-white/[0.04] px-3">
           <div className="flex items-center justify-between gap-3 py-2.5">
             <div className="flex items-center gap-1 text-xs font-semibold tabular-nums">
               <span className="rounded-full bg-accent/15 px-2 py-0.5 text-accent">{r.record.W}W</span>
@@ -161,9 +160,8 @@ export default async function MatchdayHistory() {
               <Reveal key={md.id} delay={Math.min(i * 0.04, 0.3)}>
                 <li className="tile relative p-5 md:p-6">
                  {me && (moderator || md.created_by === me.id) && (
-                   <div className="absolute right-4 top-4 z-10 flex items-start gap-2">
-                     <RetimeMatchday id={md.id} scheduledAt={md.scheduled_at} />
-                     <DeleteMatchday id={md.id} />
+                   <div className="absolute right-4 top-4 z-10">
+                     <MatchdayTools id={md.id} name={`${p.day} ${p.month}, ${p.rest}`} scheduledAt={md.scheduled_at} />
                    </div>
                  )}
                  <div className="flex items-center">
@@ -175,13 +173,17 @@ export default async function MatchdayHistory() {
                     <div className="min-w-0">
                       <p className="text-sm font-semibold">{p.rest}</p>
                       <p className="mt-0.5 text-xs text-mute">
-                        {md.formation} · {KITS[md.kit].label} kit · {md.ready} ready
+                        {md.formation} · {KITS[md.kit].label} kit
                       </p>
-                      {md.by && <p className="mt-0.5 text-xs text-mute">by {md.by}</p>}
+                      <p className="mt-0.5 text-xs text-mute">
+                        {md.ready} ready{md.by ? ` · by ${md.by}` : ""}
+                      </p>
                     </div>
                   </div>
                  </div>
-                 {md.note && <p className="mt-3 text-sm font-medium">{md.note}</p>}
+                 {md.note && <p className="mt-4 text-sm text-mute">
+                     Note: <span className="text-chalk">{md.note}</span>
+                   </p>}
                  <RecapBlock
                    r={recaps[i]}
                    lineup={

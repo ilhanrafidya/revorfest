@@ -73,7 +73,7 @@ export function WeeklyReveal({ kind, week, label, winner, empty }: { kind: "potw
         </button>
     ) : (
     <div className={`foil ${k.foil} flex h-full min-h-[270px] flex-col justify-between rounded-[28px] p-6`}>
-      <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgb(0_0_0/0.30),rgb(0_0_0/0.62)_46%,rgb(0_0_0/0.78))]" />
+      <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgb(6_5_4/0.48),rgb(6_5_4/0.80)_48%,rgb(6_5_4/0.93))]" />
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className={`text-sm font-semibold ${k.ink}`}>{k.title}</p>

@@ -36,6 +36,13 @@ const KIT_LOOK: Record<Kit, { id: number; a: string; b: string; accent: string }
   away: { id: 1, a: "#1d4fb0", b: "#0a1d4d", accent: "#d7ff3a" },
   third: { id: 2, a: "#0b0d22", b: "#2e3388", accent: "#8f96ff" },
 };
+/** Season awards other than the violet one: a dark ground with the award drawn into it. */
+const MOTIF = {
+  net: { id: 3, a: "#0c0a07", b: "#f0b548" }, // Golden Boot: the back of the net
+  flow: { id: 4, a: "#0a3b34", b: "#7ff0d4" }, // Playmaker: passing lanes
+  rays: { id: 5, a: "#0a1c4c", b: "#a9caff" }, // Man of the Match: floodlights
+  lanes: { id: 6, a: "#3b1604", b: "#ffae5c" }, // Ever-present: laps of the track
+} as const;
 const METAL: Record<Finish, [string, string]> = {
   default: ["#8c8f98", "#5a80ff"],
   gold: ["#f0b65c", "#ff9e40"],
@@ -95,7 +102,8 @@ export async function buildCard(renderer: WebGLRenderer, face: CardFace, photo: 
   await document.fonts?.ready;
   const kitLook = KIT_LOOK[kit];
   const shade = (k: number) => `#${new Color(face.tone).multiplyScalar(k).getHexString()}`;
-  const look = face.tone ? { id: 1, a: shade(0.42), b: shade(0.07), accent: face.tone } : kitLook;
+  const motif = face.motif ? MOTIF[face.motif] : null;
+  const look = motif ? { ...motif, accent: face.tone ?? motif.b } : face.tone ? { id: 1, a: shade(0.42), b: shade(0.07), accent: face.tone } : kitLook;
   const accent = face.finish === "gold" ? "#ffd68a" : face.finish === "violet" ? "#a78bfa" : face.finish === "weak" ? "#ff453a" : look.accent;
   const [photoCanvas, crest] = await Promise.all([drawPhoto(photo, face.name, face.finish, accent), loadImage("/brand/crest.png").catch(() => null)]);
   const art = drawFace(face, accent);
@@ -137,7 +145,7 @@ export async function buildCard(renderer: WebGLRenderer, face: CardFace, photo: 
   const rot = new Matrix3();
   const cam = new Vector3();
   const lit = { value: 1 };
-  const [metal, rim] = METAL[face.finish];
+  const [metal, rim] = motif ? [motif.b, motif.b] : METAL[face.finish];
   const shared = { uCam: { value: cam }, uRot: { value: rot }, uLit: lit, uSize: { value: SIZE } };
   const lin = (c: string) => ({ value: new Color(c) }); // three converts hex to linear
 

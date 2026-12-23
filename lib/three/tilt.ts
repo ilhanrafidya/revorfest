@@ -89,8 +89,8 @@ export function createTilt(el: HTMLElement, wake: () => void, o: { snap?: number
       const calm = o.idle === false ? 0 : 1 - clamp((t - Math.max(touched, 0) - 18) / 3, 0, 1);
       const sway = calm * clamp((t - touched - 0.8) / 1.5, 0, 1);
       if (!drag) {
-        const ty = base + hx + gx + Math.sin(t * 0.85) * 0.2 * sway;
-        const tp = hy + gy + Math.sin(t * 0.62 + 1) * 0.08 * sway;
+        const ty = base + hx + gx + Math.sin(t * 0.6) * 0.11 * sway;
+        const tp = hy + gy + Math.sin(t * 0.44 + 1) * 0.045 * sway;
         const n = Math.max(1, Math.ceil(dt / 0.008));
         const h = dt / n;
         for (let i = 0; i < n; i++) {

@@ -9,10 +9,12 @@ export type CardFace = {
   scope: string;
   rating: string;
   stats: [string, string][];
-  badges: { icon: string; text: string; tone: "violet" | "gold" | "red" }[];
+  badges: { icon: string; text: string; tone: "violet" | "gold" | "red" | "boot" | "teal" }[];
   season?: string;
   /** Wrapped: its own colour and words */
   tone?: string;
+  /** what is engraved in the material, for a card with a tone */
+  motif?: "net" | "flow" | "rays" | "lanes";
   sub?: string;
   edition?: string;
   /** two short lines, top right */
@@ -36,6 +38,8 @@ const TONE = {
   violet: ["rgba(139,92,246,.30)", "#dcd2ff"],
   gold: ["rgba(221,177,104,.24)", "#f6d594"],
   red: ["rgba(255,69,58,.24)", "#ff8d84"],
+  boot: ["rgba(10,9,6,.72)", "#ffd479"],
+  teal: ["rgba(23,180,141,.26)", "#8ff0d6"],
 } as const;
 const ICON: Record<string, string> = {
   crown: "M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z",

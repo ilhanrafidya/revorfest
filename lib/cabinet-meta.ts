@@ -19,11 +19,11 @@ export const SHELVES: SlotKind[][] = [["pots"], ["boot", "assist"], ["potw"], ["
 export const SLOT: Record<SlotKind, { title: string; label: string; icon: string; tone: string; /** what an empty space says when tapped */ none: string }> = {
   pots: { title: "Player of the Season", label: "Player of the Season", icon: "crown", tone: "#a78bfa", none: "The top shelf is waiting." },
   boot: { title: "Golden Boot", label: "Golden Boot", icon: "cleat", tone: "#f2c464", none: "No Golden Boot yet. Shoot more." },
-  assist: { title: "Playmaker", label: "Playmaker", icon: "assist", tone: "#c4b5fd", none: "No Playmaker yet. Pass more." },
+  assist: { title: "Playmaker", label: "Playmaker", icon: "assist", tone: "#5fe0c0", none: "No Playmaker yet. Pass more." },
   potw: { title: "Player of the Week", label: "Player of the Week", icon: "trophy", tone: "#ddb168", none: "No Player of the Week yet." },
   motm: { title: "Man of the Match", label: "MOTM", icon: "star", tone: "#8ab4ff", none: "No Man of the Match yet." },
   hattrick: { title: "Hattrick", label: "Hattrick", icon: "hat3", tone: "#d7ff3a", none: "No hattrick yet. Three goals, one match." },
-  maestro: { title: "Maestro", label: "Maestro", icon: "maestro", tone: "#7ee0c3", none: "No Maestro yet. Three assists, one match." },
+  maestro: { title: "Maestro", label: "Maestro", icon: "maestro", tone: "#ff9a7a", none: "No Maestro yet. Three assists, one match." },
   gotw: { title: "Goal of the Week", label: "Goal OTW", icon: "ball", tone: "#d7ff3a", none: "No Goal of the Week yet." },
   aotw: { title: "Assist of the Week", label: "Assist OTW", icon: "pass", tone: "#8ab4ff", none: "No Assist of the Week yet." },
   milestone: { title: "Career milestone", label: "Milestones", icon: "medal", tone: "#d9d8e6", none: "First milestone comes at 10 goals, assists or matches." },

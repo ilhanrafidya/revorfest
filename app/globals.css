@@ -13,6 +13,8 @@
   --color-indigo-kit: #2a2f8f;
   --color-gold: #ddb168;
   --color-depleted: #ff453a;
+  --color-boot: #f2c464; /* Golden Boot: always on black */
+  --color-play: #5fe0c0; /* Playmaker */
   --color-violet: #a78bfa; /* season awards; gold stays weekly */
   --color-violet-hi: #c4b5fd;
 
@@ -227,8 +229,11 @@ details[open] > .fold { animation: fold-in 0.42s cubic-bezier(0.22, 1, 0.36, 1) 
 .foil-kit { background-image: url(/foil/away.webp); --edge: color-mix(in oklab, var(--accent) 60%, #8a93a8); }
 [data-kit="home"] .foil-kit { background-image: url(/foil/home.webp); }
 [data-kit="third"] .foil-kit { background-image: url(/foil/third.webp); }
-/* any colour: the marble keeps its light and takes the hue */
-.foil-tone { background-image: url(/foil/away.webp), linear-gradient(var(--tone), var(--tone)); background-blend-mode: luminosity; --edge: var(--tone); }
+/* the other season awards, each with its own drawing */
+.foil-net { background-image: url(/foil/net.webp); --edge: #f0b548; }
+.foil-flow { background-image: url(/foil/flow.webp); --edge: #7ff0d4; }
+.foil-rays { background-image: url(/foil/rays.webp); --edge: #a9caff; }
+.foil-lanes { background-image: url(/foil/lanes.webp); --edge: #ffae5c; }
 /* a sealed card, face down */
 .foil-back {
   background-image:

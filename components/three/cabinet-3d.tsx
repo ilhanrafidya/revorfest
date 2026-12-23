@@ -9,7 +9,7 @@ export default function Cabinet3D({
   name,
   slots,
   focus,
-  panel,
+  pad,
   onPick,
   onReady,
   onFail,
@@ -17,7 +17,7 @@ export default function Cabinet3D({
   name: string;
   slots: CabinetSlot[];
   focus: Focus;
-  panel: number;
+  pad: { top: number; bottom: number; panel: number };
   onPick: (kind: SlotKind, i: number) => void;
   onReady: () => void;
   onFail: () => void;
@@ -31,7 +31,7 @@ export default function Cabinet3D({
     const c = mountCabinet(host.current!, {
       name,
       slots,
-      panel,
+      pad,
       low: tier() === "low",
       onPick: (k, i) => live && cb.current.onPick(k, i),
       onReady: () => live && cb.current.onReady(),

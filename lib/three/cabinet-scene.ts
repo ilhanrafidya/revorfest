@@ -83,8 +83,8 @@ export function mountCabinet(
     name: string;
     slots: CabinetSlot[];
     low?: boolean;
-    /** px the page's own panel covers at the bottom while a trophy is in focus */
-    panel: number;
+    /** px the page covers: around the whole cabinet, and around one trophy */
+    pad: { top: number; bottom: number; panel: number };
     /** a tap on a slot: which trophy, or -1 for an empty space */
     onPick: (kind: SlotKind, i: number) => void;
     onReady?: () => void;
@@ -242,9 +242,9 @@ export function mountCabinet(
       const Q = new Quaternion();
       const UP = new Vector3(0, 1, 0);
       const parts = new Map<SlotKind, { part: TrophyPart[]; meshes: InstancedMesh[] }>();
-      const place = (s: Slot, i: number, shown: boolean) => {
+      const place = (s: Slot, i: number, size: number) => {
         const q = s.spots[i];
-        M.compose(new Vector3(q.x, q.y, q.z), Q.setFromAxisAngle(UP, q.yaw), new Vector3().setScalar(shown ? q.s : 0));
+        M.compose(new Vector3(q.x, q.y, q.z), Q.setFromAxisAngle(UP, q.yaw), new Vector3().setScalar(q.s * size));
         parts.get(s.kind)!.meshes.forEach((m) => {
           m.setMatrixAt(i, M);
           m.instanceMatrix.needsUpdate = true;
@@ -273,7 +273,7 @@ export function mountCabinet(
           return m;
         });
         parts.set(s.kind, { part, meshes });
-        s.spots.forEach((_, i) => place(s, i, true));
+        s.spots.forEach((_, i) => place(s, i, 1));
       }
 
       /* ── nobody has been here for a while ── */
@@ -359,12 +359,11 @@ export function mountCabinet(
       scene.add(motes);
 
       /* ── the one in your hands ── */
-      const hero = new Group();
-      room.add(hero);
+      type Hero = { o: Group; mats: MeshPhysicalMaterial[]; plate: MeshStandardMaterial; pos: Vector3; to: Vector3; turn: number; leaving: boolean };
+      const heroes: Hero[] = []; // the one you look at is last; the others are on their way out
       const heroMats = new Map<SlotKind, MeshPhysicalMaterial[]>();
       const plateGeo = keep(plateGeometry(0.815));
-      let plateMat: MeshStandardMaterial | null = null;
-      let held: { s: Slot; i: number } | null = null;
+      let held: { s: Slot; spot: number; i: number } | null = null;
       const lamp = new SpotLight("#fff2df", 0, 30, 0.35, 0.8, 1.6);
       room.add(lamp, lamp.target);
       let yaw0 = 0;
@@ -372,52 +371,84 @@ export function mountCabinet(
       let zoomTo = 0;
       const eye = new Vector3();
       const look = new Vector3();
-      const goalLook = new Vector3();
-      let goalFar = 10;
-      let turn = 0;
-      let lift = 0;
+      const anchor = new Vector3(); // where a trophy is held up: the middle of its slot, in front of the shelf
+      const aim = new Vector3(); // the camera's own, smoothed copy
+      let size = 1;
+      let sizeTo = 1;
+      let span = 4; // how far off screen a trophy waits
+      // taken trophies leave a gap on the shelf; gaps open and close softly
+      const gaps = new Map<string, { s: Slot; i: number; v: number; to: number }>();
+      const gap = (s: Slot, i: number, to: number) => {
+        const k = `${s.kind}${i}`;
+        const g = gaps.get(k) ?? { s, i, v: 1, to };
+        g.to = to;
+        gaps.set(k, g);
+        return g;
+      };
 
-      const release = () => {
-        if (!held) return;
-        place(held.s, held.i, true);
-        held = null;
-        hero.clear();
-        plateMat?.map?.dispose();
-        plateMat?.dispose();
-        plateMat = null;
+      const drop = (h: Hero) => {
+        room.remove(h.o);
+        h.plate.map?.dispose();
+        h.plate.dispose();
+        heroes.splice(heroes.indexOf(h), 1);
       };
       apply = (f) => {
-        if (f) release(); // on the way out it goes back on the shelf first
+        const was = held;
         yaw0 = tilt.yaw;
         zoomTo = f ? 1 : 0;
-        if (f) {
-          const s = slots.find((q) => q.kind === f.kind)!;
-          const i = Math.min(f.i, s.spots.length - 1); // more wins than room on the shelf: the last one stands for the rest
-          const q = s.spots[i];
-          const { part } = parts.get(f.kind)!;
-          const mats = heroMats.get(f.kind) ?? part.map(({ mat }) => {
+        if (!f) {
+          // back to its place on the shelf
+          const h = heroes.at(-1);
+          if (was && h) {
+            const q = was.s.spots[was.spot];
+            h.to.set(q.x, q.y, q.z);
+          }
+          return wake();
+        }
+        const s = slots.find((q) => q.kind === f.kind)!;
+        const spot = Math.min(f.i, s.spots.length - 1); // more wins than room on the shelf: the last one stands for the rest
+        const q = s.spots[spot];
+        const { part } = parts.get(f.kind)!;
+        const mats =
+          heroMats.get(f.kind) ??
+          part.map(({ mat }) => {
             const m = keep(mat.clone());
             m.envMap = env.map; // lit as before while the room goes dark
             return m;
           });
-          heroMats.set(f.kind, mats);
-          part.forEach(({ geo }, k) => hero.add(new Mesh(geo, mats[k])));
-          plateMat = new MeshStandardMaterial({ map: engraving([p.name, s.items[f.i].plaque], f.kind), metalness: 0.75, roughness: 0.34, envMap: env.map });
-          const plate = new Mesh(plateGeo, plateMat);
-          plate.position.y = 0.33;
-          hero.add(plate);
-          hero.position.set(q.x, q.y, q.z);
-          hero.scale.setScalar(q.s);
-          turn = q.yaw;
-          place(s, i, false);
-          held = { s, i };
-          lift = zoom > 0.5 ? 0.55 : 0; // stepping to the next one is a shorter reach
-          goalLook.set(q.x, q.y + 1.5 * q.s, Z + 0.75 * q.s);
-          goalFar = q.s;
-          lamp.position.set(q.x + 2.4 * q.s, q.y + 5 * q.s, Z + 7 * q.s);
-          lamp.target.position.copy(goalLook);
-          lamp.color.set(SLOT[f.kind].tone).lerp(new Color("#fff2df"), 0.7);
+        heroMats.set(f.kind, mats);
+        const o = new Group();
+        part.forEach(({ geo }, k) => o.add(new Mesh(geo, mats[k])));
+        const plate = new MeshStandardMaterial({ map: engraving([p.name, s.items[f.i].plaque], f.kind), metalness: 0.75, roughness: 0.34, envMap: env.map });
+        const label = new Mesh(plateGeo, plate);
+        label.position.y = 0.33;
+        o.add(label);
+        o.scale.setScalar(q.s);
+        room.add(o);
+        anchor.set(s.x, q.y + 0.1 * q.s, Z + 0.75 * q.s);
+        sizeTo = q.s;
+
+        const next = was && zoom > 0.25 && was.s === s;
+        const dir = next && f.i < was.i ? -1 : 1;
+        for (const h of heroes) {
+          if (h.leaving) continue;
+          h.leaving = true;
+          if (next) h.to.set(anchor.x - dir * span * q.s, anchor.y, anchor.z);
+          else drop(h);
         }
+        const from = next ? new Vector3(anchor.x + dir * span * q.s, anchor.y, anchor.z) : new Vector3(q.x, q.y, q.z);
+        if (was) gap(was.s, was.spot, 1);
+        const g = gap(s, spot, 0);
+        if (!next) g.v = 0; // it is this very one that moves
+        heroes.push({ o, mats, plate, pos: from, to: anchor.clone(), turn: next ? 0 : q.yaw, leaving: false });
+        held = { s, spot, i: f.i };
+        if (zoom < 0.05) {
+          aim.copy(anchor);
+          size = sizeTo;
+        }
+        lamp.position.set(anchor.x + 2.4 * q.s, q.y + 5 * q.s, Z + 7 * q.s);
+        lamp.target.position.set(anchor.x, q.y + 1.5 * q.s, anchor.z);
+        lamp.color.set(SLOT[f.kind].tone).lerp(new Color("#fff2df"), 0.7);
         wake();
       };
 
@@ -461,40 +492,58 @@ export function mountCabinet(
         camera,
         update(dt, t) {
           uTime.value = t;
-          const moving = tilt.step(dt, t);
+          const turning = tilt.step(dt, t);
           const k = 1 - Math.exp(-dt * 5.2);
           zoom += (zoomTo - zoom) * k;
           if (Math.abs(zoomTo - zoom) < 0.0008) zoom = zoomTo;
-          if (!zoomTo && zoom < 0.02) release();
           const e = zoom * zoom * (3 - 2 * zoom);
+          let busy = zoom !== zoomTo;
 
-          if (held) {
-            const goal = held.s.spots[held.i].yaw + (zoomTo ? tilt.yaw - yaw0 : 0);
-            turn += (goal - turn) * (1 - Math.exp(-dt * (zoomTo ? 30 : 6)));
-            hero.rotation.y = turn;
-            // off the shelf and into your hands
-            const q = held.s.spots[held.i];
-            lift += ((zoomTo ? 1 : 0) - lift) * k;
-            hero.position.set(q.x, q.y + 0.1 * q.s * lift, q.z + (Z + 0.75 * q.s - q.z) * lift);
+          const slide = 1 - Math.exp(-dt * 6.2);
+          for (const h of [...heroes]) {
+            h.pos.lerp(h.to, slide);
+            const off = (h.pos.x - anchor.x) / (span * sizeTo);
+            const mine = !h.leaving && zoomTo;
+            const goal = mine ? tilt.yaw - yaw0 : 0;
+            h.turn += (goal - h.turn) * (1 - Math.exp(-dt * (mine ? 30 : 6)));
+            h.o.position.copy(h.pos);
+            h.o.rotation.y = h.turn + (heroes.length > 1 || Math.abs(off) > 0.02 ? off * 0.9 : 0) * e; // it swings round as it slides past
+            const left = h.pos.distanceTo(h.to);
+            if (left > 0.004) busy = true;
+            if (h.leaving && left < 0.4) drop(h);
           }
-          // whole cabinet: a step to the side; one trophy: right in front of it
-          const wide = Math.max(Math.min(tilt.yaw * 0.42, 0.5), -0.5) * (1 - e);
-          const free = Math.max(vh - p.panel - 56, vh * 0.45);
-          const close = Math.max((3.5 * goalFar * (vh / free)) / 2 / tan(), (3.0 * goalFar) / 2 / tan() / camera.aspect) + goalFar;
-          const gx = goalLook.x + room.position.x;
-          const gy = goalLook.y + room.position.y;
-          look.set(gx * e, gy * e, goalLook.z * e);
+          if (!zoomTo && held && zoom < 0.02) {
+            place(held.s, held.spot, 1);
+            gaps.delete(`${held.s.kind}${held.spot}`);
+            [...heroes].forEach(drop);
+            held = null;
+          }
+          for (const [key, g] of gaps) {
+            g.v += (g.to - g.v) * (1 - Math.exp(-dt * 7));
+            if (Math.abs(g.to - g.v) < 0.004) g.v = g.to;
+            else busy = true;
+            place(g.s, g.i, g.v);
+            if (g.v === 1 && g.to === 1) gaps.delete(key);
+          }
+
+          // the cabinet itself stands still; only a trophy you hold can be turned
+          aim.lerp(anchor, k);
+          size += (sizeTo - size) * k;
+          const free = Math.max(vh - p.pad.panel - p.pad.top, vh * 0.4);
+          const close = Math.max((3.5 * size * (vh / free)) / 2 / tan(), (3.35 * size) / 2 / tan() / camera.aspect) + size;
+          span = (vw / vh) * tan() * (close / size) + 1.5;
+          look.set((aim.x + room.position.x) * e, (aim.y + 1.4 * size + room.position.y) * e, aim.z * e);
           const dist = far0 * Math.pow(close / far0, e); // even speed all the way in
-          eye.set(look.x + Math.sin(-wide) * dist, look.y + (1 - e) * (0.4 - tilt.pitch * 6) + e * goalFar * (0.75 - tilt.pitch * 5), look.z + Math.cos(wide) * dist);
+          eye.set(look.x, look.y + (1 - e) * 0.4 + e * size * (0.75 - tilt.pitch * 5), look.z + dist);
           camera.position.copy(eye);
           camera.lookAt(look);
-          camera.setViewOffset(vw, vh, 0, (e * (p.panel - 56)) / 2, vw, vh);
+          camera.setViewOffset(vw, vh, 0, (p.pad.bottom + (p.pad.panel - p.pad.bottom) * e - p.pad.top) / 2, vw, vh);
 
           for (const m of prints) m.opacity = 1 - Math.min(e * 1.6, 1); // the panel says it now
           const dim = 1 - 0.78 * e;
           scene.environmentIntensity = (empty ? 0.62 : 0.95) * dim;
           sun.intensity = (empty ? 0.8 : 1.1) * dim;
-          lamp.intensity = 260 * goalFar * goalFar * e;
+          lamp.intensity = 260 * size * size * e;
           leds.forEach((m, r) => {
             const base = empty ? (r === 3 ? 0.9 * (Math.sin(t * 31) * Math.sin(t * 7.3) > 0.55 ? 0.25 : 1) : 0.3) : 2.2;
             m.color.set("#ffdcae").multiplyScalar(base * (1 - 0.7 * e));
@@ -508,17 +557,17 @@ export function mountCabinet(
             spider.thread.scale.y = spider.drop - 0.2;
             spider.thread.rotation.z = sway;
           }
-          return moving || zoom !== zoomTo || (empty && t < 90);
+          return busy || (zoomTo > 0 && turning) || (empty ? t < 90 : t < 24); // a while of drifting dust, then it rests
         },
         resize(w, h) {
           vw = w;
           vh = h;
-          const tall = H + CROWN + FOOT + 0.7;
-          far0 = Math.max(tall / 2 / tan(), (W + 2 * SIDE + 1.1) / 2 / tan() / (w / h)) + D / 2;
+          const tall = (H + CROWN + FOOT + 0.7) * (h / Math.max(h - p.pad.top - p.pad.bottom, h * 0.5));
+          far0 = Math.max(tall / 2 / tan(), (W + 2 * SIDE + 0.75) / 2 / tan() / (w / h)) + D / 2;
           uPx.value = renderer.getPixelRatio() * h * 2.4;
         },
         dispose() {
-          release();
+          [...heroes].forEach(drop);
           tilt.dispose();
           canvas.removeEventListener("pointerdown", down);
           canvas.removeEventListener("pointerup", up);
@@ -526,7 +575,7 @@ export function mountCabinet(
         },
       };
     },
-    { low: p.low, maxDpr: 2, touchAction: "pan-y", onReady: p.onReady, onFail: p.onFail },
+    { low: p.low, maxDpr: 2, onReady: p.onReady, onFail: p.onFail },
   );
   return {
     focus(f) {

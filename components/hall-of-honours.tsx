@@ -12,6 +12,8 @@ type Kind = "pots" | "boot" | "assist";
 export type HallWinner = { kind: Kind; name: string; slug: string | null; avatar: string | null; value: string; unit: string };
 const TITLE: Record<Kind, [string, string]> = { pots: ["Player of the Season", "crown"], boot: ["Golden Boot", "cleat"], assist: ["Playmaker", "assist"] };
 
+const INK: Record<Kind, string> = { pots: "text-violet-hi", boot: "text-boot", assist: "text-play" };
+
 /** Last season's winners. A season that ended after sealing arrived stays shut until its Awards Night is watched. */
 export function HallOfHonours({ season, winners }: { season: { n: number; name: string }; winners: HallWinner[] }) {
   const open = useOpened();
@@ -37,7 +39,7 @@ export function HallOfHonours({ season, winners }: { season: { n: number; name: 
     <div className="grid gap-3 md:grid-cols-2 md:gap-4">
       {top && (
         <div className="foil foil-violet flex min-h-[300px] flex-col justify-between rounded-[28px] p-6 md:row-span-2">
-          <span aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgb(0_0_0/0.25),rgb(0_0_0/0.55)_55%,rgb(0_0_0/0.78))]" />
+          <span aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgb(8_4_20/0.42),rgb(8_4_20/0.80)_50%,rgb(8_4_20/0.94))]" />
           <p className="flex items-center gap-2 text-sm font-semibold text-[#e6dcff]">
             <AwardIcon kind="crown" className="size-5" />
             {TITLE.pots[0]}
@@ -61,11 +63,11 @@ export function HallOfHonours({ season, winners }: { season: { n: number; name: 
         </div>
       )}
       {rest.map((w) => (
-        <div key={w.kind} className="foil foil-violet flex items-center gap-4 rounded-[28px] p-5">
-          <span aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgb(0_0_0/0.78),rgb(0_0_0/0.62))]" />
-          <PlayerAvatar name={w.name} src={w.avatar} className="size-14 text-base ring-1 ring-[#cdbdff]" />
+        <div key={w.kind} className={`foil ${w.kind === "boot" ? "foil-net" : "foil-flow"} flex items-center gap-4 rounded-[28px] p-5`}>
+          <span aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgb(5_5_6/0.94)_30%,rgb(5_5_6/0.62))]" />
+          <PlayerAvatar name={w.name} src={w.avatar} className={`size-14 text-base ring-2 ${w.kind === "boot" ? "ring-boot/80" : "ring-play/70"}`} />
           <span className="min-w-0 flex-1">
-            <span className="block text-[13px] font-semibold text-[#d9ccff]">{TITLE[w.kind][0]}</span>
+            <span className={`block text-[13px] font-semibold ${INK[w.kind]}`}>{TITLE[w.kind][0]}</span>
             <span className="block truncate text-2xl font-semibold tracking-tight">{w.name}</span>
             <span className="block text-xs text-white/65">
               {w.value} {w.unit}
@@ -86,7 +88,7 @@ export function HistoryWinners({ n, winners }: { n: number; winners: Record<Kind
   return (
     <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-[13px]">
       {items.map((k) => (
-        <span key={k} title={TITLE[k][0]} className={`flex items-center gap-1.5 font-semibold ${k === "pots" ? "text-violet-hi" : "text-white/75"}`}>
+        <span key={k} title={TITLE[k][0]} className={`flex items-center gap-1.5 font-semibold ${INK[k]}`}>
           <AwardIcon kind={TITLE[k][1]} className="size-4" />
           {winners[k]}
         </span>

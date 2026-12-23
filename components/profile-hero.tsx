@@ -3,36 +3,42 @@
 import { useOpened } from "@/lib/reveals";
 import { hideResults } from "@/lib/seals";
 import { PlayerAvatar } from "./player-avatar";
-import { FOIL, type SquadPlayer } from "./squad-card";
+import { TINT, type SquadPlayer } from "./squad-card";
 import { ViewCardButton } from "./view-card-button";
 
 const LINE = { default: null, gold: "Player of the Week", violet: "Player of the Season", weak: "Player of the Weak" } as const;
 
-/** The top of a player's page, in the material of their card. */
+/** The top of a player's page: the squad tile, opened up. */
 export function ProfileHero({ p: raw, eaId, joined }: { p: Omit<SquadPlayer, "clips" | "me">; eaId: string; joined: string }) {
   const p = hideResults(raw, useOpened());
-  const f = FOIL[p.finish];
+  const t = TINT[p.finish];
   return (
-    <div className={`foil ${f.cls} rounded-[32px] p-6 md:p-10`}>
-      <span aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgb(0_0_0/0.30),rgb(0_0_0/0.45)_40%,rgb(0_0_0/0.82))]" />
-      <div className="flex flex-col gap-7 md:flex-row md:items-end md:gap-9">
-        <div className="flex items-start justify-between md:contents">
-          <PlayerAvatar name={p.name} src={p.avatar} className={`size-32 text-4xl shadow-[0_18px_40px_-10px_rgb(0_0_0/0.8)] ring-[3px] md:size-44 ${f.ring}`} />
-          <span className={`text-display text-7xl tabular-nums md:order-3 md:ml-auto md:self-start md:text-9xl ${f.ink}`}>{p.number}</span>
-        </div>
+    <div className="tile p-6 md:p-10">
+      <span aria-hidden className={`text-display pointer-events-none absolute -right-3 -top-6 select-none text-[12rem] md:text-[20rem] ${t.ghost}`}>
+        {p.number}
+      </span>
+      <div className="relative flex flex-col gap-6 md:flex-row md:items-end md:gap-9">
+        <PlayerAvatar name={p.name} src={p.avatar} className={`size-28 text-4xl md:size-44 ${t.ring}`} />
         <div className="min-w-0">
-          {LINE[p.finish] && <p className={`mb-2 text-sm font-semibold ${f.ink}`}>{LINE[p.finish]}</p>}
-          <h1 className="text-display truncate pb-1 text-5xl md:text-7xl">{p.name}</h1>
+          <p className="text-sm font-semibold">
+            <span className={`font-bold tabular-nums ${t.num}`}>#{p.number}</span>
+            {LINE[p.finish] && <span className="ml-2 text-white/70">{LINE[p.finish]}</span>}
+          </p>
+          <h1 className="text-display mt-1 truncate pb-1 text-5xl md:text-7xl">{p.name}</h1>
           <p className="mt-2 flex flex-wrap items-center gap-x-2 text-[15px] font-semibold">
             {p.positions.map((x, i) => (
-              <span key={x} className={i ? "text-white/65" : ""}>
+              <span key={x} className={i ? "text-mute" : ""}>
                 {x}
               </span>
             ))}
-            {p.captain && <span className="grid size-5 place-items-center rounded-[6px] bg-white text-[11px] font-extrabold leading-none text-black" title="Captain" aria-label="Captain">C</span>}
+            {p.captain && (
+              <span title="Captain" aria-label="Captain" className="grid size-[18px] place-items-center rounded-[5px] bg-gold text-[11px] font-extrabold leading-none text-[#2b1d03]">
+                C
+              </span>
+            )}
           </p>
-          <p className="mt-2 text-sm text-white/65">
-            EA ID <span className="font-medium text-white">{eaId}</span> · Joined {joined}
+          <p className="mt-2 text-sm text-mute">
+            EA ID <span className="font-medium text-chalk">{eaId}</span> · Joined {joined}
           </p>
           <div className="mt-5">
             <ViewCardButton slug={p.slug} />

@@ -235,8 +235,8 @@ export async function Overview({ member = false }: { member?: boolean }) {
       <div className="grid grid-flow-dense grid-cols-2 gap-3 md:auto-rows-[200px] md:grid-cols-4 md:gap-4">
         {/* Season record */}
         <Reveal className="col-span-2 md:row-span-2">
-          <Tile className="foil foil-kit p-6 md:p-8" background="linear-gradient(180deg, rgb(0 0 0 / 0.5), rgb(0 0 0 / 0.62) 45%, rgb(0 0 0 / 0.8))">
-            <img src="/brand/crest.png" alt="" aria-hidden className="pointer-events-none absolute -right-2 -top-2 size-16 md:size-28" />
+          <Tile className="p-6 md:p-8">
+            <img src="/brand/crest.png" alt="" aria-hidden className="pointer-events-none absolute -right-10 -top-6 size-64 opacity-[0.06] md:size-80" />
             <div className="flex h-full flex-col justify-between gap-8">
               <div>
                 <p className="eyebrow">Season record</p>

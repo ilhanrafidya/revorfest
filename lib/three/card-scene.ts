@@ -74,7 +74,7 @@ export function mountCard(
         },
       };
     },
-    { low: p.low, maxDpr: 2, onFail: p.onFail },
+    { low: p.low, maxDpr: 2.5, onFail: p.onFail },
   );
 
   return {

@@ -125,13 +125,14 @@ export default async function StatsPage() {
         )}
         <div className="grid gap-3 md:grid-cols-3 md:gap-4">
           <SeasonPodium
+            look="pots"
             title="Player of the Season"
             unit="avg rating"
             empty={`Needs ${MIN_SEASON_MATCHES}+ matches`}
             rows={race.pots.map((l) => ({ name: l.name, avatar: l.avatar, value: l.avgRating.toFixed(1), gap: null }))}
           />
-          <SeasonPodium title="Golden Boot" unit="goals" empty="No goals yet" rows={race.boot.map((l) => ({ name: l.name, avatar: l.avatar, value: String(l.goals), gap: String(race.boot[0].goals - l.goals) }))} />
-          <SeasonPodium title="Playmaker" unit="assists" empty="No assists yet" rows={race.assist.map((l) => ({ name: l.name, avatar: l.avatar, value: String(l.assists), gap: String(race.assist[0].assists - l.assists) }))} />
+          <SeasonPodium look="boot" title="Golden Boot" unit="goals" empty="No goals yet" rows={race.boot.map((l) => ({ name: l.name, avatar: l.avatar, value: String(l.goals), gap: String(race.boot[0].goals - l.goals) }))} />
+          <SeasonPodium look="play" title="Playmaker" unit="assists" empty="No assists yet" rows={race.assist.map((l) => ({ name: l.name, avatar: l.avatar, value: String(l.assists), gap: String(race.assist[0].assists - l.assists) }))} />
         </div>
         <div className="tile mt-4 flex flex-col gap-4 p-5 md:flex-row md:items-center md:justify-between">
           <div>

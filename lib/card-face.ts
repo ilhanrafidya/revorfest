@@ -32,7 +32,7 @@ export function cardFace(c: Data): CardFace {
       ["G+A/MP", s.matches ? ((s.goals + s.assists) / s.matches).toFixed(1) : "—"],
     ],
     badges: [
-      ...c.awards.season.map((a) => ({ icon: SHORT[a.kind][0] as string, text: `${SHORT[a.kind][1]} ${a.season.replace("Season ", "S")}`, tone: "violet" as const })),
+      ...c.awards.season.map((a) => ({ icon: SHORT[a.kind][0] as string, text: `${SHORT[a.kind][1]} ${a.season.replace("Season ", "S")}`, tone: ({ pots: "violet", boot: "boot", assist: "teal" } as const)[a.kind] })),
       ...(c.awards.potw ? [{ icon: "trophy", text: `POTW ×${c.awards.potw}`, tone: "gold" as const }] : []),
       ...(c.awards.weak ? [{ icon: "sad", text: `Weak ×${c.awards.weak}`, tone: "red" as const }] : []),
     ],

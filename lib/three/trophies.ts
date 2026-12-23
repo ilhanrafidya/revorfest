@@ -113,14 +113,15 @@ export function trophyParts(kind: TrophyKind): TrophyPart[] {
     }
     add(new TorusGeometry(0.53, 0.032, 12, 72), silver, (o) => (o.rotation.x = Math.PI / 2, o.position.y = 2.13));
   } else if (kind === "assist") {
+    const teal = tint("#17b48d");
     // the pass: a ribbon sweeps up and delivers the ball
     const path = new CatmullRomCurve3([[-0.42, 0.56, 0.1], [-0.62, 0.9, 0.16], [-0.5, 1.35, 0.1], [0.05, 1.62, -0.06], [0.52, 1.5, -0.12], [0.62, 1.22, 0.02], [0.34, 1.06, 0.16], [0.02, 1.3, 0.14], [0.0, 1.75, 0.04], [0.06, 1.98, 0]].map(([x, y, z]) => new Vector3(x, y, z)));
     add(taper(path, 200, (t) => 0.17 - 0.115 * t, 0.42), silver);
     const inner = new CatmullRomCurve3(path.getPoints(60).map((q, i) => new Vector3(q.x * 0.98, q.y + 0.012, q.z + 0.075 - 0.035 * (i / 60))));
-    add(taper(inner, 160, (t) => 0.036 - 0.018 * t), violet);
+    add(taper(inner, 160, (t) => 0.036 - 0.018 * t), teal);
     add(lathe([[0, 0.53], [0.5, 0.53], [0.5, 0.57], [0.3, 0.62], [0, 0.64]], 72), silver);
-    add(football(0.5, 18).geo, ballMat, (o) => (o.position.set(0.06, 2.46, 0), o.rotation.set(0.35, 0.3, 0.1)));
-    for (const [r, rx, rz] of [[0.72, 1.25, 0.35], [0.8, 1.7, -0.28]] as const) add(new TorusGeometry(r, 0.012, 8, 120, Math.PI * 1.45), violet, (o) => (o.position.set(0.06, 2.46, 0), o.rotation.set(rx, 0, rz)));
+    add(football(0.5, 18, "#0f7d62").geo, ballMat, (o) => (o.position.set(0.06, 2.46, 0), o.rotation.set(0.35, 0.3, 0.1)));
+    for (const [r, rx, rz] of [[0.72, 1.25, 0.35], [0.8, 1.7, -0.28]] as const) add(new TorusGeometry(r, 0.012, 8, 120, Math.PI * 1.45), teal, (o) => (o.position.set(0.06, 2.46, 0), o.rotation.set(rx, 0, rz)));
   } else if (kind === "motm") {
     // a star under the floodlights
     const blue = tint("#2f6bff");
@@ -138,7 +139,7 @@ export function trophyParts(kind: TrophyKind): TrophyPart[] {
     for (const [x, y, z, a] of [[-0.47, 1.47, 0.1, 0.3], [0.47, 1.47, 0.1, 1.2], [0, 2.26, 0.02, 2.1]] as const) add(geo, ballMat, (o) => (o.position.set(x, y, z), o.rotation.set(a, a * 1.7, 0)));
   } else if (kind === "maestro") {
     // three passes leave the baton one after the other
-    const teal = tint("#17b48d");
+    const teal = tint("#e8623a");
     for (let k = 0; k < 3; k++) {
       const h = 1.55 + k * 0.52;
       const side = k - 1;

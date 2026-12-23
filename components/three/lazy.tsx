@@ -17,5 +17,8 @@ export function preloadWalkout() {
 }
 
 export const Cabinet3D = dynamic(() => import("./cabinet-3d"), { ssr: false });
+export function preloadCabinet() {
+  if (tier() !== "off") void import("./cabinet-3d");
+}
 
 export const Pitch3D = dynamic(() => import("./pitch-3d"), { ssr: false });

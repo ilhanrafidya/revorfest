@@ -3,6 +3,7 @@
 import { AnimatePresence, m } from "motion/react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { FINISH_LABEL, type Finish } from "@/lib/card-finish";
 import { cardFace } from "@/lib/card-face";
 import type { CardFace } from "@/lib/three/card-texture";
@@ -101,9 +102,9 @@ export function PlayerCardView({ c }: { c: CardData }) {
 export function FlatCard({ face, photo }: { face: CardFace; photo: string | null }) {
   const k = SKIN[face.finish];
   const label = FINISH_LABEL[face.finish];
-  const tone = { violet: "bg-violet/20 text-violet-hi", gold: "bg-gold/15 text-gold", red: "bg-depleted/15 text-[#FF6B61]" };
+  const tone = { violet: "bg-violet/20 text-violet-hi", gold: "bg-gold/15 text-gold", red: "bg-depleted/15 text-[#FF6B61]", boot: "bg-black/60 text-boot", teal: "bg-play/15 text-play" };
   return (
-    <div className={`foil w-[300px] rounded-[28px] p-5 text-chalk ${k.box}`}>
+    <div className={`foil w-[300px] rounded-[28px] p-5 text-chalk ${face.motif ? `foil-${face.motif}` : k.box}`}>
       <span aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgb(0_0_0/0.5),rgb(0_0_0/0.14)_30%,rgb(0_0_0/0.45)_52%,rgb(0_0_0/0.72)_62%)]" />
       <span aria-hidden className={`text-display pointer-events-none absolute -right-2 -top-6 text-[150px] leading-none tracking-[-0.06em] ${k.ghost}`}>
         {face.number}
@@ -242,11 +243,23 @@ export function CardSheet({ slug, onClose, showProfile = true }: { slug: string 
     };
   }, [slug]);
 
-  return (
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  useEffect(() => {
+    if (!slug) return;
+    document.documentElement.style.overflow = "hidden";
+    return () => {
+      document.documentElement.style.overflow = "";
+    };
+  }, [slug]);
+  if (!mounted) return null;
+
+  // straight into <body>: inside a tile it would be trapped under everything that follows the tile
+  return createPortal(
     <AnimatePresence>
       {slug && (
         <m.div
-          className="fixed inset-0 z-[80] flex flex-col items-center justify-center gap-5 bg-black/70 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-[80] flex flex-col items-center justify-center gap-5 bg-[#050507] p-4"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -296,6 +309,7 @@ export function CardSheet({ slug, onClose, showProfile = true }: { slug: string 
           </div>
         </m.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 }
