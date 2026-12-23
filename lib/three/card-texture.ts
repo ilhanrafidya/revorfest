@@ -11,6 +11,10 @@ export type CardFace = {
   stats: [string, string][];
   badges: { icon: string; text: string; tone: "violet" | "gold" | "red" }[];
   season?: string;
+  /** Wrapped: its own colour and words */
+  tone?: string;
+  sub?: string;
+  edition?: string;
 };
 
 export const CARD_W = 300;
@@ -48,8 +52,8 @@ type TextOpts = { size: number; weight?: number; color: string; align?: CanvasTe
 
 function paint(ctx: CanvasRenderingContext2D, c: CardFace, pass: Pass, accent: string, family: string) {
   const ink = INK[c.finish];
-  const hi = ink.hi === "var" ? accent : ink.hi;
-  const label = FINISH_LABEL[c.finish];
+  const hi = c.tone ? "#ffffff" : ink.hi === "var" ? accent : ink.hi;
+  const label = { ...FINISH_LABEL[c.finish], ...(c.edition ? { edition: c.edition } : {}) };
   const solid = pass !== "color";
   const chan = pass === "number" ? "#f00" : pass === "height" ? "#0f0" : "#00f";
 
@@ -109,8 +113,8 @@ function paint(ctx: CanvasRenderingContext2D, c: CardFace, pass: Pass, accent: s
   }
 
   text(c.name.toUpperCase(), CARD_W / 2, 290, { size: 32, weight: 800, color: c.finish === "gold" ? "#ffe6b0" : ink.low, align: "center", track: -0.6, max: 250, metal: true });
-  const sub = label.top ? [`#${c.number}`, c.season ?? c.positions.join(" · ")].join(" · ") : c.positions.join(" · ");
-  text(sub, CARD_W / 2, 309, { size: 12, weight: 600, color: ink.mute, align: "center", flat: true, max: 250 });
+  const sub = c.sub ? c.sub : label.top ? [`#${c.number}`, c.season ?? c.positions.join(" · ")].join(" · ") : c.positions.join(" · ");
+  text(sub, CARD_W / 2, c.sub ? 312 : 309, { size: c.sub ? 17 : 12, weight: c.sub ? 700 : 600, color: c.sub ? accent : ink.mute, align: "center", flat: true, max: 250 });
 
   if (pass === "color") {
     ctx.fillStyle = ink.line;

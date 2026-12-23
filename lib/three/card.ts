@@ -89,7 +89,9 @@ export type Card3D = {
 /** Builds one card. The pattern is baked once on the GPU; per frame it is a single shaded quad. */
 export async function buildCard(renderer: WebGLRenderer, face: CardFace, photo: string | null, kit: Kit): Promise<Card3D> {
   await document.fonts?.ready;
-  const look = KIT_LOOK[kit];
+  const kitLook = KIT_LOOK[kit];
+  const shade = (k: number) => `#${new Color(face.tone).multiplyScalar(k).getHexString()}`;
+  const look = face.tone ? { id: 1, a: shade(0.42), b: shade(0.07), accent: face.tone } : kitLook;
   const accent = face.finish === "gold" ? "#ffd68a" : face.finish === "violet" ? "#a78bfa" : face.finish === "weak" ? "#ff453a" : look.accent;
   const [photoCanvas, crest] = await Promise.all([drawPhoto(photo, face.name, face.finish, accent), loadImage("/brand/crest.png").catch(() => null)]);
   const art = drawFace(face, accent);

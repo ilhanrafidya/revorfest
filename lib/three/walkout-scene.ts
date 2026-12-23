@@ -151,6 +151,7 @@ export function mountWalkout(
         camera,
         update(dt, t) {
           uTime.value = t;
+          let moving = true;
           if (card) clock += dt;
           const c = clock;
           const on = ramp(c, T.beams, T.beams + 0.7);
@@ -176,7 +177,7 @@ export function mountWalkout(
           if (card) {
             const w = ease(ramp(c, T.walk, T.slam));
             const g = card.group;
-            tilt!.step(dt, finished ? t : 0);
+            moving = tilt!.step(dt, finished ? t : 0);
             const show = ramp(c, T.slam, T.slam + 0.5);
             const spin = (1 - w) * Math.PI * 5; // two and a half turns, landing face-on
             g.rotation.set(tilt!.pitch * show, spin + tilt!.yaw * show, 0);
@@ -193,7 +194,7 @@ export function mountWalkout(
           camera.position.set(Math.sin(c * 47) * knock, 0.12 + Math.cos(c * 53) * knock, far * (1.12 - 0.12 * ease(ramp(c, 0, T.done))));
           camera.lookAt(0, -0.12, 0);
           camera.updateMatrixWorld();
-          return true; // dust and beams keep the stage alive while it is open
+          return moving || clock < 40; // dust and beams drift for a while, then the scene rests
         },
         resize(w, h) {
           const pad = p.pad ?? { top: 0, bottom: 0 };

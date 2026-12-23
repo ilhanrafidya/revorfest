@@ -7,7 +7,10 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { createPortal } from "react-dom";
 import { ARCHETYPES, type Mate, type Wrapped } from "@/lib/wrapped-meta";
 import { DUR, EASE } from "@/lib/motion";
+import { gyroIsFree, tier } from "@/lib/three/device";
+import type { CardFace } from "@/lib/three/card-texture";
 import { ShareButton } from "./share-button";
+import { Card3D } from "./three/lazy";
 
 const SLIDE_MS = 7000;
 
@@ -104,6 +107,42 @@ function Perforation() {
       <span className="absolute inset-x-6 top-0 border-t border-dashed border-gold/40" />
       <span className="absolute -left-3 -top-3 size-6 rounded-full bg-black" />
       <span className="absolute -right-3 -top-3 size-6 rounded-full bg-black" />
+    </div>
+  );
+}
+
+/** The season nickname on a foil card in its own colour. `children` is the flat version, shown first and kept without 3D. */
+function NicknameCard({ w, tone, title, children }: { w: Wrapped; tone: string; title: string; children: ReactNode }) {
+  const [mode, setMode] = useState<"flat" | "loading" | "live">(() => (tier() === "off" ? "flat" : "loading"));
+  const [face] = useState<CardFace>(() => ({
+    name: w.player.name,
+    number: w.player.number ?? 0,
+    positions: [w.player.position ?? "—"],
+    finish: "default",
+    scope: w.season.name,
+    rating: w.avgRating.toFixed(1),
+    stats: [
+      ["MP", String(w.matches)],
+      ["GOL", String(w.goals)],
+      ["AST", String(w.assists)],
+      ...w.archetypeStats.slice(0, 3).map((s): [string, string] => [s.label.toUpperCase(), s.value]),
+    ],
+    badges: [],
+    tone,
+    sub: title,
+    edition: "WRAPPED",
+  }));
+  const live = mode === "live";
+  return (
+    <div className="relative mt-4 grid h-[min(560px,60dvh)] w-[300px] place-items-center">
+      <div className={`w-full transition-opacity duration-500 ${live ? "opacity-0" : ""}`} aria-hidden={live}>
+        {children}
+      </div>
+      {mode !== "flat" && (
+        <div className={`absolute inset-y-0 -inset-x-8 transition-opacity duration-500 ${live ? "opacity-100" : "opacity-0"}`}>
+          <Card3D face={face} photo={w.player.avatar} kit="away" gyro={gyroIsFree()} label={`${w.player.name}: ${title}`} onReady={() => setMode("live")} onFail={() => setMode("flat")} />
+        </div>
+      )}
     </div>
   );
 }
@@ -626,15 +665,16 @@ export function WrappedStory({ data: w }: { data: Wrapped }) {
       key: "nickname",
       bg: ["#000", `${arch.color}66`],
       fx: "zoom",
-      ms: 8000,
+      ms: 11000,
       share: { card: "nickname", label: "Share your nickname" },
       body: (
         <div className="flex h-full flex-col items-center justify-center text-center" style={{ perspective: 1200 }}>
           <In>
             <Kicker>This season, you were</Kicker>
           </In>
+          <NicknameCard w={w} tone={arch.color} title={arch.title}>
           <m.div
-            className="holo relative mt-6 w-full max-w-[300px] overflow-hidden rounded-[28px] p-6 text-left"
+            className="holo relative w-full max-w-[300px] overflow-hidden rounded-[28px] p-6 text-left"
             style={{ background: `linear-gradient(160deg, ${arch.color}40, rgba(10,10,10,0.9) 55%)`, boxShadow: `0 0 0 1.5px ${arch.color}99, 0 40px 100px -30px ${arch.color}88` }}
             initial={{ rotateY: 200, opacity: 0, scale: 0.85 }}
             animate={{ rotateY: 0, opacity: 1, scale: 1 }}
@@ -665,6 +705,7 @@ export function WrappedStory({ data: w }: { data: Wrapped }) {
               ))}
             </div>
           </m.div>
+          </NicknameCard>
           <In d={1.6} className="mt-5 text-sm text-white/70">
             {arch.blurb}
           </In>
@@ -834,6 +875,7 @@ export function WrappedStory({ data: w }: { data: Wrapped }) {
 
   const s = slides[i];
   const downAt = useRef(0);
+  const downX = useRef(0);
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
   if (!mounted) return <div className="fixed inset-0 z-[80] bg-black" />;
@@ -869,13 +911,14 @@ export function WrappedStory({ data: w }: { data: Wrapped }) {
         <div
           className="relative flex-1 select-none"
           style={{ perspective: 1400 }}
-          onPointerDown={() => {
+          onPointerDown={(e) => {
             downAt.current = performance.now();
+            downX.current = e.clientX;
             setPaused(true);
           }}
           onPointerUp={(e) => {
             setPaused(false);
-            if (performance.now() - downAt.current > 350) return;
+            if (performance.now() - downAt.current > 350 || Math.abs(e.clientX - downX.current) > 12) return; // held, or turning the card
             const r = e.currentTarget.getBoundingClientRect();
             go(e.clientX - r.left < r.width * 0.3 ? -1 : 1);
           }}
