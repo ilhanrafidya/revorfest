@@ -67,20 +67,30 @@ export function SquadGrid({ players }: { players: SquadPlayer[] }) {
 
 function SquadCard({ p }: { p: SquadPlayer }) {
   const champ = !!p.champion && p.awards.season.some((s) => s.kind === "pots");
-  // the number tells the story: gold had the week, red slipped, violet is the reigning champion
-  const finish = champ && p.finish === "default" ? "violet" : p.finish;
+  // the number tells the story: violet is the reigning champion all season long, gold had the week, red slipped
+  const finish = champ ? "violet" : p.finish;
   const awards = awardsOf(p);
   const shown = awards.slice(0, 3);
   return (
     <Link
       href={`/squad/${p.slug}`}
-      className={`tile group flex h-[196px] flex-col justify-between p-4 transition hover:border-white/20 active:scale-[0.98] md:h-[228px] md:p-5 ${champ ? "!border-[#A78BFA]/45" : ""}`}
+      className={`tile group flex h-[196px] flex-col justify-between p-4 transition hover:border-white/20 active:scale-[0.98] md:h-[228px] md:p-5 ${champ ? "!border-[#A78BFA]/75" : ""}`}
     >
-      <span aria-hidden className={`text-display pointer-events-none absolute right-3.5 top-3 text-[5.25rem] !leading-[0.82] tabular-nums md:right-5 md:top-4 md:text-[6.75rem] ${finish === "default" ? "text-white/[0.09]" : TINT[finish].ghost}`}>
+      {champ && <span aria-hidden className="absolute inset-0 bg-[radial-gradient(95%_75%_at_100%_0%,rgb(124_58_237/0.42),transparent_72%)]" />}
+      <span
+        aria-hidden
+        className={`text-display pointer-events-none absolute -right-1 -top-2 text-[6.75rem] !leading-[0.82] md:-right-1.5 md:-top-2.5 md:text-[8.75rem] ${champ ? "bg-gradient-to-b from-[#E4DBFF] via-[#A78BFA]/75 to-[#7C3AED]/10 bg-clip-text text-transparent" : finish === "default" ? "text-white/[0.09]" : TINT[finish].ghost}`}
+      >
         {p.number}
       </span>
       <PlayerAvatar name={p.name} src={p.avatar} className="relative size-14 text-base md:size-[72px]" />
       <span className="relative block">
+        {champ && (
+          <span className="mb-1.5 flex w-fit items-center gap-1 rounded-full bg-gradient-to-r from-[#C4B5FD] to-[#8B5CF6] px-2 py-[3px] text-[11px] font-bold leading-none text-[#1a0b3d]">
+            <AwardIcon kind="crown" className="size-3" />
+            {p.champion} POTS
+          </span>
+        )}
         <span className="flex min-w-0 items-center gap-1.5">
           <span className="truncate text-[17px] font-semibold leading-tight tracking-tight md:text-lg">{p.name}</span>
           {p.captain && (
