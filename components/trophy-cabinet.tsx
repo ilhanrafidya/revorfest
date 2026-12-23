@@ -212,8 +212,8 @@ function CabinetScreen({ name, slots, by, title, dusty, shame, onClose }: { name
                       exit="out"
                       transition={{ duration: 0.45, ease: EASE }}
                     >
-                      <p className="mt-0.5 line-clamp-2 text-2xl font-semibold leading-tight tracking-tight">{item.title}</p>
-                      <p className="mt-1 min-h-5 text-sm text-white/60">{item.note}</p>
+                      <p className="mt-0.5 line-clamp-2 px-5 text-2xl font-semibold leading-tight tracking-tight">{item.title}</p>
+                      <p className="mt-1 min-h-5 text-balance px-5 text-sm text-white/60">{item.note}</p>
                     </m.div>
                   </AnimatePresence>
                   </div>

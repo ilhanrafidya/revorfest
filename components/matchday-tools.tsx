@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { deleteMatchday, retimeMatchday } from "@/app/actions/matchday";
-import { Sheet } from "./sheet";
+import { Popup } from "./popup";
 
 function toLocalWib(iso: string) {
   return new Date(new Date(iso).getTime() + 7 * 3600 * 1000).toISOString().slice(0, 16);
@@ -11,7 +11,7 @@ function toLocalWib(iso: string) {
 const round = "grid size-9 place-items-center rounded-full bg-white/[0.07] text-mute transition hover:text-chalk active:scale-90";
 const big = "min-h-12 flex-1 rounded-full px-5 font-semibold transition active:scale-[0.98] disabled:opacity-50";
 
-/** Pencil and bin on a finished matchday. Both ask their question in a sheet, so nothing on the tile has to move. */
+/** Pencil and bin on a finished matchday. Both ask their question in a popup, so nothing on the tile has to move. */
 export function MatchdayTools({ id, name, scheduledAt }: { id: string; name: string; scheduledAt: string }) {
   const [ask, setAsk] = useState<"time" | "delete" | null>(null);
   const [when, setWhen] = useState(toLocalWib(scheduledAt));
@@ -49,7 +49,7 @@ export function MatchdayTools({ id, name, scheduledAt }: { id: string; name: str
         </button>
       </div>
 
-      <Sheet open={ask === "time"} title="Kick-off time" onClose={() => setAsk(null)}>
+      <Popup open={ask === "time"} title="Kick-off time" onClose={() => setAsk(null)}>
         <p className="mt-1 text-sm text-mute">In WIB. The recap picks up the matches played from here.</p>
         {/* iOS gives this control its own width unless its looks are reset */}
         <input
@@ -66,9 +66,9 @@ export function MatchdayTools({ id, name, scheduledAt }: { id: string; name: str
             {pending ? "Saving…" : "Save"}
           </button>
         </div>
-      </Sheet>
+      </Popup>
 
-      <Sheet open={ask === "delete"} title="Delete this matchday?" onClose={() => setAsk(null)}>
+      <Popup open={ask === "delete"} title="Delete this matchday?" onClose={() => setAsk(null)}>
         <p className="mt-1 text-sm text-mute">{name}. Its lineup and attendance go with it, and this can&apos;t be undone.</p>
         {error && <p className="mt-3 text-sm text-depleted">{error}</p>}
         <div className="mt-6 flex gap-2">
@@ -77,7 +77,7 @@ export function MatchdayTools({ id, name, scheduledAt }: { id: string; name: str
             {pending ? "Deleting…" : "Delete"}
           </button>
         </div>
-      </Sheet>
+      </Popup>
     </>
   );
 }
