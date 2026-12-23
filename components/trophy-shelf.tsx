@@ -6,10 +6,32 @@ import { createPortal } from "react-dom";
 import { DUR, EASE } from "@/lib/motion";
 import { AwardIcon } from "./player-card";
 import { ShareButton } from "./share-button";
+import { TrophyViewer, type Trophy } from "./trophy-viewer";
 
 type Item = { key: string; tone: string; icon: string; title: string; sub: string; url: string; file: string; video?: string | null };
 export type Shelf = { group: string; title: string; tone: string; icon: string; items: Item[] };
 type Tones = Record<string, { box: string; icon: string; btn: string }>;
+
+const IN_3D = ["pots", "boot", "assist", "potw"] as const;
+
+/** The four big awards get a real trophy; everything else stays a tile. */
+function trophiesFrom(name: string, shelves: Shelf[]): Trophy[] {
+  return IN_3D.flatMap((kind) => {
+    const s = shelves.find((x) => x.group === kind);
+    if (!s) return [];
+    const [latest] = s.items;
+    const n = s.items.length;
+    return [
+      {
+        kind,
+        title: s.title,
+        plaque: [name, n > 1 ? `×${n} · ${latest.sub}` : latest.sub],
+        note: n > 1 ? `Won ${n} times · latest ${latest.sub}` : latest.sub,
+        share: { url: latest.url, file: latest.file },
+      },
+    ];
+  });
+}
 
 /** Trophy cabinet as a shelf: one tile per award type, tap to see each one and share it. */
 export function TrophyShelf({ name, shelves, tones }: { name: string; shelves: Shelf[]; tones: Tones }) {
@@ -24,6 +46,7 @@ export function TrophyShelf({ name, shelves, tones }: { name: string; shelves: S
         <p className="eyebrow">Trophy cabinet</p>
         <h2 className="mt-1 text-2xl font-semibold tracking-tight md:text-3xl">{total ? `${total} to show off` : "Still empty"}</h2>
       </div>
+      <TrophyViewer trophies={trophiesFrom(name, shelves)} title={`${name} · Trophy cabinet`} className="mb-3" />
       {shelves.length === 0 ? (
         <p className="tile p-6 text-sm text-mute">
           {name} hasn&apos;t won anything yet. Weekly awards, this week&apos;s hattricks, career milestones and EA season awards all land here — each with its own story to share.

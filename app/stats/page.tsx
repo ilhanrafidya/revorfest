@@ -10,6 +10,7 @@ import { PlayerAvatar } from "@/components/player-avatar";
 import { ShareButton } from "@/components/share-button";
 import { WalkoutButton } from "@/components/walkout";
 import { lineFace } from "@/lib/card-face";
+import { TrophyViewer, type Trophy } from "@/components/trophy-viewer";
 import { ResultPill, WhoLink } from "@/components/stat-bits";
 import { MIN_MATCHES, honorsFor, weekFromKey, weekLabel, weekStart, type WeeklyLine } from "@/lib/honors";
 import { MATCH_TYPE_LABEL, matchDate, timeAgo } from "@/lib/format";
@@ -45,6 +46,19 @@ export default async function StatsPage() {
   const [seasonBoard, me] = await Promise.all([seasonBoards(seasonTable), currentPlayer()]);
   const lastWinners = lastSeason ? seasonWinners(lastTable) : null;
   const race = seasonRace(seasonTable);
+  const hall: Trophy[] = !lastSeason || !lastWinners
+    ? []
+    : (
+        [
+          ["pots", "Player of the Season", lastWinners.pots, (l: WeeklyLine) => `${l.avgRating.toFixed(1)} avg rating`],
+          ["boot", "Golden Boot", lastWinners.boot, (l: WeeklyLine) => `${l.goals} goals`],
+          ["assist", "Playmaker", lastWinners.assist, (l: WeeklyLine) => `${l.assists} assists`],
+        ] as const
+      ).flatMap(([kind, title, l, v]) =>
+        l
+          ? [{ kind, title, plaque: [l.name, lastSeason.name] as [string, string], note: `${lastSeason.name} · ${v(l)}`, share: { url: `/share/award?kind=${kind}&season=${lastSeason.n}`, file: `revorfest-${kind}-s${lastSeason.n}.png` } }]
+          : [],
+      );
   const seasonEnds = season.end.toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "Asia/Jakarta" });
 
   return (
@@ -181,6 +195,7 @@ export default async function StatsPage() {
             </span>
             <span className="text-mute">›</span>
           </Link>
+          <TrophyViewer trophies={hall} title={`${lastSeason.name} winners`} className="mb-3 md:mb-4" />
           <div className="grid gap-3 md:grid-cols-3 md:gap-4">
             {[
               { kind: "pots", k: "Player of the Season", l: lastWinners.pots, v: lastWinners.pots ? `${lastWinners.pots.avgRating.toFixed(1)} avg rating` : "" },
