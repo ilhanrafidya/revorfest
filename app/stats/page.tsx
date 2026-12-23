@@ -80,7 +80,7 @@ export default async function StatsPage() {
                 <p className="truncate text-base font-semibold">{prev.label}</p>
               </div>
             </div>
-            <div className="mt-5 grid grid-cols-[1fr_1fr_1fr_1.45fr] border-y border-white/[0.06] py-4 text-center">
+            <div className="mt-5 grid grid-cols-[1fr_1fr_1fr_1.45fr] border-y border-white/[0.08] py-4 text-center">
               {[
                 { k: "Wins", v: wk.w, c: "text-accent" },
                 { k: "Draws", v: wk.d, c: "" },
@@ -91,7 +91,7 @@ export default async function StatsPage() {
                   <p className="mt-1 text-[11px] text-mute">{x.k}</p>
                 </div>
               ))}
-              <div className="border-l border-white/[0.06]">
+              <div className="border-l border-white/[0.08]">
                 <p className="text-display text-3xl tabular-nums">
                   <Ticker value={wk.gf} />
                   <span className="text-mute">:</span>
@@ -115,8 +115,8 @@ export default async function StatsPage() {
       <Reveal className="mt-14">
         <SectionTitle eyebrow={`EA ${season.name}`} title={`Season race · ends ${seasonEnds}`} />
         {me?.role === "admin" && (
-          <Link href={`/awards/${season.n}`} className="mb-4 -mt-2 inline-flex items-center gap-2 rounded-full bg-white/[0.06] px-3 py-1.5 text-xs text-mute transition hover:text-chalk">
-            <TrophyIcon className="size-4 text-gold" /> Preview Awards Night (admin only)
+          <Link href={`/awards/${season.n}`} className="mb-4 -mt-2 inline-flex items-center gap-2 rounded-full bg-white/[0.07] px-3 py-1.5 text-xs text-mute transition hover:text-chalk">
+            <TrophyIcon className="size-4 text-violet-hi" /> Preview Awards Night (admin only)
           </Link>
         )}
         <div className="grid gap-3 md:grid-cols-3 md:gap-4">
@@ -127,8 +127,8 @@ export default async function StatsPage() {
           ].map((x) => {
             const [lead, ...rest] = x.rows;
             return (
-              <div key={x.k} className="tile p-5 ring-1 ring-gold/20">
-                <p className="text-sm font-semibold text-gold">{x.k}</p>
+              <div key={x.k} className="tile p-5 ring-1 ring-violet/20">
+                <p className="text-sm font-semibold text-violet-hi">{x.k}</p>
                 <div className="mt-4 flex items-center gap-3">
                   <PlayerAvatar name={lead?.name ?? "?"} src={lead?.avatar ?? null} className="size-12 text-sm" />
                   <div className="min-w-0">
@@ -137,7 +137,7 @@ export default async function StatsPage() {
                   </div>
                 </div>
                 {lead && rest.length > 0 && (
-                  <ol className="mt-4 space-y-1.5 border-t border-white/[0.06] pt-3 text-sm">
+                  <ol className="mt-4 space-y-1.5 border-t border-white/[0.08] pt-3 text-sm">
                     {rest.map((l, i) => (
                       <li key={l.playerId ?? l.name} className="flex items-center justify-between gap-3">
                         <span className="min-w-0 truncate text-mute">
@@ -170,9 +170,9 @@ export default async function StatsPage() {
           <SectionTitle eyebrow="Hall of honours" title={`${lastSeason.name} awards`} />
           <Link
             href={`/awards/${lastSeason.n}`}
-            className="gold-sheen mb-4 flex items-center gap-4 rounded-[24px] bg-[linear-gradient(120deg,rgba(221,177,104,0.22),rgba(221,177,104,0.06))] p-4 ring-1 ring-gold/30 transition active:scale-[0.99]"
+            className="gold-sheen mb-4 flex items-center gap-4 rounded-[28px] bg-[linear-gradient(120deg,rgba(139,92,246,0.22),rgba(139,92,246,0.06))] p-4 ring-1 ring-violet/30 transition active:scale-[0.99]"
           >
-            <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-gold/20 text-gold"><TrophyIcon className="size-6" /></span>
+            <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-violet/20 text-violet-hi"><TrophyIcon className="size-6" /></span>
             <span className="min-w-0 flex-1">
               <span className="block font-semibold">Watch the {lastSeason.name} Awards Night</span>
               <span className="block text-xs text-mute">Six awards, revealed one by one</span>
@@ -186,8 +186,8 @@ export default async function StatsPage() {
               { kind: "assist", k: "Playmaker", l: lastWinners.assist, v: lastWinners.assist ? `${lastWinners.assist.assists} assists` : "" },
             ].map((x) =>
               x.l ? (
-                <div key={x.kind} className="tile p-5 ring-1 ring-gold/30">
-                  <p className="text-sm font-semibold text-gold">{x.k}</p>
+                <div key={x.kind} className="tile p-5 ring-1 ring-violet/30">
+                  <p className="text-sm font-semibold text-violet-hi">{x.k}</p>
                   <div className="mt-4 flex items-center gap-3">
                     <PlayerAvatar name={x.l.name} src={x.l.avatar} className="size-14 text-base" />
                     <div className="min-w-0">
@@ -199,7 +199,7 @@ export default async function StatsPage() {
                     url={`/share/award?kind=${x.kind}&season=${lastSeason.n}`}
                     filename={`revorfest-${x.kind}-s${lastSeason.n}.png`}
                     title={`Revorfest ${x.k}`}
-                    className="mt-4 bg-gold/15 text-gold"
+                    className="mt-4 bg-violet/15 text-violet-hi"
                   />
                 </div>
               ) : null,
@@ -258,7 +258,7 @@ export default async function StatsPage() {
                     <p className="flex items-center gap-2 font-semibold tracking-tight">
                       {r.name}
                       {r.live && (
-                        <span className="flex items-center gap-1.5 rounded-full bg-win/15 px-2 py-0.5 text-[10px] font-semibold text-win">
+                        <span className="flex items-center gap-1.5 rounded-full bg-win/15 px-2 py-0.5 text-[11px] font-semibold text-win">
                           <span className="size-1.5 animate-pulse rounded-full bg-win" />
                           Live
                         </span>
@@ -269,7 +269,7 @@ export default async function StatsPage() {
                     </p>
                   </div>
                   {/* W / D / L split */}
-                  <div className="mt-3 flex h-2 overflow-hidden rounded-full bg-white/[0.06]">
+                  <div className="mt-3 flex h-2 overflow-hidden rounded-full bg-white/[0.07]">
                     {r.w > 0 && <span className="bg-win" style={{ width: `${(r.w / Math.max(r.gp, 1)) * 100}%` }} />}
                     {r.d > 0 && <span className="bg-white/35" style={{ width: `${(r.d / Math.max(r.gp, 1)) * 100}%` }} />}
                     {r.l > 0 && <span className="bg-depleted" style={{ width: `${(r.l / Math.max(r.gp, 1)) * 100}%` }} />}
@@ -299,7 +299,7 @@ export default async function StatsPage() {
               );
             })}
             {history.allTime && (
-              <li className="rounded-b-[inherit] bg-white/[0.03] px-4 py-4 md:px-5">
+              <li className="rounded-b-[inherit] bg-white/[0.04] px-4 py-4 md:px-5">
                 <div className="flex items-center justify-between gap-3">
                   <p className="font-semibold tracking-tight">All-time</p>
                   <p className="text-sm tabular-nums text-mute">
@@ -469,7 +469,7 @@ function RaceTable({ table }: { table: WeeklyLine[] }) {
           {table.map((l, i) => (
             <tr key={l.gamertag} className={l.matches < MIN_MATCHES ? "opacity-45" : ""}>
               <td className="px-4 py-3">
-                <WhoLink who={{ name: l.name, slug: l.slug, avatar: l.avatar, number: l.number }} size="size-8 text-[10px]" />
+                <WhoLink who={{ name: l.name, slug: l.slug, avatar: l.avatar, number: l.number }} size="size-8 text-[11px]" />
               </td>
               <td className="px-2 py-3 text-right tabular-nums">{l.matches}</td>
               <td className="px-2 py-3 text-right tabular-nums">{l.avgRating.toFixed(1)}</td>
@@ -521,7 +521,7 @@ function Board({
           <li key={m.name} className="flex items-center gap-3">
             <span className={`w-4 text-sm font-semibold tabular-nums ${i === 0 ? "text-accent" : "text-mute"}`}>{i + 1}</span>
             <div className="min-w-0 flex-1">
-              <WhoLink who={m.who} size="size-8 text-[10px]" />
+              <WhoLink who={m.who} size="size-8 text-[11px]" />
             </div>
             <span className={`font-semibold tabular-nums ${i === 0 ? "text-accent" : ""}`}>{value(m).toFixed(decimals)}</span>
           </li>

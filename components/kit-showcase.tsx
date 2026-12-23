@@ -6,7 +6,7 @@ import { Jersey } from "./jersey";
 import { Reveal } from "./motion-primitives";
 import { useKit } from "./kit-provider";
 import { KITS, KIT_ORDER, type Kit } from "@/lib/kits";
-import { EASE, SPRING_SNAPPY } from "@/lib/motion";
+import { DUR, EASE, SPRING_SNAPPY } from "@/lib/motion";
 
 export function CurrentKitChip() {
   const { kit } = useKit();
@@ -18,7 +18,7 @@ export function CurrentKitChip() {
           initial={{ opacity: 0, y: 8, scale: 0.9 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: -8, scale: 0.9 }}
-          transition={{ duration: 0.35, ease: EASE }}
+          transition={{ duration: DUR.fast, ease: EASE }}
         >
           <Jersey kit={kit} className="size-20 drop-shadow-[0_10px_20px_rgba(0,0,0,0.5)] md:size-24" />
         </m.div>
@@ -158,7 +158,7 @@ export function KitShowcase() {
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
-            transition={{ duration: 0.35, ease: EASE }}
+            transition={{ duration: DUR.fast, ease: EASE }}
           >
             <p className="text-2xl font-semibold tracking-tight">
               {info.label} <span className="text-mute">· {info.name}</span>
@@ -182,7 +182,7 @@ export function KitShowcase() {
               }`}
             >
               {active && (
-                <m.span layoutId="kit-pill" transition={SPRING_SNAPPY} className="absolute inset-0 rounded-full bg-white/12" />
+                <m.span layoutId="kit-pill" transition={SPRING_SNAPPY} className="absolute inset-0 rounded-full bg-white/10" />
               )}
               <span
                 className="relative size-3.5 rounded-full ring-1 ring-white/25"

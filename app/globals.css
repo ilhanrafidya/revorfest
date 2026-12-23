@@ -13,6 +13,8 @@
   --color-indigo-kit: #2a2f8f;
   --color-gold: #ddb168;
   --color-depleted: #ff453a;
+  --color-violet: #a78bfa; /* season awards; gold stays weekly */
+  --color-violet-hi: #c4b5fd;
 
   --ease-apple: cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -77,8 +79,7 @@ body {
   font-size: 0.8125rem;
   font-weight: 600;
   letter-spacing: 0.01em;
-  color: var(--accent);
-  transition: color 0.7s;
+  color: rgb(245 245 247 / 0.6); /* labels stay quiet: the accent is for wins, live state and CTAs */
 }
 
 @utility text-gradient {
@@ -103,9 +104,26 @@ body {
   overflow: hidden;
   border-radius: 28px;
   background:
-    radial-gradient(120% 80% at 0% 0%, color-mix(in oklab, var(--accent-2) 9%, transparent), transparent 60%),
+    linear-gradient(180deg, rgb(255 255 255 / 0.045), transparent 96px),
+    radial-gradient(120% 80% at 0% 0%, color-mix(in oklab, var(--accent-2) 7%, transparent), transparent 60%),
     var(--color-carbon);
   border: 1px solid rgb(255 255 255 / 0.08);
+}
+
+/* small caps label: the only uppercase style in the app */
+@utility caps {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* where 3D objects stand: darker than a tile, lit from above */
+@utility stage {
+  background:
+    radial-gradient(70% 45% at 50% 0%, rgb(255 255 255 / 0.09), transparent 70%),
+    radial-gradient(60% 30% at 50% 100%, rgb(255 255 255 / 0.05), transparent 70%),
+    #050506;
 }
 
 /* ---- premium micro-motion ---- */

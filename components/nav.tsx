@@ -102,7 +102,7 @@ export function BottomTabBar() {
           <Link
             key={href}
             href={href}
-            className={`relative flex flex-col items-center gap-1 rounded-[20px] py-2 text-[10px] font-medium transition-colors ${
+            className={`relative flex flex-col items-center gap-1 rounded-[20px] py-2 text-[11px] font-medium transition-colors ${
               active ? "text-chalk" : "text-mute"
             }`}
           >

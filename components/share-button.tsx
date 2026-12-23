@@ -3,7 +3,7 @@
 import { AnimatePresence, m } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { EASE } from "@/lib/motion";
+import { DUR, EASE } from "@/lib/motion";
 import { closeStoryVideo, prepareStoryVideo, renderStoryVideo } from "@/lib/story-video";
 import { pickMime } from "@/lib/trim-clip";
 
@@ -140,7 +140,7 @@ export function ShareButton({
                   initial={{ y: 30, scale: 0.94, opacity: 0 }}
                   animate={{ y: 0, scale: 1, opacity: 1 }}
                   exit={{ y: 30, scale: 0.94, opacity: 0 }}
-                  transition={{ duration: 0.45, ease: EASE }}
+                  transition={{ duration: DUR.fast, ease: EASE }}
                   onClick={(e) => e.stopPropagation()}
                   className="relative aspect-[9/16] h-[min(70svh,640px)] max-w-full overflow-hidden rounded-[22px] bg-white/[0.04] ring-1 ring-white/10"
                 >

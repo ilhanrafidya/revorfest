@@ -2,7 +2,7 @@
 
 import { AnimatePresence, m } from "motion/react";
 import { useEffect, useState } from "react";
-import { EASE } from "@/lib/motion";
+import { DUR, EASE } from "@/lib/motion";
 import { enablePush, isIOS, isStandalone, pushSupported, registration } from "@/lib/push-client";
 
 const SNOOZE = "rf-push-snooze";
@@ -89,9 +89,9 @@ export function PushPrompt({ publicKey }: { publicKey: string | null }) {
             initial={{ y: 80, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 80, opacity: 0 }}
-            transition={{ duration: 0.45, ease: EASE }}
+            transition={{ duration: DUR.fast, ease: EASE }}
             onClick={(e) => e.stopPropagation()}
-            className="glass hairline w-full max-w-md rounded-t-[30px] p-6 text-center md:rounded-[30px]"
+            className="glass hairline w-full max-w-md rounded-t-[30px] p-6 text-center md:rounded-[28px]"
             style={{ paddingBottom: "calc(24px + env(safe-area-inset-bottom))" }}
           >
             <div className="mx-auto mb-5 h-1 w-10 rounded-full bg-white/20 md:hidden" />
@@ -121,13 +121,13 @@ export function PushPrompt({ publicKey }: { publicKey: string | null }) {
                 <h2 className="text-display mt-5 text-3xl">Get notifications.</h2>
                 <p className="mt-2 text-sm leading-relaxed text-mute">iPhone only sends notifications to apps on your Home Screen:</p>
                 <ol className="mt-4 space-y-2 text-left text-sm">
-                  <li className="rounded-2xl bg-white/[0.05] px-4 py-3">
+                  <li className="rounded-2xl bg-white/[0.04] px-4 py-3">
                     1. Tap <span className="font-semibold">Share</span> <span className="text-mute">(the square with an arrow)</span>
                   </li>
-                  <li className="rounded-2xl bg-white/[0.05] px-4 py-3">
+                  <li className="rounded-2xl bg-white/[0.04] px-4 py-3">
                     2. Choose <span className="font-semibold">Add to Home Screen</span>
                   </li>
-                  <li className="rounded-2xl bg-white/[0.05] px-4 py-3">3. Open Revorfest from your Home Screen and tap “Turn on”</li>
+                  <li className="rounded-2xl bg-white/[0.04] px-4 py-3">3. Open Revorfest from your Home Screen and tap “Turn on”</li>
                 </ol>
               </>
             )}

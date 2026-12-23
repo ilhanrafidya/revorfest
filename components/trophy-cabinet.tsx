@@ -26,7 +26,7 @@ const TONE: Tone = {
   gold: { box: "ring-1 ring-gold/25", icon: "bg-gold/15 text-gold", btn: "bg-gold/15 text-gold" },
   red: { box: "ring-1 ring-depleted/25", icon: "bg-depleted/15 text-[#FF6B61]", btn: "bg-depleted/15 text-[#FF6B61]" },
   volt: { box: "ring-1 ring-win/25", icon: "bg-win/15 text-win", btn: "bg-win/15 text-win" },
-  blue: { box: "ring-1 ring-white/10", icon: "bg-white/10 text-chalk", btn: "bg-white/[0.08] text-chalk" },
+  blue: { box: "ring-1 ring-white/10", icon: "bg-white/10 text-chalk", btn: "bg-white/[0.07] text-chalk" },
   sky: { box: "ring-1 ring-[#8AB4FF]/30", icon: "bg-[#8AB4FF]/15 text-[#8AB4FF]", btn: "bg-[#8AB4FF]/15 text-[#8AB4FF]" },
 };
 

@@ -97,7 +97,7 @@ export function AdminPanel({
                     const id = e.target.value;
                     if (id) run(() => linkGamertag(id, tag), () => `Linked ${tag}.`);
                   }}
-                  className="hairline rounded-full bg-white/[0.06] px-3 py-2 text-sm"
+                  className="hairline rounded-full bg-white/[0.07] px-3 py-2 text-sm"
                 >
                   <option value="">Link to player…</option>
                   {players
@@ -120,7 +120,7 @@ export function AdminPanel({
           <p className="text-sm text-mute">New players need this to sign up. Changing it stops the old code from working.</p>
         </div>
         <div className="flex gap-3">
-          <Input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="NEW CODE" className="font-semibold tracking-widest" />
+          <Input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="NEW CODE" className="font-semibold tracking-[0.12em]" />
           <Button onClick={() => run(() => setInviteCode(code), (m) => m ?? "Saved.")} disabled={pending || code.length < 4}>
             Save
           </Button>
@@ -147,7 +147,7 @@ export function AdminPanel({
                   value={p.role}
                   disabled={pending || p.id === meId}
                   onChange={(e) => run(() => setRole(p.id, e.target.value), () => `${p.name} is now ${e.target.value}.`)}
-                  className="hairline rounded-full bg-white/[0.06] px-3 py-2 text-sm"
+                  className="hairline rounded-full bg-white/[0.07] px-3 py-2 text-sm"
                 >
                   <option value="player">Player</option>
                   <option value="captain">Captain</option>
@@ -159,7 +159,7 @@ export function AdminPanel({
                   onClick={() =>
                     run(() => resetPin(p.id), (pin) => `${p.name}'s new PIN is ${pin}. Send it to them — it won't be shown again.`)
                   }
-                  className="hairline rounded-full bg-white/[0.06] px-3 py-2 text-sm"
+                  className="hairline rounded-full bg-white/[0.07] px-3 py-2 text-sm"
                 >
                   Reset PIN
                 </button>

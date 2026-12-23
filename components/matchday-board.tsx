@@ -14,7 +14,7 @@ import {
 } from "@/app/actions/matchday";
 import { FORMATIONS, fitsSlot, formationSlots } from "@/lib/formations";
 import { KITS, KIT_ORDER, type Kit } from "@/lib/kits";
-import { EASE, SPRING_SNAPPY } from "@/lib/motion";
+import { DUR, EASE, SPRING_SNAPPY } from "@/lib/motion";
 import { PlayerAvatar } from "./player-avatar";
 import { CardSheet } from "./player-card";
 import { ShareButton } from "./share-button";
@@ -120,7 +120,7 @@ export function MatchdayBoard({
           <div className="flex items-center justify-between gap-3">
             <p className="eyebrow">Next matchday</p>
             {manage && !editing && (
-              <button type="button" onClick={() => setEditing(true)} className="rounded-full bg-white/[0.08] px-3.5 py-1.5 text-xs font-semibold text-chalk ring-1 ring-white/10 transition hover:bg-white/[0.14] active:scale-95">
+              <button type="button" onClick={() => setEditing(true)} className="rounded-full bg-white/[0.07] px-3.5 py-1.5 text-xs font-semibold text-chalk ring-1 ring-white/10 transition hover:bg-white/10 active:scale-95">
                 Edit
               </button>
             )}
@@ -134,7 +134,7 @@ export function MatchdayBoard({
             {when.date} <span className="text-mute/70">·</span> {when.time} <span className="text-base font-medium text-mute md:text-lg">WIB</span>
           </p>
 
-          <dl className="mt-8 grid grid-cols-4 gap-px overflow-hidden rounded-2xl bg-white/[0.06]">
+          <dl className="mt-8 grid grid-cols-4 gap-px overflow-hidden rounded-2xl bg-white/[0.07]">
             {[
               { k: "Ready", v: groups[0].players.length, c: "text-accent" },
               { k: "On the way", v: groups[1].players.length, c: "text-gold" },
@@ -143,7 +143,7 @@ export function MatchdayBoard({
             ].map((x) => (
               <div key={x.k} className="bg-carbon/80 px-3 py-4 text-center md:py-5">
                 <dd className={`text-display text-3xl tabular-nums md:text-4xl ${x.c}`}>{x.v}</dd>
-                <dt className="mt-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-mute md:text-[11px]">{x.k}</dt>
+                <dt className="mt-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-mute md:text-[11px]">{x.k}</dt>
               </div>
             ))}
           </dl>
@@ -162,7 +162,7 @@ export function MatchdayBoard({
                     disabled={pending}
                     onClick={() => run({ type: "status", id: me.id, v: s.key }, () => setAttendance(matchday.id, s.key))}
                     className={`rounded-2xl px-3 py-3.5 text-sm font-semibold transition active:scale-95 ${
-                      active ? s.active : "bg-white/[0.06] text-chalk hover:bg-white/10"
+                      active ? s.active : "bg-white/[0.07] text-chalk hover:bg-white/10"
                     }`}
                   >
                     {s.label}
@@ -186,7 +186,7 @@ export function MatchdayBoard({
                 value={state.formation}
                 disabled={pending}
                 onChange={(e) => run({ type: "formation", v: e.target.value }, () => setFormation(matchday.id, e.target.value))}
-                className="hairline rounded-full bg-white/[0.06] px-4 py-2 text-sm font-semibold"
+                className="hairline rounded-full bg-white/[0.07] px-4 py-2 text-sm font-semibold"
               >
                 {FORMATIONS.map((f) => (
                   <option key={f} value={f}>
@@ -195,7 +195,7 @@ export function MatchdayBoard({
                 ))}
               </select>
             ) : (
-              <span className="rounded-full bg-white/[0.06] px-4 py-2 text-sm font-semibold">{state.formation}</span>
+              <span className="rounded-full bg-white/[0.07] px-4 py-2 text-sm font-semibold">{state.formation}</span>
             )}
             {manage && (
               <div className="glass hairline inline-flex rounded-full p-1">
@@ -207,7 +207,7 @@ export function MatchdayBoard({
                     onClick={() => run({ type: "kit", v: k }, () => setKit(matchday.id, k))}
                     className={`relative rounded-full px-3 py-1.5 text-xs font-semibold ${state.kit === k ? "text-chalk" : "text-mute"}`}
                   >
-                    {state.kit === k && <m.span layoutId="md-kit" transition={SPRING_SNAPPY} className="absolute inset-0 rounded-full bg-white/12" />}
+                    {state.kit === k && <m.span layoutId="md-kit" transition={SPRING_SNAPPY} className="absolute inset-0 rounded-full bg-white/10" />}
                     <span className="relative">{KITS[k].label}</span>
                   </button>
                 ))}
@@ -219,7 +219,7 @@ export function MatchdayBoard({
                   type="button"
                   disabled={pending}
                   onClick={() => run({ type: "clear" }, () => clearLineup(matchday.id))}
-                  className="rounded-full bg-white/[0.06] px-3 py-2 text-xs font-semibold text-mute hover:text-chalk"
+                  className="rounded-full bg-white/[0.07] px-3 py-2 text-xs font-semibold text-mute hover:text-chalk"
                 >
                   Clear
                 </button>
@@ -245,11 +245,11 @@ export function MatchdayBoard({
             <div className="pointer-events-none absolute inset-0 shadow-[inset_0_0_80px_rgba(0,0,0,0.55)]" />
             <PitchLines />
             <div className="pointer-events-none absolute left-5 top-4 md:left-6 md:top-5">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-white/45">Formation</p>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-white/45">Formation</p>
               <p className="text-display text-2xl text-white/90 md:text-3xl">{state.formation}</p>
             </div>
             <div className="pointer-events-none absolute right-5 top-4 text-right md:right-6 md:top-5">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-white/45">Kit</p>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-white/45">Kit</p>
               <p className="text-sm font-semibold text-white/80 md:text-base">{KITS[state.kit].label}</p>
             </div>
             {slots.map((s, i) => {
@@ -339,13 +339,13 @@ export function MatchdayBoard({
                         <span className={`absolute inset-x-1 bottom-0 h-2 rounded-full bg-black/60 blur-md transition ${open ? "opacity-100" : "opacity-70"}`} />
                         <img src={`/kits/${state.kit}.png`} alt="" className="relative size-11 object-contain md:size-14" draggable={false} />
                         {warn && (
-                          <span title="Out of position" className="absolute -right-1.5 -top-1 grid size-4 place-items-center rounded-full bg-gold text-[10px] font-black text-black ring-2 ring-black/40">
+                          <span title="Out of position" className="absolute -right-1.5 -top-1 grid size-4 place-items-center rounded-full bg-gold text-[11px] font-black text-black ring-2 ring-black/40">
                             !
                           </span>
                         )}
                       </m.span>
                     ) : (
-                      <span className="grid size-11 place-items-center rounded-full border border-dashed border-white/30 bg-white/[0.04] text-[10px] font-semibold tracking-wider text-white/70 backdrop-blur-sm transition group-hover:border-white/60 group-hover:text-white md:size-14 md:text-xs">
+                      <span className="grid size-11 place-items-center rounded-full border border-dashed border-white/30 bg-white/[0.04] text-[11px] font-semibold tracking-[0.12em] text-white/70 backdrop-blur-sm transition group-hover:border-white/60 group-hover:text-white md:size-14 md:text-xs">
                         {manage ? "+" : s.label}
                       </span>
                     )}
@@ -355,13 +355,13 @@ export function MatchdayBoard({
                           open ? "bg-chalk text-black" : "bg-black/65 text-white ring-1 ring-white/10"
                         }`}
                       >
-                        <span className={`grid h-[18px] min-w-[18px] place-items-center rounded-full px-1 text-[10px] font-bold tabular-nums md:h-5 md:min-w-5 md:text-[11px] ${open ? "bg-black text-chalk" : "bg-accent text-on-accent"}`}>
+                        <span className={`grid h-[18px] min-w-[18px] place-items-center rounded-full px-1 text-[11px] font-bold tabular-nums md:h-5 md:min-w-5 md:text-[11px] ${open ? "bg-black text-chalk" : "bg-accent text-on-accent"}`}>
                           {p.number}
                         </span>
-                        <span className="truncate text-[10px] font-semibold md:text-xs">{p.name}</span>
+                        <span className="truncate text-[11px] font-semibold md:text-xs">{p.name}</span>
                       </span>
                     ) : (
-                      <span className="mt-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-white/55 md:text-[11px]">{s.label}</span>
+                      <span className="mt-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-white/55 md:text-[11px]">{s.label}</span>
                     )}
                   </button>
                 </div>
@@ -391,7 +391,7 @@ export function MatchdayBoard({
                         e.dataTransfer.setData("text/plain", p.id);
                         setDragId(p.id);
                       }}
-                      className="flex cursor-grab items-center gap-2 rounded-full bg-white/[0.06] py-1 pl-1 pr-3 text-xs font-medium active:cursor-grabbing"
+                      className="flex cursor-grab items-center gap-2 rounded-full bg-white/[0.07] py-1 pl-1 pr-3 text-xs font-medium active:cursor-grabbing"
                     >
                       <PlayerAvatar name={p.name} src={p.avatar} className="size-6 text-[9px]" />#{p.number} {p.name}
                       <span className={`size-1.5 rounded-full ${p.status === "ready" ? "bg-accent" : p.status === "on_the_way" ? "bg-gold" : "bg-white/30"}`} />
@@ -413,7 +413,7 @@ export function MatchdayBoard({
                 <ul className="space-y-2">
                   {g.players.map((p) => (
                     <li key={p.id} className="flex items-center gap-2 text-sm">
-                      <PlayerAvatar name={p.name} src={p.avatar} className="size-7 text-[10px]" />
+                      <PlayerAvatar name={p.name} src={p.avatar} className="size-7 text-[11px]" />
                       <span className="tabular-nums text-mute">#{p.number}</span>
                       <span className="truncate">{p.name}</span>
                     </li>
@@ -436,7 +436,7 @@ export function MatchdayBoard({
               initial={{ y: 60, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
               exit={{ y: 60, opacity: 0 }}
-              transition={{ duration: 0.35, ease: EASE }}
+              transition={{ duration: DUR.fast, ease: EASE }}
               onClick={(e) => e.stopPropagation()}
               className="glass hairline max-h-[75svh] w-full max-w-md overflow-y-auto rounded-t-[28px] p-5 pb-[calc(20px+env(safe-area-inset-bottom))] md:rounded-[28px]"
             >
@@ -458,7 +458,7 @@ export function MatchdayBoard({
                             put(picking, p.id);
                             setPicking(null);
                           }}
-                          className={`flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition hover:bg-white/[0.06] ${here ? "bg-white/[0.08]" : ""}`}
+                          className={`flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition hover:bg-white/[0.07] ${here ? "bg-white/[0.07]" : ""}`}
                         >
                           <PlayerAvatar name={p.name} src={p.avatar} className="size-9 text-xs" />
                           <span className="min-w-0 flex-1">
@@ -525,7 +525,7 @@ function FullTime({ onConfirm }: { onConfirm: () => void }) {
   return (
     <div className="tile relative overflow-hidden p-4">
       <div className="flex items-center gap-3">
-        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-white/[0.06]">
+        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-white/[0.07]">
           <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
             <path d="M5 21V4M5 4h11l-2 4 2 4H5" />
           </svg>
@@ -549,7 +549,7 @@ function FullTime({ onConfirm }: { onConfirm: () => void }) {
             onConfirm();
           }
         }}
-        className="relative mt-4 w-full select-none overflow-hidden rounded-full bg-white/[0.06] px-4 py-3.5 text-sm font-semibold text-chalk ring-1 ring-white/10 transition active:scale-[0.98]"
+        className="relative mt-4 w-full select-none overflow-hidden rounded-full bg-white/[0.07] px-4 py-3.5 text-sm font-semibold text-chalk ring-1 ring-white/10 transition active:scale-[0.98]"
       >
         <m.span
           aria-hidden
@@ -630,7 +630,7 @@ function EditMatchday({ md, onDone }: { md: MD; onDone: () => void }) {
       initial={{ opacity: 0, height: 0 }}
       animate={{ opacity: 1, height: "auto" }}
       exit={{ opacity: 0, height: 0 }}
-      transition={{ duration: 0.3, ease: EASE }}
+      transition={{ duration: DUR.fast, ease: EASE }}
       className="overflow-hidden"
     >
       <div className="mt-4 space-y-3 rounded-2xl bg-black/40 p-4 ring-1 ring-white/10">

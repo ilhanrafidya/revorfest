@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { ClipCard, type ClipCardData } from "./clip-card";
 import { SubmitClip } from "./submit-clip";
-import { EASE, SPRING_SNAPPY } from "@/lib/motion";
+import { DUR, EASE, SPRING_SNAPPY } from "@/lib/motion";
 
 type Cat = "gotw" | "notw";
 type Lists = Record<Cat, { voting: ClipCardData[]; list: ClipCardData[] }>;
@@ -69,7 +69,7 @@ export function ShowdownTabs({
           initial={{ opacity: 0, x: gotw ? -24 : 24, filter: "blur(6px)" }}
           animate={{ opacity: 1, x: 0, filter: "blur(0px)" }}
           exit={{ opacity: 0, x: gotw ? 24 : -24, filter: "blur(6px)" }}
-          transition={{ duration: 0.35, ease: EASE }}
+          transition={{ duration: DUR.fast, ease: EASE }}
         >
           {voting && (
             <div className="mt-10">
@@ -142,7 +142,7 @@ function ClipGrid({
           key={c.id}
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, ease: EASE, delay: Math.min(i * 0.06, 0.36) }}
+          transition={{ duration: DUR.base, ease: EASE, delay: Math.min(i * 0.06, 0.36) }}
         >
           <ClipCard clip={c} category={cat} meId={me?.id ?? null} isAdmin={!!me?.admin} votingOpen={votingOpen} removable={removable} players={players} />
         </m.div>

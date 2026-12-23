@@ -10,7 +10,7 @@ import { PinPad } from "./pin-pad";
 import { PositionPicker } from "./position-picker";
 import { Button, ErrorText, Field, Input } from "./ui";
 import type { Position } from "@/lib/positions";
-import { EASE } from "@/lib/motion";
+import { DUR, EASE } from "@/lib/motion";
 
 const STEPS = ["Invite", "You", "Number", "Positions", "PIN"];
 
@@ -129,7 +129,7 @@ export function JoinFlow() {
                 className="h-full bg-accent"
                 initial={false}
                 animate={{ width: i <= step ? "100%" : "0%" }}
-                transition={{ duration: 0.5, ease: EASE }}
+                transition={{ duration: DUR.base, ease: EASE }}
               />
             </div>
           ))}
@@ -146,7 +146,7 @@ export function JoinFlow() {
           initial={{ opacity: 0, x: dir * 40, filter: "blur(6px)" }}
           animate={{ opacity: 1, x: 0, filter: "blur(0px)" }}
           exit={{ opacity: 0, x: dir * -40, filter: "blur(6px)" }}
-          transition={{ duration: 0.4, ease: EASE }}
+          transition={{ duration: DUR.fast, ease: EASE }}
           className="space-y-6"
         >
           {step === 0 && (

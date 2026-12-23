@@ -7,7 +7,7 @@ import { useCallback, useState, useTransition } from "react";
 import { loginWithPin } from "@/app/actions/auth";
 import { PinPad } from "./pin-pad";
 import { PlayerAvatar } from "./player-avatar";
-import { EASE } from "@/lib/motion";
+import { DUR, EASE } from "@/lib/motion";
 
 export type LoginPlayer = { id: string; name: string; number: number; avatar: string | null };
 
@@ -44,7 +44,7 @@ export function LoginFlow({ players }: { players: LoginPlayer[] }) {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -20 }}
-            transition={{ duration: 0.4, ease: EASE }}
+            transition={{ duration: DUR.fast, ease: EASE }}
           >
             <div className="text-center">
               <p className="eyebrow">Locker room</p>
@@ -66,7 +66,7 @@ export function LoginFlow({ players }: { players: LoginPlayer[] }) {
                     type="button"
                     initial={{ opacity: 0, y: 16 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.5, ease: EASE, delay: Math.min(i * 0.03, 0.4) }}
+                    transition={{ duration: DUR.base, ease: EASE, delay: Math.min(i * 0.03, 0.4) }}
                     onClick={() => {
                       setError(null);
                       setPicked(p);

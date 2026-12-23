@@ -169,7 +169,7 @@ export function ClipTrimmer({ src, onChange }: { src: string; onChange: (r: { st
             onPointerMove={onMove}
             onPointerUp={onUp}
             onPointerCancel={onUp}
-            className={`relative h-14 touch-none select-none overflow-hidden rounded-xl bg-white/[0.06] ${dragging ? "cursor-grabbing" : "cursor-grab"}`}
+            className={`relative h-14 touch-none select-none overflow-hidden rounded-xl bg-white/[0.07] ${dragging ? "cursor-grabbing" : "cursor-grab"}`}
             style={{ WebkitUserSelect: "none" }}
           >
             {/* filmstrip */}
@@ -178,7 +178,7 @@ export function ClipTrimmer({ src, onChange }: { src: string; onChange: (r: { st
                 frames[i] ? (
                   <img key={i} src={frames[i]} alt="" className="pointer-events-none h-full min-w-0 flex-1 object-cover" draggable={false} />
                 ) : (
-                  <span key={i} className="h-full flex-1 animate-pulse bg-white/[0.05]" />
+                  <span key={i} className="h-full flex-1 animate-pulse bg-white/[0.04]" />
                 ),
               )}
             </div>

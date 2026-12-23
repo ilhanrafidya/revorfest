@@ -20,7 +20,7 @@ export function BoardTabs({ tabs }: { tabs: { key: string; label: string; note?:
               className={`relative rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${t.key === cur.key ? "text-chalk" : "text-mute hover:text-chalk"}`}
             >
               {t.key === cur.key && (
-                <m.span layoutId="board-tab-pill" className="absolute inset-0 rounded-full bg-white/[0.1]" transition={{ type: "spring", stiffness: 420, damping: 34 }} />
+                <m.span layoutId="board-tab-pill" className="absolute inset-0 rounded-full bg-white/10" transition={{ type: "spring", stiffness: 420, damping: 34 }} />
               )}
               <span className="relative">{t.label}</span>
             </button>

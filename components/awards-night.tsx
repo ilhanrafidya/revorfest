@@ -6,9 +6,9 @@ import { AnimatePresence, m, useReducedMotion } from "motion/react";
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import type { NightAward, Nominee } from "@/lib/awards-night-meta";
+import { DUR, EASE } from "@/lib/motion";
 import { ShareButton } from "./share-button";
 
-const EASE = [0.22, 1, 0.36, 1] as const;
 type Phase = "nominees" | "drumroll" | "winner";
 
 function Face({ who, size, ring }: { who: Nominee; size: number; ring: string }) {
@@ -108,14 +108,14 @@ export function AwardsNight({ season, awards, preview }: { season: { n: number; 
         aria-hidden
         className="absolute inset-0"
         animate={{ background: `radial-gradient(90% 60% at 50% 0%, ${accent}${phase === "winner" ? "55" : "2a"}, #000 72%)` }}
-        transition={{ duration: 1, ease: EASE }}
+        transition={{ duration: DUR.cine, ease: EASE }}
       />
       {/* stage lights */}
       <div aria-hidden className="ken-burns absolute -inset-20 opacity-30" style={{ background: "conic-gradient(from 200deg at 50% -10%, transparent, rgba(255,255,255,0.12), transparent 30%)" }} />
 
       <div className="relative mx-auto flex h-[100dvh] max-w-md flex-col px-6 pb-[calc(env(safe-area-inset-bottom)+20px)] pt-[calc(env(safe-area-inset-top)+16px)]">
         <div className="flex items-center justify-between">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-white/70">
+          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-white/70">
             Awards night · {season.name}
             {preview && " · preview"}
           </p>
@@ -138,7 +138,7 @@ export function AwardsNight({ season, awards, preview }: { season: { n: number; 
           <div className="my-auto">
           <AnimatePresence mode="wait">
             {step === -1 && (
-              <m.div key="intro" className="text-center" initial={{ opacity: 0, y: 20, filter: "blur(10px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} exit={{ opacity: 0, scale: 1.04, filter: "blur(8px)" }} transition={{ duration: 0.8, ease: EASE }}>
+              <m.div key="intro" className="text-center" initial={{ opacity: 0, y: 20, filter: "blur(10px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} exit={{ opacity: 0, scale: 1.04, filter: "blur(8px)" }} transition={{ duration: DUR.cine, ease: EASE }}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src="/brand/crest.png" alt="" className="mx-auto size-28" />
                 <p className="eyebrow mt-8 text-gold">Revorfest presents</p>
@@ -152,7 +152,7 @@ export function AwardsNight({ season, awards, preview }: { season: { n: number; 
             )}
 
             {a && (
-              <m.div key={a.key} initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -16, filter: "blur(6px)" }} transition={{ duration: 0.6, ease: EASE }}>
+              <m.div key={a.key} initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -16, filter: "blur(6px)" }} transition={{ duration: DUR.base, ease: EASE }}>
                 <h2 className="text-display text-[2.75rem] leading-[0.95]" style={{ color: a.color }}>
                   {a.title}
                 </h2>
@@ -160,7 +160,7 @@ export function AwardsNight({ season, awards, preview }: { season: { n: number; 
 
                 {phase !== "winner" ? (
                   <div className="mt-8 space-y-3">
-                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-white/50">The nominees</p>
+                    <p className="text-xs font-semibold uppercase tracking-[0.12em] text-white/50">The nominees</p>
                     {order.map((n, k) => {
                       const lit = phase === "drumroll" && spot === k;
                       return (
@@ -169,12 +169,12 @@ export function AwardsNight({ season, awards, preview }: { season: { n: number; 
                           initial={{ opacity: 0, x: -16 }}
                           animate={{ opacity: phase === "drumroll" && !lit ? 0.35 : 1, x: 0, scale: lit ? 1.03 : 1 }}
                           transition={{ duration: phase === "drumroll" ? 0.12 : 0.5, delay: phase === "nominees" ? 0.2 + k * 0.15 : 0, ease: EASE }}
-                          className="flex items-center gap-4 rounded-2xl bg-white/[0.06] px-4 py-3"
+                          className="flex items-center gap-4 rounded-2xl bg-white/[0.07] px-4 py-3"
                           style={{ boxShadow: lit ? `0 0 0 2px ${a.color}` : "none" }}
                         >
                           <Face who={n} size={48} ring={lit ? a.color : "rgba(255,255,255,0.15)"} />
                           <span className="min-w-0 flex-1 truncate text-lg font-semibold">{n.name}</span>
-                          <span className="grid size-9 place-items-center rounded-full bg-white/[0.06] text-sm font-semibold text-white/40">?</span>
+                          <span className="grid size-9 place-items-center rounded-full bg-white/[0.07] text-sm font-semibold text-white/40">?</span>
                         </m.div>
                       );
                     })}
@@ -183,13 +183,13 @@ export function AwardsNight({ season, awards, preview }: { season: { n: number; 
                   <div className="relative mt-6" style={{ perspective: 1200 }}>
                     <Confetti color={a.color} />
                     <m.div
-                      className="gold-sheen relative rounded-[32px] px-6 py-6 text-center"
+                      className="gold-sheen relative rounded-[28px] px-6 py-6 text-center"
                       style={{ background: `linear-gradient(160deg, ${a.color}33, rgba(255,255,255,0.04))`, boxShadow: `0 0 0 1px ${a.color}77, 0 30px 90px -20px ${a.color}66` }}
                       initial={{ rotateY: 90, opacity: 0, scale: 0.9 }}
                       animate={{ rotateY: 0, opacity: 1, scale: 1 }}
-                      transition={{ duration: 0.9, ease: EASE }}
+                      transition={{ duration: DUR.cine, ease: EASE }}
                     >
-                      <p className="text-xs font-semibold uppercase tracking-[0.2em]" style={{ color: a.color }}>
+                      <p className="text-xs font-semibold uppercase tracking-[0.12em]" style={{ color: a.color }}>
                         And the winner is
                       </p>
                       <div className="mt-6 flex justify-center">
@@ -204,9 +204,9 @@ export function AwardsNight({ season, awards, preview }: { season: { n: number; 
                       </p>
                     </m.div>
                     {a.nominees.length > 1 && (
-                      <m.div className="mt-4 space-y-2" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.1, duration: 0.6, ease: EASE }}>
+                      <m.div className="mt-4 space-y-2" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.1, duration: DUR.base, ease: EASE }}>
                         {a.nominees.slice(1).map((n, k) => (
-                          <div key={n.name} className="flex items-center gap-3 rounded-2xl bg-white/[0.05] px-4 py-2.5 text-sm">
+                          <div key={n.name} className="flex items-center gap-3 rounded-2xl bg-white/[0.04] px-4 py-2.5 text-sm">
                             <span className="w-4 text-mute">{k + 2}</span>
                             <Face who={n} size={28} ring="rgba(255,255,255,0.15)" />
                             <span className="min-w-0 flex-1 truncate">{n.name}</span>
@@ -222,12 +222,12 @@ export function AwardsNight({ season, awards, preview }: { season: { n: number; 
             )}
 
             {step === awards.length && (
-              <m.div key="finale" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: EASE }}>
+              <m.div key="finale" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: DUR.base, ease: EASE }}>
                 <p className="eyebrow text-gold">That&apos;s a wrap</p>
                 <h2 className="text-display mt-2 text-4xl">{season.name} winners</h2>
                 <div className="mt-6 space-y-2">
                   {awards.map((x, k) => (
-                    <m.div key={x.key} initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.15 + k * 0.1, duration: 0.5, ease: EASE }} className="flex items-center gap-3 rounded-2xl bg-white/[0.06] px-4 py-3">
+                    <m.div key={x.key} initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.15 + k * 0.1, duration: DUR.base, ease: EASE }} className="flex items-center gap-3 rounded-2xl bg-white/[0.07] px-4 py-3">
                       <Face who={x.nominees[0]} size={40} ring={x.color} />
                       <span className="min-w-0 flex-1">
                         <span className="block text-[11px] font-semibold uppercase tracking-[0.12em]" style={{ color: x.color }}>

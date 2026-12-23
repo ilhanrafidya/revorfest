@@ -107,8 +107,8 @@ function Squad({ rows }: { rows: Row[] }) {
             <tr key={p.gamertag}>
               <td className="px-4 py-3">
                 <div className="flex items-center gap-2">
-                  <WhoLink who={p.who} size="size-8 text-[10px]" />
-                  {p.motm && <span className="rounded-full bg-gold/15 px-2 py-0.5 text-[10px] font-semibold text-gold">MOTM</span>}
+                  <WhoLink who={p.who} size="size-8 text-[11px]" />
+                  {p.motm && <span className="rounded-full bg-gold/15 px-2 py-0.5 text-[11px] font-semibold text-gold">MOTM</span>}
                 </div>
               </td>
               <td className="px-2 py-3 capitalize text-mute">{p.position ?? "—"}</td>

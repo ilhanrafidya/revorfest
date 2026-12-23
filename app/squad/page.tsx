@@ -118,7 +118,7 @@ export default async function SquadPage() {
                         #{p.jersey_number}
                       </span>
                       {champ && championLabel && (
-                        <span className="whitespace-nowrap rounded-full bg-gradient-to-r from-[#C4B5FD] to-[#8B5CF6] px-2 py-0.5 text-[10px] font-semibold leading-4 text-[#1a0b3d]">{championLabel} Champion</span>
+                        <span className="whitespace-nowrap rounded-full bg-gradient-to-r from-[#C4B5FD] to-[#8B5CF6] px-2 py-0.5 text-[11px] font-semibold leading-4 text-[#1a0b3d]">{championLabel} Champion</span>
                       )}
                     </p>
                     <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-lg font-semibold tracking-tight">
@@ -140,49 +140,49 @@ export default async function SquadPage() {
                     {((a && (a.potw > 0 || a.weak > 0 || a.season.length > 0)) || goals.has(p.slug) || assists.has(p.slug) || nyunda.has(p.slug)) && (
                       <p className="mt-2 flex flex-wrap gap-1">
                         {seasonCount("pots") > 0 && (
-                          <span title="Player of the Season" className="flex items-center gap-0.5 rounded-full bg-gradient-to-r from-[#C4B5FD] to-[#8B5CF6] px-1.5 py-0.5 text-[10px] font-semibold text-[#1a0b3d]">
+                          <span title="Player of the Season" className="flex items-center gap-0.5 rounded-full bg-gradient-to-r from-[#C4B5FD] to-[#8B5CF6] px-1.5 py-0.5 text-[11px] font-semibold text-[#1a0b3d]">
                             <AwardIcon kind="crown" className="size-3" />
                             {seasonCount("pots")}
                           </span>
                         )}
                         {seasonCount("boot") > 0 && (
-                          <span title="Golden Boot" className="flex items-center gap-0.5 rounded-full bg-[#A78BFA]/15 px-1.5 py-0.5 text-[10px] font-semibold text-[#C4B5FD]">
+                          <span title="Golden Boot" className="flex items-center gap-0.5 rounded-full bg-[#A78BFA]/15 px-1.5 py-0.5 text-[11px] font-semibold text-[#C4B5FD]">
                             <AwardIcon kind="cleat" className="size-3" />
                             {seasonCount("boot")}
                           </span>
                         )}
                         {seasonCount("assist") > 0 && (
-                          <span title="Playmaker" className="flex items-center gap-0.5 rounded-full bg-[#A78BFA]/15 px-1.5 py-0.5 text-[10px] font-semibold text-[#C4B5FD]">
+                          <span title="Playmaker" className="flex items-center gap-0.5 rounded-full bg-[#A78BFA]/15 px-1.5 py-0.5 text-[11px] font-semibold text-[#C4B5FD]">
                             <AwardIcon kind="assist" className="size-3" />
                             {seasonCount("assist")}
                           </span>
                         )}
                         {a && a.potw > 0 && (
-                          <span title="Player of the Week" className="flex items-center gap-0.5 rounded-full bg-gold/15 px-1.5 py-0.5 text-[10px] font-semibold text-gold">
+                          <span title="Player of the Week" className="flex items-center gap-0.5 rounded-full bg-gold/15 px-1.5 py-0.5 text-[11px] font-semibold text-gold">
                             <AwardIcon kind="trophy" className="size-3" />
                             {a.potw}
                           </span>
                         )}
                         {goals.has(p.slug) && (
-                          <span title="Goal of the Week" className="flex items-center gap-0.5 rounded-full bg-win/15 px-1.5 py-0.5 text-[10px] font-semibold text-win">
+                          <span title="Goal of the Week" className="flex items-center gap-0.5 rounded-full bg-win/15 px-1.5 py-0.5 text-[11px] font-semibold text-win">
                             <AwardIcon kind="ball" className="size-3" />
                             {goals.get(p.slug)}
                           </span>
                         )}
                         {assists.has(p.slug) && (
-                          <span title="Assist of the Week" className="flex items-center gap-0.5 rounded-full bg-[#8AB4FF]/15 px-1.5 py-0.5 text-[10px] font-semibold text-[#8AB4FF]">
+                          <span title="Assist of the Week" className="flex items-center gap-0.5 rounded-full bg-[#8AB4FF]/15 px-1.5 py-0.5 text-[11px] font-semibold text-[#8AB4FF]">
                             <AwardIcon kind="pass" className="size-3" />
                             {assists.get(p.slug)}
                           </span>
                         )}
                         {a && a.weak > 0 && (
-                          <span title="Player of the Weak" className="flex items-center gap-0.5 rounded-full bg-depleted/15 px-1.5 py-0.5 text-[10px] font-semibold text-[#FF6B61]">
+                          <span title="Player of the Weak" className="flex items-center gap-0.5 rounded-full bg-depleted/15 px-1.5 py-0.5 text-[11px] font-semibold text-[#FF6B61]">
                             <AwardIcon kind="sad" className="size-3" />
                             {a.weak}
                           </span>
                         )}
                         {nyunda.has(p.slug) && (
-                          <span title="Nyunda of the Week" className="flex items-center gap-0.5 rounded-full bg-depleted/15 px-1.5 py-0.5 text-[10px] font-semibold text-[#FF6B61]">
+                          <span title="Nyunda of the Week" className="flex items-center gap-0.5 rounded-full bg-depleted/15 px-1.5 py-0.5 text-[11px] font-semibold text-[#FF6B61]">
                             <AwardIcon kind="banana" className="size-3" />
                             {nyunda.get(p.slug)}
                           </span>

@@ -1,4 +1,4 @@
-import { FormStrip, Reveal, Ticker, TiltCard, WinRing } from "./motion-primitives";
+import { FormStrip, Reveal, Ticker, Tile, WinRing } from "./motion-primitives";
 import { CurrentKitChip } from "./kit-showcase";
 import { PlayFilled, TrophyIcon } from "./icons";
 import { HomeClipTile } from "./home-clip-tile";
@@ -195,7 +195,8 @@ function clampDiv(d: number | null) {
 }
 const divLabel = (d: number) => (d === 0 ? "Elite" : `Division ${d}`);
 
-export async function Overview() {
+/** `member`: logged-in players get the next matchday first. */
+export async function Overview({ member = false }: { member?: boolean }) {
   const [real, extras] = await Promise.all([loadOverview(), loadExtras()]);
   const club = real?.club ?? {
     ...demo,
@@ -231,7 +232,7 @@ export async function Overview() {
       <div className="grid grid-flow-dense grid-cols-2 gap-3 md:auto-rows-[200px] md:grid-cols-4 md:gap-4">
         {/* Season record */}
         <Reveal className="col-span-2 md:row-span-2">
-          <TiltCard className="p-6 md:p-8">
+          <Tile className="p-6 md:p-8">
             <img
               src="/brand/crest.png"
               alt=""
@@ -272,24 +273,24 @@ export async function Overview() {
                 </p>
               </div>
             </div>
-          </TiltCard>
+          </Tile>
         </Reveal>
 
         {/* Win rate */}
         <Reveal delay={0.05} className="col-span-1">
-          <TiltCard className="p-5">
+          <Tile className="p-5">
             <div className="flex h-full flex-col items-center justify-center gap-3 py-2">
               <WinRing value={club.winRate} size={112} />
               <p className="eyebrow">Win rate</p>
             </div>
-          </TiltCard>
+          </Tile>
         </Reveal>
 
         {/* MOTM of the last match */}
         <Reveal delay={0.1} className="col-span-1">
           {club.motm ? (
             <Link href={`/matches/${club.motm.matchId}`} className="block h-full">
-              <TiltCard className="p-5" background="radial-gradient(80% 70% at 100% 0%, rgb(221 177 104 / 0.16), transparent 70%)">
+              <Tile className="p-5" background="radial-gradient(80% 70% at 100% 0%, rgb(221 177 104 / 0.16), transparent 70%)">
                 <div className="flex h-full flex-col justify-between gap-4">
                   <p className="eyebrow text-gold">{club.motm.motm ? "MOTM · last match" : "Top rated · last match"}</p>
                   <div className="flex items-center gap-3">
@@ -303,21 +304,21 @@ export async function Overview() {
                     {club.motm.goals}G {club.motm.assists}A · vs {club.motm.opponent} {club.motm.score}
                   </p>
                 </div>
-              </TiltCard>
+              </Tile>
             </Link>
           ) : (
-            <TiltCard className="p-5">
+            <Tile className="p-5">
               <div className="flex h-full flex-col justify-between gap-6">
                 <p className="eyebrow">MOTM · last match</p>
                 <span className="text-display block text-5xl text-mute">—</span>
               </div>
-            </TiltCard>
+            </Tile>
           )}
         </Reveal>
 
         {/* Form */}
         <Reveal delay={0.05} className="col-span-2">
-          <TiltCard className="p-5 md:p-6">
+          <Tile className="p-5 md:p-6">
             <div className="flex h-full flex-col justify-between gap-6">
               <div className="flex items-baseline justify-between">
                 <p className="eyebrow">Last 5</p>
@@ -329,13 +330,13 @@ export async function Overview() {
               </div>
               {club.form.length ? <FormStrip results={club.form} /> : <p className="text-sm text-mute">No matches synced yet.</p>}
             </div>
-          </TiltCard>
+          </Tile>
         </Reveal>
 
         {/* Road to Division */}
         {club.division != null && club.division > 0 && (
           <Reveal delay={0.05} className="col-span-2 md:row-span-2">
-            <TiltCard className="p-5 md:p-6" background="radial-gradient(70% 80% at 100% 0%, rgb(215 255 58 / 0.12), transparent 70%)">
+            <Tile className="p-5 md:p-6" background="radial-gradient(70% 80% at 100% 0%, rgb(215 255 58 / 0.12), transparent 70%)">
               <div className="flex h-full flex-col gap-5">
                 <div className="flex items-baseline justify-between gap-3">
                   <p className="eyebrow">Road to {divLabel(club.division - 1)}</p>
@@ -378,7 +379,7 @@ export async function Overview() {
                       {club.road.leagueForm.map((r, k) => (
                         <span
                           key={k}
-                          className={`grid size-7 place-items-center rounded-full text-[11px] font-bold ${r === "W" ? "bg-win text-on-accent" : r === "L" ? "bg-depleted/15 text-depleted" : "bg-white/12 text-chalk"}`}
+                          className={`grid size-7 place-items-center rounded-full text-[11px] font-bold ${r === "W" ? "bg-win text-on-accent" : r === "L" ? "bg-depleted/15 text-depleted" : "bg-white/10 text-chalk"}`}
                         >
                           {r}
                         </span>
@@ -387,13 +388,13 @@ export async function Overview() {
                   </div>
                 )}
               </div>
-            </TiltCard>
+            </Tile>
           </Reveal>
         )}
 
         {/* POTW */}
         <Reveal className="col-span-2 md:row-span-2">
-          <TiltCard
+          <Tile
             className="p-6 ring-1 ring-gold/25 md:p-8"
             background="radial-gradient(80% 60% at 85% 0%, rgb(221 177 104 / 0.22), transparent 70%), radial-gradient(60% 50% at 0% 100%, rgb(221 177 104 / 0.08), transparent 70%)"
           >
@@ -436,13 +437,13 @@ export async function Overview() {
                 <p className="text-mute">Play 3+ matches this week to enter the race.</p>
               )}
             </div>
-          </TiltCard>
+          </Tile>
         </Reveal>
 
         {/* Next matchday */}
-        <Reveal delay={0.05} className="col-span-2">
-          <Link href="/matchday" className="block h-full">
-            <TiltCard className="p-5 md:p-6">
+        <Reveal delay={0.05} className={`col-span-2 ${member ? "order-first" : ""}`}>
+          <Link href="/matchday" className="block h-full transition active:scale-[0.985]">
+            <Tile className="p-5 md:p-6">
               <div className="flex h-full items-center justify-between gap-4">
                 <div className="flex h-full flex-col justify-between gap-5">
                   <div>
@@ -475,13 +476,13 @@ export async function Overview() {
                   <CurrentKitChip />
                 )}
               </div>
-            </TiltCard>
+            </Tile>
           </Link>
         </Reveal>
 
         {/* Season countdown */}
         <Reveal delay={0.05} className="col-span-2 md:row-span-2">
-          <TiltCard className="p-5 md:p-6" background="radial-gradient(70% 70% at 100% 0%, rgb(221 177 104 / 0.14), transparent 70%)">
+          <Tile className="p-5 md:p-6" background="radial-gradient(70% 70% at 100% 0%, rgb(139 92 246 / 0.18), transparent 70%)">
             <div className="flex h-full flex-col gap-5">
               <div className="flex items-baseline justify-between gap-3">
                 <p className="eyebrow">{club.countdown.season} ends in</p>
@@ -491,16 +492,16 @@ export async function Overview() {
               </div>
               <Countdown to={club.countdown.ends} />
               <div className="mt-auto">
-                <p className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-gold">Player of the Season race</p>
+                <p className="caps mb-2 text-violet-hi">Player of the Season race</p>
                 {club.countdown.race.length ? (
                   <ol className="space-y-2">
                     {club.countdown.race.map((r, k) => (
-                      <li key={r.name} className={`flex items-center gap-3 rounded-2xl px-3 py-2 ${k === 0 ? "bg-gold/10 ring-1 ring-gold/25" : "bg-white/[0.04]"}`}>
-                        <span className={`w-4 text-sm font-semibold ${k === 0 ? "text-gold" : "text-mute"}`}>{k + 1}</span>
-                        <PlayerAvatar name={r.name} src={r.avatar} className="size-8 text-[10px]" />
+                      <li key={r.name} className={`flex items-center gap-3 rounded-2xl px-3 py-2 ${k === 0 ? "bg-violet/10 ring-1 ring-violet/30" : "bg-white/[0.04]"}`}>
+                        <span className={`w-4 text-sm font-semibold ${k === 0 ? "text-violet-hi" : "text-mute"}`}>{k + 1}</span>
+                        <PlayerAvatar name={r.name} src={r.avatar} className="size-8 text-[11px]" />
                         <span className="min-w-0 flex-1 truncate text-sm font-semibold">{r.name}</span>
                         <span className="text-xs text-mute">{r.matches} MP</span>
-                        <span className={`w-9 text-right text-sm font-semibold tabular-nums ${k === 0 ? "text-gold" : ""}`}>{r.rating.toFixed(1)}</span>
+                        <span className={`w-9 text-right text-sm font-semibold tabular-nums ${k === 0 ? "text-violet-hi" : ""}`}>{r.rating.toFixed(1)}</span>
                       </li>
                     ))}
                   </ol>
@@ -511,20 +512,20 @@ export async function Overview() {
               {club.countdown.recent && (
                 <Link
                   href={`/awards/${club.countdown.recent.n}`}
-                  className="gold-sheen flex items-center justify-between rounded-2xl bg-gold/15 px-4 py-3 text-sm font-semibold ring-1 ring-gold/30"
+                  className="gold-sheen flex items-center justify-between rounded-2xl bg-violet/15 px-4 py-3 text-sm font-semibold ring-1 ring-violet/30"
                 >
-                  <span className="flex items-center gap-2"><TrophyIcon className="size-4 text-gold" />{club.countdown.recent.name} Awards Night</span>
+                  <span className="flex items-center gap-2"><TrophyIcon className="size-4 text-violet-hi" />{club.countdown.recent.name} Awards Night</span>
                   <span className="text-mute">›</span>
                 </Link>
               )}
             </div>
-          </TiltCard>
+          </Tile>
         </Reveal>
 
         {/* Golden boot — current EA season */}
         <Reveal delay={0.05} className="col-span-1">
-          <Link href="/stats" className="block h-full">
-          <TiltCard className="p-5">
+          <Link href="/stats" className="block h-full transition active:scale-[0.985]">
+          <Tile className="p-5">
             <div className="flex h-full flex-col justify-between gap-6">
               <div>
                 <p className="eyebrow">Golden Boot</p>
@@ -537,14 +538,14 @@ export async function Overview() {
                 </p>
               </div>
             </div>
-          </TiltCard>
+          </Tile>
           </Link>
         </Reveal>
 
         {/* Top assist — current EA season */}
         <Reveal delay={0.1} className="col-span-1">
-          <Link href="/stats" className="block h-full">
-          <TiltCard className="p-5">
+          <Link href="/stats" className="block h-full transition active:scale-[0.985]">
+          <Tile className="p-5">
             <div className="flex h-full flex-col justify-between gap-6">
               <div>
                 <p className="eyebrow">Playmaker</p>
@@ -557,7 +558,7 @@ export async function Overview() {
                 </p>
               </div>
             </div>
-          </TiltCard>
+          </Tile>
           </Link>
         </Reveal>
 
@@ -573,7 +574,7 @@ export async function Overview() {
             />
           ) : (
           <Link href="/showdown" className="block h-full">
-          <TiltCard className="p-0">
+          <Tile className="p-0">
             <div className="flex h-full min-h-[180px] flex-col justify-end">
               <div
                 aria-hidden
@@ -587,7 +588,7 @@ export async function Overview() {
                 <PlayFilled className="size-5" />
               </div>
               <div className="relative p-5 md:p-6">
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent transition-colors duration-700">
+                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-accent transition-colors duration-700">
                   Goal of the Week
                 </p>
                 <p className="mt-1 truncate text-xl font-semibold tracking-tight">
@@ -602,14 +603,14 @@ export async function Overview() {
                 </p>
               </div>
             </div>
-          </TiltCard>
+          </Tile>
           </Link>
           )}
         </Reveal>
 
         {/* WPOTW */}
         <Reveal delay={0.05} className="col-span-1">
-          <TiltCard className="p-5 ring-1 ring-depleted/20" background="radial-gradient(90% 70% at 100% 0%, rgb(255 69 58 / 0.14), transparent 70%)">
+          <Tile className="p-5 ring-1 ring-depleted/20" background="radial-gradient(90% 70% at 100% 0%, rgb(255 69 58 / 0.14), transparent 70%)">
             <div className="flex h-full flex-col justify-between gap-6">
               <p className="text-[13px] font-semibold text-depleted">Player of the Weak</p>
               <div>
@@ -625,12 +626,12 @@ export async function Overview() {
                 )}
               </div>
             </div>
-          </TiltCard>
+          </Tile>
         </Reveal>
 
         {/* Sync status */}
         <Reveal delay={0.1} className="col-span-1">
-          <TiltCard className="p-5" glow={false}>
+          <Tile className="p-5">
             <div className="flex h-full flex-col justify-between gap-6">
               <p className="eyebrow">EA sync</p>
               <div>
@@ -646,7 +647,7 @@ export async function Overview() {
                 <p className="mt-1 text-sm text-mute">{sync ? `Last sync ${timeAgo(sync.at)}` : "Waiting for the first EA sync."}</p>
               </div>
             </div>
-          </TiltCard>
+          </Tile>
         </Reveal>
       </div>
     </section>

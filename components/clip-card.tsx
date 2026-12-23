@@ -123,12 +123,12 @@ export function ClipCard({
         {category === "gotw" && clip.featuring && (
           <div className="mt-3 flex flex-wrap gap-2 text-xs">
             <Link href={`/squad/${clip.featuring.slug}`} className="inline-flex items-center gap-1.5 rounded-full bg-accent/15 px-3 py-1.5 font-semibold text-accent">
-              <span className="text-[10px] uppercase tracking-[0.14em] opacity-70">Goal</span>
+              <span className="text-[11px] uppercase tracking-[0.12em] opacity-70">Goal</span>
               {clip.featuring.name}
             </Link>
             {clip.assist ? (
-              <Link href={`/squad/${clip.assist.slug}`} className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.08] px-3 py-1.5 font-semibold text-chalk">
-                <span className="text-[10px] uppercase tracking-[0.14em] text-mute">Assist</span>
+              <Link href={`/squad/${clip.assist.slug}`} className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.07] px-3 py-1.5 font-semibold text-chalk">
+                <span className="text-[11px] uppercase tracking-[0.12em] text-mute">Assist</span>
                 {clip.assist.name}
               </Link>
             ) : (
@@ -224,7 +224,7 @@ export function ClipCard({
               type="button"
               disabled={pending}
               onClick={() => setPicking((v) => !v)}
-              className={`inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition active:scale-95 ${clip.myVote ? accent : "bg-white/[0.08] hover:bg-white/[0.14]"}`}
+              className={`inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition active:scale-95 ${clip.myVote ? accent : "bg-white/[0.07] hover:bg-white/10"}`}
             >
               {clip.myVote && clip.myReaction && <ReactionIcon kind={clip.myReaction} size={18} className="-ml-1" />}
               {pending ? "Saving…" : clip.myVote ? "Your vote" : picking ? "Pick a reaction" : "Vote"}

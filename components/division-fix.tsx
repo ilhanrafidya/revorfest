@@ -18,7 +18,7 @@ export function DivisionFix({ current }: { current: number | null }) {
   return (
     <div className="flex flex-wrap items-center gap-2 text-sm">
       <span className="text-mute">We&apos;re now in</span>
-      <select value={value} onChange={(e) => setValue(Number(e.target.value))} className="hairline rounded-full bg-white/[0.06] px-3 py-1.5">
+      <select value={value} onChange={(e) => setValue(Number(e.target.value))} className="hairline rounded-full bg-white/[0.07] px-3 py-1.5">
         {[5, 4, 3, 2, 1, 0].map((d) => (
           <option key={d} value={d}>
             {d === 0 ? "Elite" : `Div ${d}`}

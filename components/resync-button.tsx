@@ -146,7 +146,7 @@ export function ResyncButton({ variant }: { variant: "mobile" | "desktop" }) {
           aria-label={label}
           className="flex items-center gap-2 rounded-full pr-1 text-sm text-mute transition hover:text-chalk disabled:cursor-default"
         >
-          <span className="relative grid size-9 place-items-center rounded-full bg-white/[0.06]">{inner}</span>
+          <span className="relative grid size-9 place-items-center rounded-full bg-white/[0.07]">{inner}</span>
           {(running || cooling || done) && <span className="tabular-nums">{running ? "Syncing" : done ? "Synced" : mmss(cooldownLeft)}</span>}
         </button>
         <Toast msg={msg} align="right" />
@@ -171,7 +171,7 @@ export function ResyncButton({ variant }: { variant: "mobile" | "desktop" }) {
             initial={{ opacity: 0, y: -4 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -4 }}
-            className="glass hairline absolute top-full mt-1.5 rounded-full px-2 py-0.5 text-[10px] font-semibold tabular-nums text-mute"
+            className="glass hairline absolute top-full mt-1.5 rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums text-mute"
           >
             {mmss(cooldownLeft)}
           </m.span>

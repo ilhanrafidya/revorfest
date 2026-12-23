@@ -32,7 +32,7 @@ export function Input({ className = "", ...props }: InputHTMLAttributes<HTMLInpu
   return (
     <input
       {...props}
-      className={`hairline w-full rounded-2xl bg-white/[0.05] px-4 py-3.5 text-base text-chalk outline-none transition placeholder:text-mute/60 focus:border-accent/50 focus:bg-white/[0.08] ${className}`}
+      className={`hairline w-full rounded-2xl bg-white/[0.04] px-4 py-3.5 text-base text-chalk outline-none transition placeholder:text-mute/60 focus:border-accent/50 focus:bg-white/[0.07] ${className}`}
     />
   );
 }

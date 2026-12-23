@@ -115,7 +115,7 @@ export function SubmitClip({ category, players, votingWeek = null }: { category:
     <div className="tile space-y-4 p-5 md:p-6">
       <p className="text-lg font-semibold">{category === "gotw" ? "Submit a Goal of the Week" : "Submit a Nyunda of the Week"}</p>
 
-      <div className="grid grid-cols-2 gap-1 rounded-full bg-white/[0.06] p-1 text-sm font-semibold">
+      <div className="grid grid-cols-2 gap-1 rounded-full bg-white/[0.07] p-1 text-sm font-semibold">
         {(["upload", "link"] as const).map((m) => (
           <button
             key={m}
@@ -143,7 +143,7 @@ export function SubmitClip({ category, players, votingWeek = null }: { category:
           <button
             type="button"
             onClick={() => fileRef.current?.click()}
-            className="flex w-full flex-col items-center gap-2 rounded-2xl border border-dashed border-white/20 bg-white/[0.03] px-4 py-10 text-center transition active:scale-[0.99]"
+            className="flex w-full flex-col items-center gap-2 rounded-2xl border border-dashed border-white/20 bg-white/[0.04] px-4 py-10 text-center transition active:scale-[0.99]"
           >
             <svg viewBox="0 0 24 24" className="size-8 text-accent" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
               <rect x="3" y="5" width="18" height="14" rx="3" />
@@ -177,7 +177,7 @@ export function SubmitClip({ category, players, votingWeek = null }: { category:
         <Input value={caption} onChange={(e) => setCaption(e.target.value)} maxLength={120} placeholder={category === "gotw" ? "Top bins from 30 yards 🔥" : "Missed an open goal. Again."} />
       </Field>
       <Field label={category === "gotw" ? "Scored by" : "Dedicated to"} hint={category === "gotw" ? "They take the Goal of the Week if it wins." : "They wear the Nyunda of the Week crown if it wins 😭"}>
-        <select value={featuring} onChange={(e) => setFeaturing(e.target.value)} className={`hairline w-full rounded-2xl bg-white/[0.05] px-4 py-3.5 text-base ${featuring ? "" : "text-mute"}`}>
+        <select value={featuring} onChange={(e) => setFeaturing(e.target.value)} className={`hairline w-full rounded-2xl bg-white/[0.04] px-4 py-3.5 text-base ${featuring ? "" : "text-mute"}`}>
           <option value="" disabled>
             Pick a teammate
           </option>
@@ -190,7 +190,7 @@ export function SubmitClip({ category, players, votingWeek = null }: { category:
       </Field>
       {category === "gotw" && (
         <Field label="Assisted by" hint="Optional — who set it up.">
-          <select value={assist} onChange={(e) => setAssist(e.target.value)} className={`hairline w-full rounded-2xl bg-white/[0.05] px-4 py-3.5 text-base ${assist ? "" : "text-mute"}`}>
+          <select value={assist} onChange={(e) => setAssist(e.target.value)} className={`hairline w-full rounded-2xl bg-white/[0.04] px-4 py-3.5 text-base ${assist ? "" : "text-mute"}`}>
             <option value="">No assist / solo</option>
             {players
               .filter((p) => p.id !== featuring)

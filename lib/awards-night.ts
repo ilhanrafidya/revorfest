@@ -79,7 +79,7 @@ export async function awardsNight(n: number): Promise<{ season: { n: number; nam
   );
   // rangeTable is already ranked by the POTW score
   add(
-    { key: "pots", title: "Player of the Season", tagline: `The best of ${season.name}`, color: "#DDB168", unit: "avg rating" },
+    { key: "pots", title: "Player of the Season", tagline: `The best of ${season.name}`, color: "#A78BFA", unit: "avg rating" },
     regulars.slice(0, 3),
     (l) => l.avgRating.toFixed(1),
   );

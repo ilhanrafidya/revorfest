@@ -41,11 +41,11 @@ export function PositionPicker({
                       ? "bg-accent text-on-accent"
                       : isSub
                         ? "bg-white/20 text-chalk ring-1 ring-white/30"
-                        : "bg-white/[0.06] text-mute hover:text-chalk"
+                        : "bg-white/[0.07] text-mute hover:text-chalk"
                   }`}
                 >
                   {p}
-                  {isMain && <span className="ml-1.5 text-[10px] uppercase opacity-70">main</span>}
+                  {isMain && <span className="ml-1.5 text-[11px] uppercase opacity-70">main</span>}
                 </button>
               );
             })}

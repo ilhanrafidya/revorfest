@@ -4,7 +4,7 @@ import { AnimatePresence, m } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { EASE } from "@/lib/motion";
+import { DUR, EASE } from "@/lib/motion";
 import { PlayerAvatar } from "./player-avatar";
 
 type Alert = { id: string; when: string; by: string; byId: string | null; avatar: string | null; note: string | null };
@@ -53,7 +53,7 @@ export function MatchdayNotice({ alert, meId }: { alert: Alert | null; meId: str
           initial={{ opacity: 0, y: -24, scale: 0.96 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: -24, scale: 0.96 }}
-          transition={{ duration: 0.5, ease: EASE }}
+          transition={{ duration: DUR.base, ease: EASE }}
           className="fixed inset-x-3 top-[calc(12px+env(safe-area-inset-top))] z-[70] mx-auto max-w-md md:top-20"
         >
           <div className="glass hairline flex items-center gap-3 rounded-[22px] p-3 pr-2 shadow-[0_20px_50px_rgba(0,0,0,0.5)]">

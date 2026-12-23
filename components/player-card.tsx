@@ -3,7 +3,7 @@
 import { AnimatePresence, m } from "motion/react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { EASE } from "@/lib/motion";
+import { DUR, EASE } from "@/lib/motion";
 import { ShareButton } from "./share-button";
 
 type Stats = { scope: string; matches: number; goals: number; assists: number; motm: number; winRate: number | null; rating: number | null };
@@ -83,7 +83,7 @@ export function PlayerCardView({ c }: { c: CardData }) {
       <div className="relative flex items-start justify-between">
         <div>
           <p className={`text-display text-5xl leading-[0.9] tabular-nums ${gold ? "text-[#F2CF8A]" : "text-accent"}`}>{s.rating ? s.rating.toFixed(1) : "—"}</p>
-          <p className={`mt-1.5 text-sm font-bold tracking-[0.14em] ${gold ? "text-gold" : ""}`}>{c.positions[0]}</p>
+          <p className={`mt-1.5 text-sm font-bold tracking-[0.12em] ${gold ? "text-gold" : ""}`}>{c.positions[0]}</p>
         </div>
         {gold ? (
           <p className="text-right text-[11px] font-bold leading-tight tracking-[0.12em] text-gold">
@@ -94,7 +94,7 @@ export function PlayerCardView({ c }: { c: CardData }) {
         ) : (
           <div className="text-right">
             <p className="text-2xl font-extrabold tracking-tight">#{c.number}</p>
-            <p className="text-[11px] tracking-[0.14em] text-white/55">REVORFEST</p>
+            <p className="text-[11px] tracking-[0.12em] text-white/55">REVORFEST</p>
           </div>
         )}
       </div>
@@ -112,7 +112,7 @@ export function PlayerCardView({ c }: { c: CardData }) {
         {gold ? `#${c.number} · ${pots?.season ?? ""}` : c.positions.join(" · ")}
       </p>
 
-      <div className={`relative mt-4 grid grid-cols-3 gap-y-3 border-t pt-4 ${gold ? "border-gold/25" : "border-white/10"}`}>
+      <div className={`relative mt-4 grid grid-cols-3 gap-y-3 border-t pt-4 ${gold ? "border-gold/25" : "border-white/[0.08]"}`}>
         {[
           ["MP", s.matches],
           ["GOL", s.goals],
@@ -123,7 +123,7 @@ export function PlayerCardView({ c }: { c: CardData }) {
         ].map(([k, v]) => (
           <div key={k} className="text-center">
             <p className="text-[22px] font-bold leading-none tracking-tight tabular-nums">{v}</p>
-            <p className="mt-1 text-[10px] tracking-[0.14em] text-white/55">{k}</p>
+            <p className="mt-1 text-[11px] tracking-[0.12em] text-white/55">{k}</p>
           </div>
         ))}
       </div>
@@ -156,7 +156,7 @@ export function PlayerCardView({ c }: { c: CardData }) {
         </div>
       )}
 
-      <div className={`relative mt-4 flex justify-between text-[11px] tracking-[0.14em] ${gold ? "text-gold/70" : "text-white/45"}`}>
+      <div className={`relative mt-4 flex justify-between text-[11px] tracking-[0.12em] ${gold ? "text-gold/70" : "text-white/45"}`}>
         <span>{s.scope.toUpperCase()}</span>
         <span>{gold ? "GOLD EDITION" : "REVORFEST"}</span>
       </div>
@@ -204,7 +204,7 @@ export function CardSheet({ slug, onClose, showProfile = true }: { slug: string 
             initial={{ y: 40, scale: 0.92, opacity: 0, rotate: -2 }}
             animate={{ y: 0, scale: 1, opacity: 1, rotate: 0 }}
             exit={{ y: 40, scale: 0.92, opacity: 0 }}
-            transition={{ duration: 0.5, ease: EASE }}
+            transition={{ duration: DUR.base, ease: EASE }}
             onClick={(e) => e.stopPropagation()}
           >
             {data?.career && (
@@ -226,7 +226,7 @@ export function CardSheet({ slug, onClose, showProfile = true }: { slug: string 
             {view ? (
               <PlayerCardView c={view} />
             ) : (
-              <div className="grid h-[520px] w-[300px] place-items-center rounded-[28px] border border-white/10 bg-white/[0.04] text-sm text-mute">
+              <div className="grid h-[520px] w-[300px] place-items-center rounded-[28px] border border-white/[0.08] bg-white/[0.04] text-sm text-mute">
                 {failed ? "Couldn't load this card." : <span className="size-6 animate-spin rounded-full border-2 border-white/20 border-t-accent" />}
               </div>
             )}

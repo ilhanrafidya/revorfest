@@ -46,7 +46,7 @@ export function AvatarInput({
       <button
         type="button"
         onClick={() => ref.current?.click()}
-        className="group relative grid size-32 place-items-center overflow-hidden rounded-full bg-white/[0.06] ring-1 ring-white/15 transition active:scale-95"
+        className="group relative grid size-32 place-items-center overflow-hidden rounded-full bg-white/[0.07] ring-1 ring-white/15 transition active:scale-95"
       >
         {preview ? (
           <img src={preview} alt="" className="size-full object-cover" />

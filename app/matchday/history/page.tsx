@@ -14,7 +14,7 @@ import { matchdayRecap, type Recap } from "@/lib/recap";
 function Face({ src, name, size = 32, gold = false }: { src: string | null; name: string; size?: number; gold?: boolean }) {
   return (
     <span
-      className={`grid shrink-0 place-items-center overflow-hidden rounded-full bg-white/[0.08] text-[10px] font-bold ${gold ? "ring-2 ring-[#DDB168]" : "ring-1 ring-white/10"}`}
+      className={`grid shrink-0 place-items-center overflow-hidden rounded-full bg-white/[0.07] text-[11px] font-bold ${gold ? "ring-2 ring-[#DDB168]" : "ring-1 ring-white/10"}`}
       style={{ width: size, height: size }}
     >
       {src ? (
@@ -47,7 +47,7 @@ function RecapBlock({ r, lineup }: { r: Recap | null; lineup: ReactNode }) {
           <div className="flex items-center justify-between gap-3 py-2.5">
             <div className="flex items-center gap-1 text-xs font-semibold tabular-nums">
               <span className="rounded-full bg-accent/15 px-2 py-0.5 text-accent">{r.record.W}W</span>
-              <span className="rounded-full bg-white/[0.08] px-2 py-0.5">{r.record.D}D</span>
+              <span className="rounded-full bg-white/[0.07] px-2 py-0.5">{r.record.D}D</span>
               <span className="rounded-full bg-red-500/15 px-2 py-0.5 text-red-400">{r.record.L}L</span>
             </div>
             <span className="text-xs text-mute tabular-nums">
@@ -55,10 +55,10 @@ function RecapBlock({ r, lineup }: { r: Recap | null; lineup: ReactNode }) {
             </span>
           </div>
           {a?.mvp && (
-            <div className="gold-sheen -mx-3 flex items-center gap-2.5 border-t border-white/[0.06] px-3 py-2.5">
+            <div className="gold-sheen -mx-3 flex items-center gap-2.5 border-t border-white/[0.08] px-3 py-2.5">
               <Face src={a.mvp.avatar} name={a.mvp.name} size={28} gold />
               <span className="min-w-0 flex-1 truncate text-sm font-semibold">
-                <span className="mr-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#DDB168]">MVP</span>
+                <span className="mr-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-[#DDB168]">MVP</span>
                 {a.mvp.name}
               </span>
               <span className="text-sm font-semibold tabular-nums text-[#DDB168]">{a.mvp.avgRating.toFixed(1)}</span>
@@ -66,7 +66,7 @@ function RecapBlock({ r, lineup }: { r: Recap | null; lineup: ReactNode }) {
           )}
         </div>
       )}
-      {!has && <p className="rounded-2xl bg-white/[0.03] px-3 py-2.5 text-xs text-mute">No synced matches in this session window.</p>}
+      {!has && <p className="rounded-2xl bg-white/[0.04] px-3 py-2.5 text-xs text-mute">No synced matches in this session window.</p>}
 
       <details className="group">
         <summary className="flex cursor-pointer list-none items-center justify-center gap-1 py-1.5 text-xs font-medium text-mute transition hover:text-chalk">
@@ -78,10 +78,10 @@ function RecapBlock({ r, lineup }: { r: Recap | null; lineup: ReactNode }) {
         </summary>
         <div className="fold space-y-3 pt-2">
           {rows.length > 0 && (
-            <ul className="divide-y divide-white/[0.05] rounded-2xl bg-white/[0.03] px-3 text-sm">
+            <ul className="divide-y divide-white/[0.05] rounded-2xl bg-white/[0.04] px-3 text-sm">
               {rows.map((x) => (
                 <li key={x.k} className="flex items-center gap-3 py-2">
-                  <span className="w-24 shrink-0 text-[10px] font-semibold uppercase tracking-[0.12em] text-mute">{x.k}</span>
+                  <span className="w-24 shrink-0 text-[11px] font-semibold uppercase tracking-[0.12em] text-mute">{x.k}</span>
                   <span className="min-w-0 flex-1 truncate font-medium">
                     {x.l.name} <span className="text-xs font-normal text-mute">· {x.l.matches} MP</span>
                   </span>
@@ -91,7 +91,7 @@ function RecapBlock({ r, lineup }: { r: Recap | null; lineup: ReactNode }) {
             </ul>
           )}
           {has && r && (
-            <div className="overflow-x-auto rounded-2xl bg-white/[0.03] px-3 py-1">
+            <div className="overflow-x-auto rounded-2xl bg-white/[0.04] px-3 py-1">
               <table className="w-full text-left text-xs tabular-nums">
                 <thead className="text-mute">
                   <tr>
@@ -105,10 +105,10 @@ function RecapBlock({ r, lineup }: { r: Recap | null; lineup: ReactNode }) {
                 </thead>
                 <tbody>
                   {r.lines.map((l) => (
-                    <tr key={l.gamertag} className="border-t border-white/[0.05]">
+                    <tr key={l.gamertag} className="border-t border-white/[0.08]">
                       <td className="max-w-[8rem] truncate py-2 pr-2 font-medium">
                         {l.name}
-                        {l.motm > 0 && <span className="ml-1 text-[10px] text-[#DDB168]">★{l.motm > 1 ? l.motm : ""}</span>}
+                        {l.motm > 0 && <span className="ml-1 text-[11px] text-[#DDB168]">★{l.motm > 1 ? l.motm : ""}</span>}
                       </td>
                       <td className="px-1.5 text-right">{l.matches}</td>
                       <td className="px-1.5 text-right">{l.goals}</td>
@@ -170,7 +170,7 @@ export default async function MatchdayHistory() {
                   <div className="flex items-center gap-5 pr-24">
                     <div className="text-center">
                       <p className="text-display text-5xl leading-none tabular-nums">{p.day}</p>
-                      <p className="mt-1 text-xs font-semibold uppercase tracking-[0.16em] text-accent">{p.month}</p>
+                      <p className="mt-1 text-xs font-semibold uppercase tracking-[0.12em] text-accent">{p.month}</p>
                     </div>
                     <div className="min-w-0">
                       <p className="text-sm font-semibold">{p.rest}</p>
@@ -185,13 +185,13 @@ export default async function MatchdayHistory() {
                  <RecapBlock
                    r={recaps[i]}
                    lineup={
-                     <div className="rounded-2xl bg-white/[0.03] p-3">
-                       <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-mute">Lineup · {md.formation}</p>
+                     <div className="rounded-2xl bg-white/[0.04] p-3">
+                       <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-mute">Lineup · {md.formation}</p>
                        {md.lineup.length ? (
                       <ul className="flex flex-wrap gap-1.5">
                         {md.lineup.map((l) => (
-                          <li key={l.slot} className="flex items-center gap-1.5 rounded-full bg-white/[0.06] py-0.5 pl-0.5 pr-2.5 text-xs">
-                            <span className="grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1 text-[10px] font-bold text-on-accent">{l.number}</span>
+                          <li key={l.slot} className="flex items-center gap-1.5 rounded-full bg-white/[0.07] py-0.5 pl-0.5 pr-2.5 text-xs">
+                            <span className="grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1 text-[11px] font-bold text-on-accent">{l.number}</span>
                             <span className="font-medium">{l.name}</span>
                             <span className="text-mute">{slots[l.slot]?.label}</span>
                           </li>
@@ -209,7 +209,7 @@ export default async function MatchdayHistory() {
                       filename={`revorfest-lineup-${md.scheduled_at.slice(0, 10)}.png`}
                       title="Revorfest lineup"
                       label="Share lineup"
-                      className="justify-center bg-white/[0.06] py-2.5"
+                      className="justify-center bg-white/[0.07] py-2.5"
                     />
                     {recaps[i]?.matches.length ? (
                       <ShareButton

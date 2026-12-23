@@ -1,7 +1,7 @@
 "use client";
 
-import { animate, m, useInView, useMotionValue, useSpring, useTransform } from "motion/react";
-import { useEffect, useRef, type PointerEvent, type ReactNode } from "react";
+import { animate, m, useInView, useMotionValue, useTransform } from "motion/react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { EASE } from "@/lib/motion";
 
 /* ── Scroll reveal ─────────────────────────────────────────── */
@@ -69,63 +69,14 @@ export function Ticker({
   );
 }
 
-/* ── 3D tilt + cursor glow card ────────────────────────────── */
-export function TiltCard({
-  children,
-  className = "",
-  glow = true,
-  background,
-}: {
-  children: ReactNode;
-  className?: string;
-  glow?: boolean;
-  /** CSS background painted edge-to-edge behind the card content (ignores padding). */
-  background?: string;
-}) {
-  const ref = useRef<HTMLDivElement>(null);
-  const rx = useMotionValue(0);
-  const ry = useMotionValue(0);
-  const srx = useSpring(rx, { stiffness: 220, damping: 22 });
-  const sry = useSpring(ry, { stiffness: 220, damping: 22 });
-
-  function onMove(e: PointerEvent<HTMLDivElement>) {
-    if (e.pointerType !== "mouse" || !ref.current) return;
-    const r = ref.current.getBoundingClientRect();
-    const px = (e.clientX - r.left) / r.width;
-    const py = (e.clientY - r.top) / r.height;
-    ry.set((px - 0.5) * 9);
-    rx.set(-(py - 0.5) * 9);
-    ref.current.style.setProperty("--mx", `${px * 100}%`);
-    ref.current.style.setProperty("--my", `${py * 100}%`);
-  }
-
-  function onLeave() {
-    rx.set(0);
-    ry.set(0);
-  }
-
+/* ── Bento tile ────────────────────────────────────────────── */
+/** A flat surface on purpose: only real 3D objects (cards, trophies, the pitch) tilt. */
+export function Tile({ children, className = "", background }: { children: ReactNode; className?: string; background?: string }) {
   return (
-    <m.div
-      ref={ref}
-      onPointerMove={onMove}
-      onPointerLeave={onLeave}
-      whileTap={{ scale: 0.985 }}
-      style={{ rotateX: srx, rotateY: sry, transformPerspective: 1000 }}
-      className={`tile group h-full will-change-transform ${className}`}
-    >
+    <div className={`tile h-full ${className}`}>
       {background && <div aria-hidden className="pointer-events-none absolute inset-0 rounded-[inherit]" style={{ background }} />}
-      {glow && (
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-500 group-hover:opacity-100"
-          style={{
-            background:
-              "radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), color-mix(in oklab, var(--accent) 14%, transparent), transparent 65%)",
-          }}
-        />
-      )}
       <div className="relative h-full">{children}</div>
-    </m.div>
+    </div>
   );
 }
 
@@ -161,7 +112,7 @@ export function WinRing({ value, size = 128 }: { value: number; size?: number })
 export function FormStrip({ results }: { results: ("W" | "D" | "L")[] }) {
   const styles = {
     W: "bg-accent text-on-accent",
-    D: "bg-white/12 text-chalk",
+    D: "bg-white/10 text-chalk",
     L: "bg-depleted/15 text-depleted",
   } as const;
   return (

@@ -29,7 +29,7 @@ export function DeleteMatchday({ id }: { id: string }) {
       }}
       title={error ?? "Delete this matchday"}
       className={`relative inline-flex h-9 items-center gap-1.5 overflow-hidden rounded-full px-3 text-sm font-semibold transition active:scale-95 disabled:opacity-50 ${
-        armed ? "bg-depleted text-white" : "bg-white/[0.06] text-mute hover:text-depleted"
+        armed ? "bg-depleted text-white" : "bg-white/[0.07] text-mute hover:text-depleted"
       }`}
     >
       <svg viewBox="0 0 24 24" className="size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>

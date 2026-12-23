@@ -3,7 +3,7 @@
 import { AnimatePresence, m } from "motion/react";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { EASE } from "@/lib/motion";
+import { DUR, EASE } from "@/lib/motion";
 import { AwardIcon } from "./player-card";
 import { ShareButton } from "./share-button";
 
@@ -71,7 +71,7 @@ export function TrophyShelf({ name, shelves, tones }: { name: string; shelves: S
                   initial={{ y: 60, opacity: 0 }}
                   animate={{ y: 0, opacity: 1 }}
                   exit={{ y: 60, opacity: 0 }}
-                  transition={{ duration: 0.4, ease: EASE }}
+                  transition={{ duration: DUR.fast, ease: EASE }}
                   onClick={(e) => e.stopPropagation()}
                   className="glass hairline max-h-[80svh] w-full max-w-lg overflow-y-auto rounded-t-[28px] p-5 md:rounded-[28px]"
                   style={{ paddingBottom: "calc(20px + env(safe-area-inset-bottom))" }}

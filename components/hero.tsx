@@ -2,9 +2,10 @@
 
 import { m, useScroll, useTransform } from "motion/react";
 import { useRef, type ReactNode } from "react";
-import { EASE } from "@/lib/motion";
+import { DUR, EASE } from "@/lib/motion";
 
-export function Hero() {
+/** `compact` for members: they came for the next matchday, not the poster. */
+export function Hero({ compact = false }: { compact?: boolean }) {
   const ref = useRef<HTMLElement>(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
 
@@ -15,8 +16,8 @@ export function Hero() {
   const glowScale = useTransform(scrollYProgress, [0, 1], [1, 1.5]);
 
   return (
-    <section ref={ref} className="relative h-[130svh]">
-      <div className="sticky top-0 flex h-[100svh] flex-col items-center justify-center overflow-hidden px-6">
+    <section ref={ref} className={`relative ${compact ? "h-[50svh] min-h-[380px]" : "h-[130svh]"}`}>
+      <div className={`flex flex-col items-center justify-center px-6 ${compact ? "h-full pt-10" : "sticky top-0 h-[100svh] overflow-hidden"}`}>
         <m.div
           aria-hidden
           style={{
@@ -34,35 +35,37 @@ export function Hero() {
             initial={{ opacity: 0, scale: 0.88, filter: "blur(16px)" }}
             animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }}
             transition={{ duration: 1.4, ease: EASE }}
-            className="size-40 md:size-56"
+            className={compact ? "size-24 md:size-32" : "size-40 md:size-56"}
           />
         </m.div>
 
-        <m.div style={{ y: titleY, opacity: titleOpacity }} className="relative mt-8 text-center">
+        <m.div style={{ y: titleY, opacity: titleOpacity }} className={`relative text-center ${compact ? "mt-4" : "mt-8"}`}>
           <m.p
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.9, ease: EASE, delay: 0.1 }}
-            className="text-xs font-semibold uppercase tracking-[0.22em] text-accent transition-colors duration-700"
+            transition={{ duration: DUR.cine, ease: EASE, delay: 0.1 }}
+            className="text-xs font-semibold uppercase tracking-[0.12em] text-accent transition-colors duration-700"
           >
             Pro Clubs · PS5 &amp; PC
           </m.p>
           <m.h1
             initial={{ opacity: 0, y: 30, filter: "blur(14px)" }}
             animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-            transition={{ duration: 1.2, ease: EASE, delay: 0.18 }}
-            className="text-display mt-3 text-[clamp(3.5rem,15vw,10.5rem)]"
+            transition={{ duration: DUR.cine, ease: EASE, delay: 0.18 }}
+            className={`text-display mt-3 ${compact ? "text-[clamp(3rem,13vw,6rem)]" : "text-[clamp(3.5rem,15vw,10.5rem)]"}`}
           >
             Revorfest<span className="text-accent transition-colors duration-700">.</span>
           </m.h1>
+          {!compact && (
           <m.p
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 1, ease: EASE, delay: 0.4 }}
+            transition={{ duration: DUR.cine, ease: EASE, delay: 0.4 }}
             className="mx-auto mt-5 max-w-md text-lg text-mute md:text-xl"
           >
             Built by the squad. Measured by every match.
           </m.p>
+          )}
         </m.div>
       </div>
     </section>
@@ -89,7 +92,7 @@ function RevealLine({ children, delay = 0, className = "" }: { children: ReactNo
       initial={{ opacity: 0, y: 40, filter: "blur(10px)" }}
       whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
       viewport={{ once: true, amount: 0.6 }}
-      transition={{ duration: 1, ease: EASE, delay }}
+      transition={{ duration: DUR.cine, ease: EASE, delay }}
       className={`block pb-1 ${className}`}
     >
       {children}

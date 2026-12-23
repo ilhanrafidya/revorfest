@@ -67,7 +67,7 @@ export function NotificationSettings({ publicKey }: { publicKey: string | null }
         )}
       </div>
       {s === "on" && (
-        <button type="button" onClick={test} className="mt-4 rounded-full bg-white/[0.08] px-4 py-2 text-sm font-semibold">
+        <button type="button" onClick={test} className="mt-4 rounded-full bg-white/[0.07] px-4 py-2 text-sm font-semibold">
           Send me a test
         </button>
       )}

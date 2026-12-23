@@ -21,7 +21,7 @@ export function RetimeMatchday({ id, scheduledAt }: { id: string; scheduledAt: s
         type="button"
         onClick={() => setOpen((o) => !o)}
         title="Edit kick-off time"
-        className={`inline-flex size-9 items-center justify-center rounded-full transition active:scale-95 ${open ? "bg-chalk text-black" : "bg-white/[0.06] text-mute hover:text-chalk"}`}
+        className={`inline-flex size-9 items-center justify-center rounded-full transition active:scale-95 ${open ? "bg-chalk text-black" : "bg-white/[0.07] text-mute hover:text-chalk"}`}
       >
         <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
           <path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" />
@@ -41,7 +41,7 @@ export function RetimeMatchday({ id, scheduledAt }: { id: string; scheduledAt: s
               type="datetime-local"
               value={when}
               onChange={(e) => setWhen(e.target.value)}
-              className="block w-full min-w-0 rounded-xl bg-white/[0.06] px-3 py-2 text-sm ring-1 ring-white/10"
+              className="block w-full min-w-0 rounded-xl bg-white/[0.07] px-3 py-2 text-sm ring-1 ring-white/10"
             />
             {error && <p className="text-xs text-depleted">{error}</p>}
             <div className="flex gap-2">

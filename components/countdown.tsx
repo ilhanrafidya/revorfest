@@ -20,11 +20,11 @@ export function Countdown({ to, className = "" }: { to: string; className?: stri
   return (
     <div className={`flex gap-2 ${className}`} suppressHydrationWarning>
       {parts.map((p) => (
-        <div key={p.k} className="min-w-14 rounded-2xl bg-white/[0.06] px-3 py-2 text-center">
+        <div key={p.k} className="min-w-14 rounded-2xl bg-white/[0.07] px-3 py-2 text-center">
           <p className="text-display text-2xl tabular-nums md:text-3xl" suppressHydrationWarning>
             {now == null ? "–" : String(p.v).padStart(2, "0")}
           </p>
-          <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-mute">{p.k}</p>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-mute">{p.k}</p>
         </div>
       ))}
     </div>

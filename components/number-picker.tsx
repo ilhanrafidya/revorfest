@@ -28,10 +28,10 @@ export function NumberPicker({
             onClick={() => onChange(n)}
             className={`relative grid aspect-square place-items-center rounded-xl text-sm font-semibold tabular-nums transition ${
               owner
-                ? "cursor-not-allowed bg-white/[0.03] text-mute/40 line-through"
+                ? "cursor-not-allowed bg-white/[0.04] text-mute/40 line-through"
                 : selected
                   ? "text-on-accent"
-                  : "bg-white/[0.06] text-chalk hover:bg-white/[0.12]"
+                  : "bg-white/[0.07] text-chalk hover:bg-white/10"
             }`}
           >
             {selected && (

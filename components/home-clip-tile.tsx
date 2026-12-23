@@ -62,7 +62,7 @@ export function HomeClipTile({
             </button>
           )}
           <div className="pointer-events-none absolute inset-x-0 bottom-0 p-5 md:p-6">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">Goal of the Week</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-accent">Goal of the Week</p>
             <p className="mt-1 truncate text-xl font-semibold tracking-tight">{title}</p>
             <p className="mt-1 text-sm text-white/70">{sub}</p>
           </div>
