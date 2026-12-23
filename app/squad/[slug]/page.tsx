@@ -17,6 +17,7 @@ import { weekKey, weekStart } from "@/lib/honors";
 import { wrappedSeasons } from "@/lib/wrapped";
 import { clipHonours } from "@/lib/clips";
 import { WrappedBadge } from "@/components/wrapped-badge";
+import { WrappedLink } from "@/components/wrapped-link";
 import { FormChart } from "@/components/form-chart";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
@@ -132,7 +133,7 @@ export default async function PlayerPage({
           <p className="eyebrow mb-3">Wrapped</p>
           <div className="grid gap-3 sm:grid-cols-2">
             {wrapList.map((w) => (
-              <Link
+              <WrappedLink
                 key={w.n}
                 href={`/wrapped/${w.n}/${p.slug}`}
                 className="gold-sheen group tile flex items-center gap-4 p-4 transition active:scale-[0.99]"
@@ -143,7 +144,7 @@ export default async function PlayerPage({
                   <span className="block text-xs text-mute">{w.finished ? `${w.matches} matches · your season in one story` : "Admin preview · opens for everyone when the season ends"}</span>
                 </span>
                 <span className="text-lg text-mute transition group-hover:translate-x-0.5">›</span>
-              </Link>
+              </WrappedLink>
             ))}
           </div>
         </Reveal>

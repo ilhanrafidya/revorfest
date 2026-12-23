@@ -133,14 +133,14 @@ function CabinetScreen({ name, slots, by, title, dusty, shame, onClose }: { name
   function pick(kind: SlotKind, i: number) {
     if (i < 0) return setHint(SLOT[kind].none);
     setHint(null);
-    play((v, t) => (v.whoosh(t, 0.7, 0.07, 300, 1500), v.clink(t + 0.42, 0.07)));
+    play((v, t) => (v.whoosh(t, 0.7, 0.07, 300, 1500), v.clink(t + 0.42, 0.3)));
     setFocus({ kind, i });
   }
   const dir = useRef<1 | -1>(1);
   function step(d: 1 | -1) {
     dir.current = d;
     const to = focus ? focus.i + d : -1;
-    if (focus && to >= 0 && to < (by.get(focus.kind)?.length ?? 0)) play((v, t) => (v.whoosh(t, 0.4, 0.06, 380, 1700, d > 0 ? [0.5, -0.5] : [-0.5, 0.5]), v.clink(t + 0.24, 0.05)));
+    if (focus && to >= 0 && to < (by.get(focus.kind)?.length ?? 0)) play((v, t) => (v.whoosh(t, 0.4, 0.06, 380, 1700, d > 0 ? [0.5, -0.5] : [-0.5, 0.5]), v.clink(t + 0.24, 0.24)));
     setFocus((f) => f && { ...f, i: Math.min(Math.max(f.i + d, 0), (by.get(f.kind)?.length ?? 1) - 1) });
   }
 

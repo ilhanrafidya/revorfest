@@ -5,7 +5,7 @@ import { avatarUrl, listPlayers } from "@/lib/players";
 import { currentPlayer } from "@/lib/session";
 import { allAwards, type PlayerAwards } from "@/lib/awards";
 import { finishOf } from "@/lib/card";
-import { SquadCard } from "@/components/squad-card";
+import { SquadGrid } from "@/components/squad-card";
 import { weekKey, weekStart } from "@/lib/honors";
 import { winners } from "@/lib/clips";
 
@@ -62,31 +62,25 @@ export default async function SquadPage() {
       {players.length === 0 ? (
         <p className="mt-16 text-center text-mute">No one has signed up yet.</p>
       ) : (
-        <div className="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-3 md:mt-14 md:gap-4 lg:grid-cols-4">
-          {players.map((p, i) => {
+        <SquadGrid
+          players={players.map((p) => {
             const a = awards.get(p.id) ?? none;
-            return (
-              <Reveal key={p.id} delay={Math.min(i * 0.04, 0.4)} className="h-full">
-                <SquadCard
-                  p={{
-                    slug: p.slug,
-                    name: p.display_name,
-                    number: p.jersey_number,
-                    positions: [p.primary_position, ...p.secondary_positions],
-                    avatar: avatarUrl(p),
-                    // admins show as Captain — the admin powers are an implementation detail, not a squad title
-                    captain: p.role !== "player",
-                    me: me?.id === p.id,
-                    ...finishOf(a, lastWeek, latest),
-                    awards: { potw: a.potw, weak: a.weak, season: a.season.map(({ kind, n }) => ({ kind, n })) },
-                    clips: { gotw: goals.get(p.slug) ?? 0, aotw: assists.get(p.slug) ?? 0, nyunda: nyunda.get(p.slug) ?? 0 },
-                    champion: a.season.some((x) => x.kind === "pots" && x.n === latest) ? `S${latest}` : null,
-                  }}
-                />
-              </Reveal>
-            );
+            return {
+              slug: p.slug,
+              name: p.display_name,
+              number: p.jersey_number,
+              positions: [p.primary_position, ...p.secondary_positions],
+              avatar: avatarUrl(p),
+              // admins show as Captain — the admin powers are an implementation detail, not a squad title
+              captain: p.role !== "player",
+              me: me?.id === p.id,
+              ...finishOf(a, lastWeek, latest),
+              awards: { potw: a.potw, weak: a.weak, season: a.season.map(({ kind, n }) => ({ kind, n })) },
+              clips: { gotw: goals.get(p.slug) ?? 0, aotw: assists.get(p.slug) ?? 0, nyunda: nyunda.get(p.slug) ?? 0 },
+              champion: a.season.some((x) => x.kind === "pots" && x.n === latest) ? `S${latest}` : null,
+            };
           })}
-        </div>
+        />
       )}
     </section>
   );

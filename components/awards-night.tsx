@@ -78,7 +78,7 @@ export function AwardsNight({ season, awards, preview }: { season: { n: number; 
       const at = order.length < 2 ? 0 : (last + 1 + Math.floor(Math.random() * (order.length - 1))) % order.length;
       last = at;
       setSpot(at);
-      play((v, now) => v.tick(now, 0.12 + k * 0.012));
+      play((v, now) => v.tap(now, 0.2 + k * 0.025, 130 + k * 7));
       t = setTimeout(hop, 90 + k * 13);
     };
     hop();

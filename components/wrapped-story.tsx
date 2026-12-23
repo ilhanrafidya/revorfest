@@ -9,7 +9,9 @@ import { ARCHETYPES, type Mate, type Wrapped } from "@/lib/wrapped-meta";
 import { DUR, EASE } from "@/lib/motion";
 import { gyroIsFree, tier } from "@/lib/three/device";
 import type { CardFace } from "@/lib/three/card-texture";
+import { duckMusic, endWrapped, onSound, soundOn, unlock, whenRunning, wrappedPage } from "@/lib/sound";
 import { ShareButton } from "./share-button";
+import { SoundButton } from "./sound-button";
 import { Card3D } from "./three/lazy";
 
 const SLIDE_MS = 7000;
@@ -853,6 +855,49 @@ export function WrappedStory({ data: w }: { data: Wrapped }) {
     return () => cancelAnimationFrame(raf);
   }, [i, paused, go, last, slideMs]);
 
+  // sound: a tune under the whole story, and every page plays its own part on top
+  const page = slides[i].key;
+  const here = useRef(page);
+  here.current = page;
+  const sounded = useRef<string | null>(null);
+  const sound = useCallback(() => {
+    if (sounded.current === here.current) return;
+    const { season, potw, hattricks, maestros } = w.awards;
+    const heard = wrappedPage(here.current, {
+      nights: w.nightsList.length,
+      goals: w.goals,
+      assists: w.assists,
+      facts: w.facts.length,
+      trophies: season.length + 4,
+      won: season.length + potw + hattricks + maestros > 0,
+    });
+    if (heard) sounded.current = here.current;
+  }, [w]);
+  useEffect(() => {
+    sounded.current = null;
+    unlock(); // opened from a tap this already works; opened from a link it waits for the first touch
+    whenRunning(sound);
+  }, [page, sound]);
+  useEffect(() => {
+    const off = onSound(() => {
+      if (!soundOn()) return;
+      sounded.current = null;
+      whenRunning(sound);
+    });
+    return () => {
+      off();
+      endWrapped();
+    };
+  }, [sound]);
+  useEffect(() => {
+    if (!paused) return;
+    const t = setTimeout(() => duckMusic(true), 260);
+    return () => {
+      clearTimeout(t);
+      duckMusic(false);
+    };
+  }, [paused]);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "ArrowRight" || e.key === " ") go(1);
@@ -901,11 +946,14 @@ export function WrappedStory({ data: w }: { data: Wrapped }) {
         </div>
         <div className="mt-3 flex items-center justify-between">
           <p className="text-xs font-semibold uppercase tracking-[0.12em] text-white/70">Revorfest · {w.season.name}</p>
-          <button onClick={close} aria-label="Close" className="grid size-9 place-items-center rounded-full bg-white/10 transition active:scale-95">
-            <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
-              <path d="M6 6l12 12M18 6 6 18" />
-            </svg>
-          </button>
+          <div className="flex gap-2">
+            <SoundButton />
+            <button onClick={close} aria-label="Close" className="grid size-10 place-items-center rounded-full bg-white/10 transition active:scale-95">
+              <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+                <path d="M6 6l12 12M18 6 6 18" />
+              </svg>
+            </button>
+          </div>
         </div>
 
         <div
@@ -914,6 +962,8 @@ export function WrappedStory({ data: w }: { data: Wrapped }) {
           onPointerDown={(e) => {
             downAt.current = performance.now();
             downX.current = e.clientX;
+            unlock();
+            whenRunning(sound);
             setPaused(true);
           }}
           onPointerUp={(e) => {

@@ -12,6 +12,7 @@ export default function Pitch3D({
   players,
   labels,
   manage,
+  paused,
   onTap,
   onMove,
   onFail,
@@ -22,8 +23,10 @@ export default function Pitch3D({
   players: PitchPlayer[];
   labels: string[];
   manage: boolean;
-  /** null = the board itself was tapped */
-  onTap: (slot: number | null) => void;
+  /** a menu covers the board: stop drawing under it */
+  paused: boolean;
+  /** `el` is what the player pressed: the name or the empty spot's label */
+  onTap: (slot: number, el: Element) => void;
   onMove: (from: number, to: number) => void;
   onFail: () => void;
 }) {
@@ -63,6 +66,11 @@ export default function Pitch3D({
   }, []);
   useEffect(() => stage.current?.set(JSON.parse(key) as TableState), [key]);
   useEffect(() => stage.current?.view(view), [view]);
+  useEffect(() => {
+    if (!paused) return void stage.current?.hold(false);
+    const t = setTimeout(() => stage.current?.hold(true), 450); // let the pressed shirt finish its hop
+    return () => clearTimeout(t);
+  }, [paused]);
   useEffect(() => {
     // while a player is in hand the page must not scroll (needs a non-passive listener)
     const stop = (e: TouchEvent) => drag.current?.on && e.preventDefault();
@@ -114,7 +122,7 @@ export default function Pitch3D({
 
   return (
     <div className="absolute inset-0">
-      <div ref={host} className={`size-full transition-opacity duration-700 ${ready ? "opacity-100" : "opacity-0"}`} onClick={() => onTap(null)} />
+      <div ref={host} className={`size-full transition-opacity duration-700 ${ready ? "opacity-100" : "opacity-0"}`} />
       {!ready && <span className="absolute inset-0 m-auto size-6 animate-spin rounded-full border-2 border-white/20 border-t-accent" />}
       <div className={`pointer-events-none absolute inset-0 overflow-hidden transition-opacity duration-500 ${ready ? "opacity-100" : "opacity-0"}`}>
         {state.slots.map((s, i) => {
@@ -132,7 +140,7 @@ export default function Pitch3D({
               onPointerUp={up}
               onPointerCancel={up}
               onContextMenu={(e) => manage && e.preventDefault()}
-              onClick={() => !swallow.current && onTap(i)}
+              onClick={(e) => !swallow.current && onTap(i, e.currentTarget.lastElementChild!)}
               className={`pointer-events-auto absolute left-0 top-0 flex h-[84px] w-[70px] flex-col items-center justify-end ${manage && p ? "touch-pan-y select-none cursor-grab [-webkit-touch-callout:none] active:cursor-grabbing" : ""}`}
             >
               {p ? (

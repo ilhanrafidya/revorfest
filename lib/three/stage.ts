@@ -11,7 +11,7 @@ export type SceneApi = {
   dispose: () => void;
 };
 export type StageCtx = { renderer: WebGLRenderer; canvas: HTMLCanvasElement; wake: () => void };
-export type Stage = { wake: () => void; dispose: () => void };
+export type Stage = { wake: () => void; /** freeze the picture while something covers it */ hold: (v: boolean) => void; dispose: () => void };
 
 let learned = 9;
 
@@ -37,6 +37,7 @@ export function createStage(
   let last = 0;
   let time = 0;
   let visible = true;
+  let held = false;
   let dead = false;
   let ready = false;
   let api: SceneApi | null = null;
@@ -72,7 +73,7 @@ export function createStage(
 
   function frame(now: number) {
     raf = 0;
-    if (dead || !api || !visible) return;
+    if (dead || !api || !visible || held) return;
     const ms = last ? now - last : 16;
     last = now;
     if (ready) measure(ms);
@@ -88,7 +89,12 @@ export function createStage(
     else last = 0;
   }
   function wake() {
-    if (!raf && !dead && visible && api) raf = requestAnimationFrame(frame);
+    if (!raf && !dead && visible && !held && api) raf = requestAnimationFrame(frame);
+  }
+  function hold(v: boolean) {
+    held = v;
+    last = 0;
+    if (!v) wake();
   }
   function size() {
     const w = host.clientWidth;
@@ -145,7 +151,7 @@ export function createStage(
     console.error(e);
     // let the caller finish mounting before it swaps to the fallback
     queueMicrotask(fail);
-    return { wake, dispose };
+    return { wake, hold, dispose };
   }
   canvas.addEventListener("webglcontextlost", onLost);
   document.addEventListener("visibilitychange", onVis);
@@ -155,5 +161,5 @@ export function createStage(
   // compile shaders off the main path where the browser can, then show the first frame
   const start = () => !dead && wake();
   renderer.compileAsync(api.scene, api.camera).then(start, start);
-  return { wake, dispose };
+  return { wake, hold, dispose };
 }

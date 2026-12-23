@@ -11,7 +11,7 @@ export function SoundButton({ className = "size-10" }: { className?: string }) {
       type="button"
       onClick={() => {
         setSound(!on);
-        if (!on) play((v, t) => v.clink(t));
+        if (!on) play((v, t) => (v.pop(t, 260, 0.3), v.pop(t + 0.09, 390, 0.3)));
       }}
       aria-pressed={on}
       aria-label="Sound"

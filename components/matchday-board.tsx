@@ -15,6 +15,7 @@ import {
 import { FORMATIONS, fitsSlot, formationSlots } from "@/lib/formations";
 import { KITS, KIT_ORDER, type Kit } from "@/lib/kits";
 import { DUR, EASE, SPRING_SNAPPY } from "@/lib/motion";
+import { anchorOf, GrowMenu, MENU_ICON, MenuItem, MenuTitle, type Anchor } from "./grow-menu";
 import { PlayerAvatar } from "./player-avatar";
 import { CardSheet } from "./player-card";
 import { tier } from "@/lib/three/device";
@@ -57,7 +58,8 @@ export function MatchdayBoard({
 }) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const [picking, setPicking] = useState<number | null>(null);
+  // the menu that grows out of a player or an empty spot; it keeps its content while it closes
+  const [menu, setMenu] = useState<{ slot: number; at: Anchor; view: "player" | "pick"; name: string } | null>(null);
   const [dragId, setDragId] = useState<string | null>(null);
 
   const [state, apply] = useOptimistic(
@@ -86,7 +88,6 @@ export function MatchdayBoard({
   );
 
   const when = useMemo(() => whenParts(matchday.scheduled_at), [matchday.scheduled_at]);
-  const [focus, setFocus] = useState<number | null>(null);
   const [editing, setEditing] = useState(false);
   const [cardSlug, setCardSlug] = useState<string | null>(null);
   // the same lineup twice: the tactics table in 3D, and the flat board for devices (or people) that prefer it
@@ -105,7 +106,6 @@ export function MatchdayBoard({
   }, []);
   function pickMode(v: Mode) {
     setMode(v);
-    setFocus(null);
     try {
       localStorage.setItem("rf-board", v);
     } catch {
@@ -116,7 +116,13 @@ export function MatchdayBoard({
   const slots = formationSlots(state.formation);
   const me = meId ? byId.get(meId) : undefined;
   const onPitch = slots.map((_, i) => (state.lineup[i] ? (byId.get(state.lineup[i]!) ?? null) : null));
-  const focused = focus !== null ? onPitch[focus] : null;
+  const focus = menu && menu.view === "player" ? menu.slot : null;
+  function tap(slot: number, el: Element) {
+    const p = onPitch[slot];
+    if (!p && !manage) return;
+    if (p && !manage) return setCardSlug(p.slug); // nothing else to choose from
+    setMenu({ slot, at: anchorOf(el), view: p ? "player" : "pick", name: p?.name ?? slots[slot].label });
+  }
   const inLineup = new Set(state.lineup.filter(Boolean) as string[]);
 
   function run(action: Parameters<typeof apply>[0], fn: () => Promise<{ ok: true } | { ok: false; error: string }>) {
@@ -278,7 +284,7 @@ export function MatchdayBoard({
 
           {/* Pitch */}
           {mode !== "flat" && can3D ? (
-            <div className="stage relative -mx-4 aspect-[3/4.1] overflow-hidden md:mx-auto md:aspect-[3/4] md:max-w-[640px] md:rounded-[28px] md:ring-1 md:ring-white/10">
+            <div className="stage relative isolate -mx-4 aspect-[3/4.1] overflow-hidden md:mx-auto md:aspect-[3/4] md:max-w-[640px] md:rounded-[28px] md:ring-1 md:ring-white/10">
               <Pitch3D
                 view={mode === "low" ? "low" : "board"}
                 state={{
@@ -289,76 +295,25 @@ export function MatchdayBoard({
                 players={onPitch}
                 labels={slots.map((s) => s.label)}
                 manage={manage}
-                onTap={(i) => {
-                  if (i === null) return setFocus(null);
-                  if (onPitch[i]) return setFocus(focus === i ? null : i);
-                  if (manage) {
-                    setFocus(null);
-                    setPicking(i);
-                  }
-                }}
+                paused={!!menu || !!cardSlug}
+                onTap={tap}
                 onMove={(from, to) => {
                   const id = state.lineup[from];
                   if (id) put(to, id);
-                  setFocus(null);
                 }}
                 onFail={() => {
                   setCan3D(false);
                   setMode("flat");
                 }}
               />
-              <AnimatePresence>
-                {focused && focus !== null && (
-                  <m.div
-                    initial={{ opacity: 0, y: 16 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: 16 }}
-                    transition={SPRING_SNAPPY}
-                    className="glass hairline absolute inset-x-3 bottom-3 z-[300] flex items-center gap-3 rounded-[20px] p-2.5 pl-4"
-                  >
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-semibold">
-                        {focused.name}
-                      </span>
-                      <span className={`block truncate text-xs ${fitsSlot(slots[focus].label, focused.positions) ? "text-mute" : "text-gold"}`}>
-                        #{focused.number} · {slots[focus].label}
-                        {fitsSlot(slots[focus].label, focused.positions) ? "" : ` · plays ${focused.positions.join(", ")}`}
-                      </span>
-                    </span>
-                    {manage && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          put(focus, null);
-                          setFocus(null);
-                        }}
-                        className="min-h-11 rounded-full bg-depleted/15 px-3.5 text-sm font-semibold text-depleted transition active:scale-95"
-                      >
-                        Remove
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setCardSlug(focused.slug);
-                        setFocus(null);
-                      }}
-                      className="min-h-11 rounded-full bg-chalk px-3.5 text-sm font-semibold text-black transition active:scale-95"
-                    >
-                      View card
-                    </button>
-                  </m.div>
-                )}
-              </AnimatePresence>
             </div>
           ) : (
           <div
-            className="relative mx-auto aspect-[3/4] w-full max-w-[540px] overflow-hidden rounded-[28px] ring-1 ring-white/10"
+            className="relative isolate mx-auto aspect-[3/4] w-full max-w-[540px] overflow-hidden rounded-[28px] ring-1 ring-white/10"
             style={{
               background:
                 "radial-gradient(120% 70% at 50% 0%, rgba(255,255,255,0.07), transparent 60%), radial-gradient(100% 60% at 50% 100%, rgba(0,0,0,0.45), transparent 70%), repeating-linear-gradient(180deg, #0c2e1d 0 10%, #0f3523 10% 20%)",
             }}
-            onClick={() => setFocus(null)}
           >
             <div className="pointer-events-none absolute inset-0 shadow-[inset_0_0_80px_rgba(0,0,0,0.55)]" />
             <PitchLines />
@@ -375,10 +330,6 @@ export function MatchdayBoard({
               const p = pid ? byId.get(pid) : undefined;
               const warn = p && !fitsSlot(s.label, p.positions);
               const open = focus === i && !!p;
-              // keep the option pills inside the pitch for touchline slots
-              const side = s.x < 24 ? "right" : s.x > 76 ? "left" : "split";
-              const removeCls = side === "split" ? "right-full top-3 mr-1.5 md:top-4" : side === "right" ? "left-full -top-3 ml-1.5" : "right-full -top-3 mr-1.5";
-              const viewCls = side === "split" ? "left-full top-3 ml-1.5 md:top-4" : side === "right" ? "left-full top-7 ml-1.5" : "right-full top-7 mr-1.5";
               return (
                 <div
                   key={`${state.formation}-${i}`}
@@ -392,47 +343,6 @@ export function MatchdayBoard({
                     setDragId(null);
                   }}
                 >
-                  <AnimatePresence>
-                    {open && p && (
-                      <>
-                        {manage && (
-                          <m.button
-                            type="button"
-                            initial={{ opacity: 0, x: 8, scale: 0.8 }}
-                            animate={{ opacity: 1, x: 0, scale: 1 }}
-                            exit={{ opacity: 0, x: 8, scale: 0.8 }}
-                            transition={SPRING_SNAPPY}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              put(i, null);
-                              setFocus(null);
-                            }}
-                            aria-label={`Remove ${p.name}`}
-                            className={`absolute ${removeCls} flex items-center gap-1 whitespace-nowrap rounded-full bg-depleted px-3 py-2 text-[11px] font-semibold text-white shadow-[0_8px_20px_rgba(0,0,0,0.45)]`}
-                          >
-                            <svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6L6 18" /></svg>
-                            Remove
-                          </m.button>
-                        )}
-                        <m.button
-                          type="button"
-                          initial={{ opacity: 0, x: -8, scale: 0.8 }}
-                          animate={{ opacity: 1, x: 0, scale: 1 }}
-                          exit={{ opacity: 0, x: -8, scale: 0.8 }}
-                          transition={SPRING_SNAPPY}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setFocus(null);
-                            setCardSlug(p.slug);
-                          }}
-                          className={`absolute ${viewCls} flex items-center gap-1 whitespace-nowrap rounded-full bg-chalk px-3 py-2 text-[11px] font-semibold text-black shadow-[0_8px_20px_rgba(0,0,0,0.45)]`}
-                        >
-                          <svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="5" y="3" width="14" height="18" rx="2.5" /><circle cx="12" cy="10" r="2.5" /><path d="M8.5 16.5c.8-1.6 2-2.4 3.5-2.4s2.7.8 3.5 2.4" /></svg>
-                          View card
-                        </m.button>
-                      </>
-                    )}
-                  </AnimatePresence>
                   <button
                     type="button"
                     disabled={!manage && !p}
@@ -442,15 +352,8 @@ export function MatchdayBoard({
                       e.dataTransfer.setData("text/plain", p.id);
                       setDragId(p.id);
                     }}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      if (p) setFocus(open ? null : i);
-                      else if (manage) {
-                        setFocus(null);
-                        setPicking(i);
-                      }
-                    }}
-                    className="group flex w-[72px] flex-col items-center md:w-24"
+                    onClick={(e) => tap(i, e.currentTarget)}
+                    className="group flex w-[86px] flex-col items-center md:w-24"
                   >
                     {p ? (
                       <m.span animate={{ scale: open ? 1.08 : 1 }} transition={SPRING_SNAPPY} className="relative block">
@@ -547,71 +450,91 @@ export function MatchdayBoard({
 
       <CardSheet slug={cardSlug} onClose={() => setCardSlug(null)} />
 
-      {/* Player picker sheet */}
-      <AnimatePresence>
-        {picking !== null && manage && (
-          <m.div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/60 md:items-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setPicking(null)}>
-            <m.div
-              initial={{ y: 60, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              exit={{ y: 60, opacity: 0 }}
-              transition={{ duration: DUR.fast, ease: EASE }}
-              onClick={(e) => e.stopPropagation()}
-              className="glass hairline max-h-[75svh] w-full max-w-md overflow-y-auto rounded-t-[28px] p-5 pb-[calc(20px+env(safe-area-inset-bottom))] md:rounded-[28px]"
+      {/* options grow out of whatever was tapped */}
+      <GrowMenu
+        anchor={menu?.at ?? null}
+        label={menu ? (menu.view === "player" ? `Options for ${menu.name}` : `Pick a ${slots[menu.slot].label}`) : ""}
+        width={menu?.view === "pick" || manage ? 300 : 264}
+        onClose={() => setMenu(null)}
+        chip={menu && <span className="whitespace-nowrap rounded-full bg-chalk px-3 py-1 text-[12px] font-semibold text-black">{menu.name}</span>}
+      >
+        {menu?.view === "player" && onPitch[menu.slot] && (
+          <>
+            <MenuTitle
+              title={`#${onPitch[menu.slot]!.number} ${onPitch[menu.slot]!.name}`}
+              sub={
+                fitsSlot(slots[menu.slot].label, onPitch[menu.slot]!.positions) ? (
+                  `Playing ${slots[menu.slot].label}`
+                ) : (
+                  <span className="text-gold">
+                    Out of position at {slots[menu.slot].label} · plays {onPitch[menu.slot]!.positions.join(", ")}
+                  </span>
+                )
+              }
+            />
+            <MenuItem
+              icon={MENU_ICON.card}
+              onClick={() => {
+                setCardSlug(onPitch[menu.slot]!.slug);
+                setMenu(null);
+              }}
             >
-              <p className="text-lg font-semibold">
-                {slots[picking].label} <span className="text-mute">· pick a player</span>
-              </p>
-              <ul className="mt-4 space-y-1">
-                {[...state.roster]
-                  .filter((p) => p.status !== "out")
-                  .sort((a, b) => Number(fitsSlot(slots[picking].label, b.positions)) - Number(fitsSlot(slots[picking].label, a.positions)) || (a.status === "ready" ? -1 : 1))
-                  .map((p) => {
-                    const fit = fitsSlot(slots[picking].label, p.positions);
-                    const here = state.lineup[picking] === p.id;
-                    return (
-                      <li key={p.id}>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            put(picking, p.id);
-                            setPicking(null);
-                          }}
-                          className={`flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition hover:bg-white/[0.07] ${here ? "bg-white/[0.07]" : ""}`}
-                        >
-                          <PlayerAvatar name={p.name} src={p.avatar} className="size-9 text-xs" />
-                          <span className="min-w-0 flex-1">
-                            <span className="block truncate font-medium">
-                              #{p.number} {p.name}
-                            </span>
-                            <span className="block text-xs text-mute">
-                              {p.positions.join(" · ")}
-                              {inLineup.has(p.id) && !here ? " · in lineup" : ""}
-                            </span>
-                          </span>
-                          <span className={`size-2 rounded-full ${p.status === "ready" ? "bg-accent" : p.status === "on_the_way" ? "bg-gold" : "bg-white/30"}`} />
-                          {!fit && <span className="text-xs text-gold">off-pos</span>}
-                        </button>
-                      </li>
-                    );
-                  })}
-              </ul>
-              {state.lineup[picking] && (
-                <Button
-                  variant="danger"
-                  className="mt-4 w-full"
-                  onClick={() => {
-                    put(picking, null);
-                    setPicking(null);
-                  }}
-                >
-                  Remove from spot
-                </Button>
-              )}
-            </m.div>
-          </m.div>
+              View card
+            </MenuItem>
+            <MenuItem icon={MENU_ICON.swap} onClick={() => setMenu({ ...menu, view: "pick" })}>
+              Change player
+            </MenuItem>
+            <MenuItem
+              icon={MENU_ICON.out}
+              danger
+              onClick={() => {
+                put(menu.slot, null);
+                setMenu(null);
+              }}
+            >
+              Take off the pitch
+            </MenuItem>
+          </>
         )}
-      </AnimatePresence>
+        {menu?.view === "pick" && (
+          <>
+            <MenuTitle title={`Who plays ${slots[menu.slot].label}?`} />
+            <ul className="p-1.5">
+              {[...state.roster]
+                .filter((p) => p.status !== "out" && p.id !== state.lineup[menu.slot])
+                .sort((a, b) => Number(fitsSlot(slots[menu.slot].label, b.positions)) - Number(fitsSlot(slots[menu.slot].label, a.positions)) || Number(inLineup.has(a.id)) - Number(inLineup.has(b.id)) || (a.status === "ready" ? -1 : 1))
+                .map((p) => {
+                  const fit = fitsSlot(slots[menu.slot].label, p.positions);
+                  const now = state.lineup.indexOf(p.id);
+                  return (
+                    <li key={p.id}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          put(menu.slot, p.id);
+                          setMenu(null);
+                        }}
+                        className="flex w-full items-center gap-3 rounded-2xl px-2.5 py-2 text-left transition-colors active:bg-white/10 [@media(hover:hover)]:hover:bg-white/[0.07]"
+                      >
+                        <span className="relative shrink-0">
+                          <PlayerAvatar name={p.name} src={p.avatar} className="size-10 text-xs" />
+                          {p.status && <span className={`absolute -bottom-0.5 -right-0.5 size-3 rounded-full ring-2 ring-[#26262a] ${p.status === "ready" ? "bg-accent" : "bg-gold"}`} />}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-[15px] font-medium">{p.name}</span>
+                          <span className={`block truncate text-[12px] ${fit ? "text-white/55" : "text-gold"}`}>
+                            {fit ? p.positions.join(" · ") : `Plays ${p.positions.join(" · ")}`}
+                          </span>
+                        </span>
+                        {now >= 0 && <span className="shrink-0 rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-semibold text-white/70">now {slots[now].label}</span>}
+                      </button>
+                    </li>
+                  );
+                })}
+            </ul>
+          </>
+        )}
+      </GrowMenu>
     </div>
   );
 }

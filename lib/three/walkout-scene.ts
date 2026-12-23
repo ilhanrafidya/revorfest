@@ -60,7 +60,8 @@ export function mountWalkout(
     low?: boolean; /** px kept free for the page's own text */ pad?: { top: number; bottom: number }; onReady?: () => void; onReveal?: () => void; onDone?: () => void; onFail?: () => void;
   },
 ): Walkout {
-  const act = ACTS[p.act ?? "spin"];
+  const name = p.act ?? "spin";
+  const act = ACTS[name];
   const [warm, deep] = p.face.tone ? [`#${new Color(p.face.tone).lerp(new Color("#ffffff"), 0.35).getHexString()}`, p.face.tone] : TINT[p.face.finish];
   let card: Card3D | null = null;
   let tilt: Tilt | null = null;
@@ -72,7 +73,7 @@ export function mountWalkout(
   let finished = false;
   let wakeStage = () => {};
   // the sound runs on the show's own clock, so picture and sound can't drift apart
-  let cues = p.still ? [] : cuesFor(p.act ?? "spin", p.count);
+  let cues = p.still ? [] : cuesFor(name, p.count);
   let sounding = false;
 
   const scene = new Scene();
@@ -178,8 +179,8 @@ export function mountWalkout(
           if (card) clock += dt;
           const c = clock;
           if (card && cues.length) {
-            if (!sounding) sounding = (startShow(), true);
-            while (cues.length && c >= cues[0][0]) cue(cues.shift()![1]);
+            if (!sounding) sounding = (startShow(name), true);
+            while (cues.length && c >= cues[0][0]) cue(cues.shift()![1], name);
           }
           const T = act;
           const on = ramp(c, 0.25, 0.95);
@@ -257,7 +258,7 @@ export function mountWalkout(
       if (clock < act.slam) {
         clock = act.slam;
         cues = cues.filter(([at]) => at >= act.slam);
-        if (sounding) startShow(); // cuts whatever was still building up
+        if (sounding) startShow(name); // cuts whatever was still building up
       }
       wakeStage();
     },

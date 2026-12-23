@@ -10,7 +10,7 @@ import { tickerMaterial, tickerTexture } from "./ticker";
 
 export type TableState = { kit: Kit; focus: number | null; slots: { x: number; y: number; id: string | null; number: number | null; gk?: boolean; warn: boolean }[] };
 export type View = "board" | "low";
-export type TableStage = { set: (s: TableState) => void; view: (v: View) => void; aim: (from: number, x: number, y: number) => number | null; drop: () => void; dispose: () => void };
+export type TableStage = { set: (s: TableState) => void; view: (v: View) => void; aim: (from: number, x: number, y: number) => number | null; drop: () => void; hold: (v: boolean) => void; dispose: () => void };
 
 const PW = 3.4, PH = 5.25; // half pitch
 const FW = 3.72, FH = 5.57; // half playing surface
@@ -200,6 +200,6 @@ export function mountTable(host: HTMLElement, p: { state: TableState; low?: bool
   return {
     set(s) { state = s; api?.sync(); }, view(v) { view = v; wakeStage(); },
     aim(from, x, y) { const at = api?.pick(x, y); if (!at) return null; lifted = { slot: from, at: new Vector3(clamp(at.x, -PW, PW), 0, clamp(at.z, -PH, PH)) }; let best = 1; aimed = null; state.slots.forEach((_, i) => { const d = slotPos(i).distanceTo(lifted!.at); if (d < best) (best = d), (aimed = i); }); wakeStage(); return aimed; },
-    drop() { lifted = null; aimed = null; wakeStage(); }, dispose: () => stage.dispose(),
+    drop() { lifted = null; aimed = null; wakeStage(); }, hold: (v) => stage.hold(v), dispose: () => stage.dispose(),
   };
 }
