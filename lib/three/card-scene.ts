@@ -7,9 +7,9 @@ import { createTilt, type Tilt } from "./tilt";
 
 export type CardStage = { setFace: (f: CardFace) => void; gyro: (on: boolean) => void; dispose: () => void };
 
-/** Distance at which the whole card, plus room to turn, fits the view. */
-export function fitCard(camera: PerspectiveCamera, room = 1.13) {
-  const h = (SIZE.y * room) / 2 / Math.tan((camera.fov * Math.PI) / 360);
+/** Distance at which the whole card, plus room to turn, fits the view (`tall`: view height / usable height). */
+export function fitCard(camera: PerspectiveCamera, room = 1.13, tall = 1) {
+  const h = (SIZE.y * room * tall) / 2 / Math.tan((camera.fov * Math.PI) / 360);
   return Math.max(h, (SIZE.x * room * 1.06) / 2 / Math.tan((camera.fov * Math.PI) / 360) / camera.aspect);
 }
 

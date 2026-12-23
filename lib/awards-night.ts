@@ -3,6 +3,7 @@ import { MIN_SEASON_MATCHES } from "./awards";
 import { MIN_MATCHES, seasonTable, type WeeklyLine } from "./honors";
 import { finishedSeasons, seasonAt, seasonByNumber } from "./seasons";
 import type { NightAward } from "./awards-night-meta";
+import { lineFace } from "./card-face";
 
 export type { NightAward, Nominee } from "./awards-night-meta";
 
@@ -39,14 +40,15 @@ export async function awardsNight(n: number): Promise<{ season: { n: number; nam
   const top3 = (list: WeeklyLine[], cmp: (a: WeeklyLine, b: WeeklyLine) => number) => [...list].sort(cmp).slice(0, 3);
 
   const awards: NightAward[] = [];
-  const add = (a: Omit<NightAward, "nominees">, list: WeeklyLine[], fmt: (l: WeeklyLine) => string) => {
-    if (list.length) awards.push({ ...a, nominees: list.map((l) => nominee(l, fmt(l))) });
+  const add = (a: Omit<NightAward, "nominees">, list: WeeklyLine[], fmt: (l: WeeklyLine) => string, finish?: "violet" | "weak") => {
+    if (list.length) awards.push({ ...a, nominees: list.map((l) => nominee(l, fmt(l))), ...(finish ? { walkout: lineFace(list[0], finish, season.name) } : {}) });
   };
 
   add(
     { key: "weak", title: "Player of the Weak", tagline: "Lowest average rating of the season", color: "#FF453A", unit: "avg rating" },
     top3(regulars.length >= 2 ? regulars : linked, (a, b) => a.avgRating - b.avgRating),
     (l) => l.avgRating.toFixed(1),
+    "weak",
   );
   add(
     { key: "engine", title: "Ever-present", tagline: "Most matches played", color: "#FF9F43", unit: "matches" },
@@ -82,6 +84,7 @@ export async function awardsNight(n: number): Promise<{ season: { n: number; nam
     { key: "pots", title: "Player of the Season", tagline: `The best of ${season.name}`, color: "#A78BFA", unit: "avg rating" },
     regulars.slice(0, 3),
     (l) => l.avgRating.toFixed(1),
+    "violet",
   );
 
   return { season: { n: season.n, name: season.name, finished }, awards };

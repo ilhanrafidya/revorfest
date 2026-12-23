@@ -8,6 +8,8 @@ import { createPortal } from "react-dom";
 import type { NightAward, Nominee } from "@/lib/awards-night-meta";
 import { DUR, EASE } from "@/lib/motion";
 import { ShareButton } from "./share-button";
+import { preloadWalkout } from "./three/lazy";
+import { WalkoutStage } from "./walkout";
 
 type Phase = "nominees" | "drumroll" | "winner";
 
@@ -55,6 +57,8 @@ export function AwardsNight({ season, awards, preview }: { season: { n: number; 
   const [step, setStep] = useState(-1); // -1 intro, awards.length = finale
   const [phase, setPhase] = useState<Phase>("nominees");
   const [spot, setSpot] = useState(0);
+  const [skip, setSkip] = useState(false);
+  const [revealed, setRevealed] = useState(false); // the walkout has shown its card
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
 
@@ -92,6 +96,8 @@ export function AwardsNight({ season, awards, preview }: { season: { n: number; 
   function next() {
     setPhase("nominees");
     setSpot(0);
+    setSkip(false);
+    setRevealed(false);
     setStep((s) => Math.min(s + 1, awards.length));
   }
   function close() {
@@ -102,12 +108,14 @@ export function AwardsNight({ season, awards, preview }: { season: { n: number; 
   if (!mounted) return <div className="fixed inset-0 z-[80] bg-black" />;
 
   const accent = a?.color ?? "#DDB168";
+  const show = phase === "winner" ? a?.walkout : undefined;
+  const settled = phase === "winner" && (!show || revealed);
   return createPortal(
     <div className="fixed inset-0 z-[80] overflow-hidden bg-black text-chalk">
       <m.div
         aria-hidden
         className="absolute inset-0"
-        animate={{ background: `radial-gradient(90% 60% at 50% 0%, ${accent}${phase === "winner" ? "55" : "2a"}, #000 72%)` }}
+        animate={{ background: `radial-gradient(90% 60% at 50% 0%, ${accent}${settled ? "55" : show ? "10" : "2a"}, #000 72%)` }}
         transition={{ duration: DUR.cine, ease: EASE }}
       />
       {/* stage lights */}
@@ -153,10 +161,14 @@ export function AwardsNight({ season, awards, preview }: { season: { n: number; 
 
             {a && (
               <m.div key={a.key} initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -16, filter: "blur(6px)" }} transition={{ duration: DUR.base, ease: EASE }}>
-                <h2 className="text-display text-[2.75rem] leading-[0.95]" style={{ color: a.color }}>
-                  {a.title}
-                </h2>
-                <p className="mt-2 text-white/70">{a.tagline}</p>
+                {!show && (
+                  <>
+                    <h2 className="text-display text-[2.75rem] leading-[0.95]" style={{ color: a.color }}>
+                      {a.title}
+                    </h2>
+                    <p className="mt-2 text-white/70">{a.tagline}</p>
+                  </>
+                )}
 
                 {phase !== "winner" ? (
                   <div className="mt-8 space-y-3">
@@ -178,6 +190,23 @@ export function AwardsNight({ season, awards, preview }: { season: { n: number; 
                         </m.div>
                       );
                     })}
+                  </div>
+                ) : show ? (
+                  <div>
+                    <div className="-mx-6 h-[min(62dvh,600px)] min-h-[380px] [mask-image:linear-gradient(transparent,#000_9%,#000_91%,transparent)]">
+                      <WalkoutStage face={show} photo={a.nominees[0].avatar} skip={skip} onReveal={() => setRevealed(true)} />
+                    </div>
+                    <m.div className="text-center" initial={false} animate={{ opacity: revealed ? 1 : 0, y: revealed ? 0 : 14 }} transition={{ duration: DUR.cine, ease: EASE, delay: revealed ? 0.3 : 0 }}>
+                      <p className="text-sm font-semibold" style={{ color: a.color }}>
+                        {a.title}
+                      </p>
+                      <p className="text-display mt-1 text-4xl">{a.nominees[0].name}</p>
+                      {a.nominees.length > 1 && (
+                        <p className="mt-2 text-sm text-white/60">
+                          Ahead of {a.nominees.slice(1).map((n) => `${n.name} (${n.value})`).join(" and ")}
+                        </p>
+                      )}
+                    </m.div>
                   </div>
                 ) : (
                   <div className="relative mt-6" style={{ perspective: 1200 }}>
@@ -246,7 +275,7 @@ export function AwardsNight({ season, awards, preview }: { season: { n: number; 
         </div>
 
         <div className="flex min-h-12 shrink-0 items-center justify-between gap-3 pt-3">
-          {a && phase === "winner" ? (
+          {a && settled ? (
             <ShareButton
               url={`/share/night?season=${season.n}&key=${a.key}`}
               filename={`revorfest-s${season.n}-${a.key}.png`}
@@ -263,12 +292,17 @@ export function AwardsNight({ season, awards, preview }: { season: { n: number; 
             </button>
           )}
           {a && phase === "nominees" && (
-            <button onClick={() => setPhase("drumroll")} className="rounded-full px-6 py-3 font-semibold text-black transition active:scale-95" style={{ background: a.color }}>
+            <button onPointerDown={a.walkout ? preloadWalkout : undefined} onClick={() => setPhase("drumroll")} className="rounded-full px-6 py-3 font-semibold text-black transition active:scale-95" style={{ background: a.color }}>
               Reveal winner
             </button>
           )}
           {a && phase === "drumroll" && <span className="text-sm text-white/60">Drumroll…</span>}
-          {a && phase === "winner" && (
+          {show && !revealed && (
+            <button onClick={() => setSkip(true)} className="rounded-full bg-white/10 px-5 py-3 font-semibold transition active:scale-95">
+              Skip
+            </button>
+          )}
+          {a && settled && (
             <button onClick={next} className="rounded-full bg-white/10 px-5 py-3 font-semibold transition active:scale-95">
               {step === awards.length - 1 ? "Finish" : "Next award"}
             </button>

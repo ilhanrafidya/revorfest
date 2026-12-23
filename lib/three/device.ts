@@ -11,6 +11,9 @@ function pref(): string | null {
   }
 }
 
+/** `rf-3d=on` in localStorage: keep 3D running however slow it is (used for testing). */
+export const forced = () => pref() === "on";
+
 let probed: boolean | null = null;
 function hasGpu(): boolean {
   if (probed !== null) return probed;

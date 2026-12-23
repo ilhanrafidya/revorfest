@@ -1,4 +1,5 @@
 // Shared (client + server) Awards Night types.
+import type { CardFace } from "./three/card-texture";
 
 export type Nominee = {
   name: string;
@@ -18,4 +19,6 @@ export type NightAward = {
   unit: string;
   /** winner first */
   nominees: Nominee[];
+  /** the winner's card; only the opener and the finale get a full walkout */
+  walkout?: CardFace;
 };

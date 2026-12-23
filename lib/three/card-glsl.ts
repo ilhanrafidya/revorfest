@@ -47,7 +47,8 @@ vec2 shards(vec2 p){
 void main(){
   vec2 p=(vUv-.5)*uSize; vec4 o=vec4(0.);
 #if FINISH==1
-  vec2 q=p-uHub; float r=length(q), a=atan(q.y,q.x);
+  vec2 q=p-uHub; float r=length(q), a=abs(atan(q.y,q.x)); // mirrored, so there is no seam
+ 
   float ring=vn(vec2(r*150.,a*2.2))*.55+vn(vec2(r*420.,a*5.))*.45;
   o=vec4(ring, vn(vec2(p.x*3.,p.y*260.)), fbm(p*2.2), 1.);
 #elif FINISH==2
@@ -135,7 +136,7 @@ void main(){
   col=mix(metal,dark+studio(R,.12,rim)*(.035+.6*fr),lac*(1.-frame));
   vec3 fm=F0*(studio(uRot*reflect(-V,normalize(vec3(dome+(b.g-.5)*vec2(.02,.22),1.))),.18,rim)*1.15+.13);
   col=mix(col,fm,frame); col*=1.-.72*groove;
-  col+=vec3(1.,.88,.6)*(glitter(p,34.,H,.16)*9.+glitter(p+3.,58.,H,.12)*6.)*(1.-lac*.55);
+  col+=vec3(1.,.88,.6)*(glitter(p,34.,H,.16)*9.+glitter(p+3.,58.,H,.12)*6.)*(1.-lac*.88);
 #elif FINISH==2
   rim=vec3(.62,.35,1.);
   vec4 b=texture2D(uBake,vUv), b2=texture2D(uBake,vUv-slip*.22/uSize);
@@ -146,13 +147,13 @@ void main(){
   float grat=pow(.5+.5*sin((p.x*.8+p.y*1.3)*9.+dot(slip,vec2(14.,18.))+b.g*9.),3.);
   vec3 base=mix(vec3(.050,.018,.150),vec3(.020,.008,.070),smoothstep(1.5,-2.,p.y));
   float lum=(.07+.95*grat*(.25+.75*b.a)+.16*b2.b)*(1.-.72*min(veil,1.));
-  col=base+film*film*lum*.62+film*studio(Rf,.22,rim)*.40*(1.-.85*min(veil,1.))+studio(R,.05,rim)*(.04+.7*fr);
+  col=base+film*film*lum*.62+film*studio(Rf,.22,rim)*.30*(1.-.92*min(veil,1.))+studio(R,.05,rim)*(.04+.7*fr);
   col+=film*smoothstep(.07,.0,b.r)*.38*(1.-.6*min(veil,1.));
   col+=mix(vec3(.8,.7,1.),sp,.5)*num*.30*(.4+grat);
   vec3 dark=vec3(.016,.007,.045)+film*(.035+.10*grat*smoothstep(.09,.0,b.r))+film*num*.05;
   col=mix(col,dark+studio(R,.10,rim)*(.04+.6*fr),lac*(1.-frame));
   col=mix(col,mix(vec3(.72,.62,1.),film,.55)*(studio(R,.16,rim)*1.1+.20+.35*grat),frame); col*=1.-.75*groove;
-  col+=mix(vec3(1.),sp,.6)*(glitter(p,40.,H,.20)*11.+glitter(p+7.,72.,H,.16)*7.)*(1.-lac*.6);
+  col+=mix(vec3(1.),sp,.6)*(glitter(p,40.,H,.20)*11.+glitter(p+7.,72.,H,.16)*7.)*(1.-lac*.88);
 #elif FINISH==3
   rim=vec3(1.,.16,.10);
   vec4 b=texture2D(uBake,uv); float cool=1.-.80*lac; float w=.050*mix(.45,1.,smoothstep(3.2,.4,length(p-vec2(.72,.95))));

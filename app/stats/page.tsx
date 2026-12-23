@@ -8,8 +8,10 @@ import { clubSeasons } from "@/lib/club-history";
 import { DivisionFix } from "@/components/division-fix";
 import { PlayerAvatar } from "@/components/player-avatar";
 import { ShareButton } from "@/components/share-button";
+import { WalkoutButton } from "@/components/walkout";
+import { lineFace } from "@/lib/card-face";
 import { ResultPill, WhoLink } from "@/components/stat-bits";
-import { MIN_MATCHES, honorsFor, weekStart, type WeeklyLine } from "@/lib/honors";
+import { MIN_MATCHES, honorsFor, weekFromKey, weekLabel, weekStart, type WeeklyLine } from "@/lib/honors";
 import { MATCH_TYPE_LABEL, matchDate, timeAgo } from "@/lib/format";
 import { lastSync, leaderboards, recentMatches, seasonBoards, type BoardEntry } from "@/lib/stats";
 import { seasonTable as tableForSeason } from "@/lib/honors";
@@ -426,12 +428,24 @@ function HonorCard({ kind, line, weekKey }: { kind: "potw" | "wpotw"; line: Week
               <Mini label="Goals" value={line.goals} />
               <Mini label="Assists" value={line.assists} />
             </div>
-            <ShareButton
-              url={`/share/honors?kind=${kind}&week=${weekKey}`}
-              filename={`revorfest-${kind}-${weekKey}.png`}
-              title={gold ? "Revorfest Player of the Week" : "Revorfest Player of the Weak"}
-              className={`mt-5 ${gold ? "bg-gold/15 text-gold" : "bg-depleted/15 text-depleted"}`}
-            />
+            <div className="mt-5 flex flex-wrap gap-2">
+              <WalkoutButton
+                face={lineFace(line, gold ? "gold" : "weak", weekLabel(weekFromKey(weekKey)))}
+                photo={line.avatar}
+                title={gold ? "Player of the Week" : "Player of the Weak"}
+                sub={weekLabel(weekFromKey(weekKey))}
+                share={{ url: `/share/honors?kind=${kind}&week=${weekKey}`, filename: `revorfest-${kind}-${weekKey}.png` }}
+                className={`rounded-full px-4 py-2 text-sm font-semibold transition active:scale-95 ${gold ? "bg-gold text-[#2b1d03]" : "bg-depleted text-white"}`}
+              >
+                Watch the walkout
+              </WalkoutButton>
+              <ShareButton
+                url={`/share/honors?kind=${kind}&week=${weekKey}`}
+                filename={`revorfest-${kind}-${weekKey}.png`}
+                title={gold ? "Revorfest Player of the Week" : "Revorfest Player of the Weak"}
+                className={gold ? "bg-gold/15 text-gold" : "bg-depleted/15 text-depleted"}
+              />
+            </div>
           </>
         ) : (
           <p className="mt-4 text-sm text-mute">Nobody played {MIN_MATCHES}+ synced matches that week.</p>

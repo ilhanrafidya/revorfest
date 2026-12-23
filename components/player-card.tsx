@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { FINISH_LABEL, type Finish } from "@/lib/card-finish";
 import { cardFace } from "@/lib/card-face";
+import type { CardFace } from "@/lib/three/card-texture";
 import { DUR, EASE } from "@/lib/motion";
 import { askGyro, gyroIsFree, needsGyroTap, tier } from "@/lib/three/device";
 import { useKit } from "./kit-provider";
@@ -85,19 +86,22 @@ const SKIN: Record<Finish, { box: string; hi: string; soft: string; ring: string
 
 /** The flat player card: shown while the 3D one loads, and on devices that skip 3D. */
 export function PlayerCardView({ c }: { c: CardData }) {
-  const face = cardFace(c);
-  const k = SKIN[c.finish];
-  const label = FINISH_LABEL[c.finish];
+  return <FlatCard face={cardFace(c)} photo={c.avatar} />;
+}
+
+export function FlatCard({ face, photo }: { face: CardFace; photo: string | null }) {
+  const k = SKIN[face.finish];
+  const label = FINISH_LABEL[face.finish];
   const tone = { violet: "bg-violet/20 text-violet-hi", gold: "bg-gold/15 text-gold", red: "bg-depleted/15 text-[#FF6B61]" };
   return (
     <div className={`relative w-[300px] overflow-hidden rounded-[28px] border p-5 text-chalk ${k.box}`}>
       <span aria-hidden className={`text-display pointer-events-none absolute -right-2 -top-6 text-[150px] leading-none tracking-[-0.06em] ${k.ghost}`}>
-        {c.number}
+        {face.number}
       </span>
       <div className="relative flex items-start justify-between">
         <div>
           <p className={`text-display text-5xl leading-[0.9] tabular-nums ${k.hi}`}>{face.rating}</p>
-          <p className="mt-1.5 text-sm font-bold tracking-[0.12em]">{c.positions[0]}</p>
+          <p className="mt-1.5 text-sm font-bold tracking-[0.12em]">{face.positions[0]}</p>
         </div>
         {label.top ? (
           <p className={`text-right text-[11px] font-bold leading-tight tracking-[0.12em] ${k.soft}`}>
@@ -107,23 +111,23 @@ export function PlayerCardView({ c }: { c: CardData }) {
           </p>
         ) : (
           <div className="text-right">
-            <p className="text-2xl font-extrabold tracking-tight">#{c.number}</p>
+            <p className="text-2xl font-extrabold tracking-tight">#{face.number}</p>
             <p className="text-[11px] tracking-[0.12em] text-white/55">REVORFEST</p>
           </div>
         )}
       </div>
 
       <div className={`relative mx-auto mt-2 size-[150px] overflow-hidden rounded-full border-[3px] ${k.ring}`}>
-        {c.avatar ? (
-          <img src={c.avatar} alt={c.name} className="size-full object-cover" />
+        {photo ? (
+          <img src={photo} alt={face.name} className="size-full object-cover" />
         ) : (
-          <span className={`grid size-full place-items-center text-5xl font-bold ${k.hi}`}>{c.name.slice(0, 2).toUpperCase()}</span>
+          <span className={`grid size-full place-items-center text-5xl font-bold ${k.hi}`}>{face.name.slice(0, 2).toUpperCase()}</span>
         )}
       </div>
 
-      <p className="relative mt-4 truncate text-center text-3xl font-extrabold uppercase tracking-tight">{c.name}</p>
+      <p className="relative mt-4 truncate text-center text-3xl font-extrabold uppercase tracking-tight">{face.name}</p>
       <p className={`relative mt-0.5 text-center text-xs ${k.soft}`}>
-        {label.top ? `#${c.number} · ${face.season ?? c.positions.join(" · ")}` : c.positions.join(" · ")}
+        {label.top ? `#${face.number} · ${face.season ?? face.positions.join(" · ")}` : face.positions.join(" · ")}
       </p>
 
       <div className={`relative mt-4 grid grid-cols-3 gap-y-3 border-t pt-4 ${k.line}`}>
@@ -146,8 +150,8 @@ export function PlayerCardView({ c }: { c: CardData }) {
         </div>
       )}
 
-      <div className={`relative mt-4 flex justify-between text-[11px] tracking-[0.12em] ${c.finish === "default" ? "text-white/45" : k.soft}`}>
-        <span>{c.stats.scope.toUpperCase()}</span>
+      <div className={`relative mt-4 flex justify-between text-[11px] tracking-[0.12em] ${face.finish === "default" ? "text-white/45" : k.soft}`}>
+        <span>{face.scope.toUpperCase()}</span>
         <span>{label.edition}</span>
       </div>
     </div>

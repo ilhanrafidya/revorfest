@@ -10,3 +10,8 @@ export const Card3D = dynamic(() => import("./card-3d"), { ssr: false });
 export function preloadCard3D() {
   if (tier() !== "off") void import("./card-3d");
 }
+
+export const Walkout3D = dynamic(() => import("./walkout-3d"), { ssr: false });
+export function preloadWalkout() {
+  if (tier() !== "off") void import("./walkout-3d");
+}

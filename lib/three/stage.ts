@@ -1,4 +1,5 @@
 import { PerspectiveCamera, Scene, WebGLRenderer } from "three";
+import { forced } from "./device";
 
 /** What a scene gives back to the stage. */
 export type SceneApi = {
@@ -56,7 +57,7 @@ export function createStage(
       cap = cap > 1.5 ? 1.5 : 1;
       renderer.setPixelRatio(cap);
       size();
-    } else if (mid > 60) fail();
+    } else if (mid > 60 && !forced()) fail();
   }
 
   function frame(now: number) {

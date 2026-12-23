@@ -39,3 +39,27 @@ export function cardFace(c: Data): CardFace {
     season: c.finish === "violet" ? titles[titles.length - 1]?.season : undefined,
   };
 }
+
+type Line = { name: string; number: number | null; role: "gk" | "def" | "mid" | "att"; matches: number; goals: number; assists: number; motm: number; tackles: number; saves: number; avgRating: number };
+const ROLE = { gk: "GK", def: "DEF", mid: "MID", att: "ATT" } as const;
+
+/** A card for one week or one season, from its stat line (weekly honours, Awards Night). */
+export function lineFace(l: Line, finish: Finish, scope: string): CardFace {
+  return {
+    name: l.name,
+    number: l.number ?? 0,
+    positions: [ROLE[l.role]],
+    finish,
+    scope,
+    rating: l.avgRating.toFixed(1),
+    stats: [
+      ["MP", String(l.matches)],
+      ["GOL", String(l.goals)],
+      ["AST", String(l.assists)],
+      ["MOTM", String(l.motm)],
+      l.role === "gk" ? ["SAVES", String(l.saves)] : ["TKL", String(l.tackles)],
+      ["G+A/MP", l.matches ? ((l.goals + l.assists) / l.matches).toFixed(1) : "—"],
+    ],
+    badges: [],
+  };
+}
