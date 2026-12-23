@@ -87,10 +87,10 @@ function SquadCard({ p }: { p: SquadPlayer }) {
         </span>
       )}
       {/* the same light on every photo, however it was taken */}
-      <span aria-hidden className="absolute inset-0 rounded-[inherit] bg-[linear-gradient(180deg,rgb(8_8_10/0.45),transparent_30%,transparent_40%,rgb(8_8_10/0.62)_68%,rgb(8_8_10/0.94))] shadow-[inset_0_0_0_1px_rgb(255_255_255/0.09)]" />
+      <span aria-hidden className="absolute inset-0 rounded-[inherit] bg-[linear-gradient(180deg,rgb(8_8_10/0.62),transparent_36%,transparent_40%,rgb(8_8_10/0.62)_68%,rgb(8_8_10/0.94))] shadow-[inset_0_0_0_1px_rgb(255_255_255/0.09)]" />
 
       <span className="absolute inset-x-4 top-3.5 flex items-start justify-between md:inset-x-5 md:top-4">
-        <span className="text-display text-[2rem] tabular-nums text-white">{p.number}</span>
+        <span className="text-display text-[2rem] tabular-nums text-white [text-shadow:0_1px_14px_rgb(0_0_0/0.65)]">{p.number}</span>
         {p.me && <span className="rounded-full bg-black/45 px-2.5 py-1 text-[11px] font-semibold text-white">You</span>}
       </span>
 
