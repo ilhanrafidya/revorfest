@@ -2,12 +2,13 @@
 
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { tier } from "@/lib/three/device";
-import { mountPitch, type PitchStage, type PitchState, type View } from "@/lib/three/pitch-scene";
+import { mountTable, type TableStage, type TableState, type View } from "@/lib/three/table-scene";
 
 export type PitchPlayer = { name: string; number: number } | null;
 
 export default function Pitch3D({
   state,
+  view,
   players,
   labels,
   manage,
@@ -15,37 +16,37 @@ export default function Pitch3D({
   onMove,
   onFail,
 }: {
-  state: PitchState;
+  state: TableState;
+  view: View;
   /** who stands in each slot */
   players: PitchPlayer[];
   labels: string[];
   manage: boolean;
-  /** null = the grass was tapped */
+  /** null = the board itself was tapped */
   onTap: (slot: number | null) => void;
   onMove: (from: number, to: number) => void;
   onFail: () => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const tags = useRef<(HTMLButtonElement | null)[]>([]);
-  const stage = useRef<PitchStage | null>(null);
+  const stage = useRef<TableStage | null>(null);
   const cb = useRef({ onTap, onMove, onFail });
   cb.current = { onTap, onMove, onFail };
   const [ready, setReady] = useState(false);
-  const [view, setView] = useState<View>("tactical");
   const drag = useRef<{ id: number; slot: number; x: number; y: number; on: boolean; to: number | null; hold?: ReturnType<typeof setTimeout> } | null>(null);
   const swallow = useRef(false); // a drag ends with a click we don't want
   const key = JSON.stringify(state);
 
   useEffect(() => {
     let live = true;
-    const s = mountPitch(host.current!, {
+    const s = mountTable(host.current!, {
       state,
       low: tier() === "low",
       // real buttons follow the shirts: they stay tappable, readable and reachable by keyboard
       project: (i, x, y, depth) => {
         const el = tags.current[i];
         if (!el) return;
-        el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -55px)`;
+        el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -64px)`;
         el.style.zIndex = String(200 - Math.round(depth * 4));
       },
       onReady: () => live && setReady(true),
@@ -57,10 +58,10 @@ export default function Pitch3D({
       stage.current = null;
       s.dispose();
     };
-    // the stadium is built once; new data arrives through set()
+    // the table is built once; new data arrives through set()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  useEffect(() => stage.current?.set(JSON.parse(key) as PitchState), [key]);
+  useEffect(() => stage.current?.set(JSON.parse(key) as TableState), [key]);
   useEffect(() => stage.current?.view(view), [view]);
   useEffect(() => {
     // while a player is in hand the page must not scroll (needs a non-passive listener)
@@ -132,10 +133,10 @@ export default function Pitch3D({
               onPointerCancel={up}
               onContextMenu={(e) => manage && e.preventDefault()}
               onClick={() => !swallow.current && onTap(i)}
-              className={`pointer-events-auto absolute left-0 top-0 flex h-[84px] w-[74px] flex-col items-center justify-end ${manage && p ? "touch-pan-y select-none cursor-grab [-webkit-touch-callout:none] active:cursor-grabbing" : ""}`}
+              className={`pointer-events-auto absolute left-0 top-0 flex h-[84px] w-[70px] flex-col items-center justify-end ${manage && p ? "touch-pan-y select-none cursor-grab [-webkit-touch-callout:none] active:cursor-grabbing" : ""}`}
             >
               {p ? (
-                <span className={`flex max-w-full items-center gap-1 rounded-full px-2 py-[3px] text-[11px] font-semibold transition-colors ${open ? "bg-chalk text-black" : "bg-black/70 text-white ring-1 ring-white/10"}`}>
+                <span className={`flex max-w-full items-center gap-1 rounded-full px-2 py-[2px] text-[11px] font-semibold transition-colors ${open ? "bg-chalk text-black" : "bg-black/60 text-white"}`}>
                   {s.warn && <span className="grid size-3.5 shrink-0 place-items-center rounded-full bg-gold text-[9px] font-black text-black">!</span>}
                   <span className="truncate">{p.name}</span>
                 </span>
@@ -148,13 +149,6 @@ export default function Pitch3D({
             </button>
           );
         })}
-      </div>
-      <div className="glass hairline absolute left-1/2 top-3 flex -translate-x-1/2 rounded-full p-1">
-        {(["tactical", "broadcast"] as const).map((v) => (
-          <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)} className={`rounded-full px-3 py-1.5 text-xs font-semibold capitalize transition ${view === v ? "bg-white/15 text-chalk" : "text-mute"}`}>
-            {v}
-          </button>
-        ))}
       </div>
     </div>
   );

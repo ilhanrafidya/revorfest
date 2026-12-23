@@ -1,10 +1,12 @@
 "use client";
 
 import { AnimatePresence, m, useMotionValue, useSpring, type PanInfo } from "motion/react";
-import { useRef, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { Jersey } from "./jersey";
 import { Reveal } from "./motion-primitives";
+import { tier } from "@/lib/three/device";
 import { useKit } from "./kit-provider";
+import { Kits3D } from "./three/lazy";
 import { KITS, KIT_ORDER, type Kit } from "@/lib/kits";
 import { DUR, EASE, SPRING_SNAPPY } from "@/lib/motion";
 
@@ -101,8 +103,19 @@ function KitCard({ kit, position, onSelect }: { kit: Kit; position: -1 | 0 | 1; 
   );
 }
 
-export function KitShowcase() {
+/** `player`: whose name and number go on the back. */
+export function KitShowcase({ player = null }: { player?: { name: string; number: number | null } | null }) {
   const { kit, setKit } = useKit();
+  const spot = useRef<HTMLDivElement>(null);
+  const [mode, setMode] = useState<"flat" | "3d">("flat");
+  const [ready, setReady] = useState(false);
+  // the 3D shirts are fetched when this section is about to scroll into view
+  useEffect(() => {
+    if (tier() === "off" || !spot.current) return;
+    const io = new IntersectionObserver(([e]) => e.isIntersecting && (setMode("3d"), io.disconnect()), { rootMargin: "600px" });
+    io.observe(spot.current);
+    return () => io.disconnect();
+  }, []);
   const info = KITS[kit];
 
   function onDragEnd(_: unknown, pan: PanInfo) {
@@ -121,7 +134,20 @@ export function KitShowcase() {
         </h2>
       </Reveal>
 
-      {/* stage */}
+      {mode === "3d" ? (
+        <div className="relative left-1/2 mt-8 h-[min(118vw,560px)] w-screen max-w-3xl -translate-x-1/2 md:mt-10">
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0 transition-[background] duration-700"
+            style={{ background: "radial-gradient(42% 46% at 50% 44%, color-mix(in oklab, var(--accent-2) 34%, transparent), transparent 72%)" }}
+          />
+          <div className={`absolute inset-0 transition-opacity duration-700 ${ready ? "opacity-100" : "opacity-0"}`}>
+            <Kits3D kit={kit} player={player} onPick={setKit} onReady={() => setReady(true)} onFail={() => setMode("flat")} />
+          </div>
+          {!ready && <Jersey kit={kit} className="absolute inset-0 m-auto h-[62%] animate-pulse opacity-60" />}
+        </div>
+      ) : (
+      <div ref={spot}>
       <div className="relative mx-auto mt-10 w-full max-w-3xl md:mt-14">
         {/* spotlight + floor */}
         <div
@@ -150,6 +176,9 @@ export function KitShowcase() {
           ))}
         </m.div>
       </div>
+
+      </div>
+      )}
 
       <div className="min-h-[72px]">
         <AnimatePresence mode="wait" initial={false}>
@@ -193,7 +222,7 @@ export function KitShowcase() {
           );
         })}
       </div>
-      <p className="mt-4 text-xs text-mute">Swipe or tap a kit — the whole app re-tints to match.</p>
+      <p className="mt-4 text-xs text-mute">{mode === "3d" ? "Drag to turn it around. Pick a kit and the whole app changes colour with it." : "Swipe or tap a kit and the whole app changes colour with it."}</p>
     </section>
   );
 }

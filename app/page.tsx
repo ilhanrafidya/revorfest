@@ -6,7 +6,8 @@ import { VoteBanner } from "@/components/vote-banner";
 import { currentPlayer } from "@/lib/session";
 
 export default async function HomePage() {
-  const member = !!(await currentPlayer());
+  const me = await currentPlayer();
+  const member = !!me;
   return (
     <>
       <Hero compact={member} />
@@ -16,7 +17,7 @@ export default async function HomePage() {
         <WrappedBanner />
       </div>
       <Overview member={member} />
-      <KitShowcase />
+      <KitShowcase player={me ? { name: me.display_name, number: me.jersey_number } : null} />
     </>
   );
 }

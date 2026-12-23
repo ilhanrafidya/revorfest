@@ -21,4 +21,6 @@ export function preloadCabinet() {
   if (tier() !== "off") void import("./cabinet-3d");
 }
 
+export const Kits3D = dynamic(() => import("./kits-3d"), { ssr: false });
+
 export const Pitch3D = dynamic(() => import("./pitch-3d"), { ssr: false });

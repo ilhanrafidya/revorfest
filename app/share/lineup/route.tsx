@@ -10,7 +10,7 @@ export async function GET(req: Request) {
   const { roster, lineup } = await matchdayRoster(md.id);
   const byId = new Map(roster.map((p) => [p.id, p]));
   const slots = formationSlots(md.formation);
-  const [kit, crest] = await Promise.all([asset(req, `/kits/${md.kit}.png`), asset(req, "/brand/crest.png")]);
+  const [kit, crest] = await Promise.all([asset(req, `/jersey/${md.kit}-shot.png`), asset(req, "/brand/crest.png")]);
   const d = new Date(md.scheduled_at);
   const f = (o: Intl.DateTimeFormatOptions) => d.toLocaleString("en-GB", { ...o, timeZone: "Asia/Jakarta" });
   const title = md.note?.trim() || f({ weekday: "long" });

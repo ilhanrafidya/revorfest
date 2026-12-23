@@ -27,6 +27,9 @@ type Status = "ready" | "on_the_way" | "out";
 type P = { id: string; name: string; slug: string; number: number; positions: string[]; avatar: string | null; status: Status | null };
 type MD = { id: string; scheduled_at: string; formation: string; kit: Kit; note: string | null };
 
+type Mode = "table" | "low" | "flat";
+const MODES: [Mode, string][] = [["table", "Table"], ["low", "Low angle"], ["flat", "Flat"]];
+
 const STATUS: { key: Status; label: string; dot: string; active: string }[] = [
   { key: "ready", label: "Ready", dot: "bg-accent", active: "bg-accent text-on-accent" },
   { key: "on_the_way", label: "On the way", dot: "bg-gold", active: "bg-gold text-black" },
@@ -38,9 +41,6 @@ function whenParts(iso: string) {
   const f = (o: Intl.DateTimeFormatOptions) => d.toLocaleString("en-GB", { ...o, timeZone: "Asia/Jakarta" });
   return { weekday: f({ weekday: "long" }), date: f({ day: "numeric", month: "long" }), time: f({ hour: "2-digit", minute: "2-digit" }) };
 }
-
-/** The 3D view of the lineup is being redesigned; the flat board is the only one until it is ready. */
-const TABLE_3D: boolean = false;
 
 export function MatchdayBoard({
   matchday,
@@ -89,23 +89,25 @@ export function MatchdayBoard({
   const [focus, setFocus] = useState<number | null>(null);
   const [editing, setEditing] = useState(false);
   const [cardSlug, setCardSlug] = useState<string | null>(null);
-  // the flat board is the default and the working tool; the stadium is an extra view of the same lineup
-  const [mode, setMode] = useState<"board" | "stadium">("board");
+  // the same lineup twice: the tactics table in 3D, and the flat board for devices (or people) that prefer it
+  const [mode, setMode] = useState<Mode>("flat");
   const [can3D, setCan3D] = useState(false);
   useEffect(() => {
-    if (!TABLE_3D || tier() === "off") return;
+    if (tier() === "off") return;
     setCan3D(true);
+    let want: string | null = null;
     try {
-      if (localStorage.getItem("rf-pitch") === "stadium") setMode("stadium");
+      want = localStorage.getItem("rf-board");
     } catch {
       /* storage unavailable */
     }
+    setMode(want === "flat" || want === "low" ? want : "table");
   }, []);
-  function pickMode(v: "board" | "stadium") {
+  function pickMode(v: Mode) {
     setMode(v);
     setFocus(null);
     try {
-      localStorage.setItem("rf-pitch", v);
+      localStorage.setItem("rf-board", v);
     } catch {
       /* storage unavailable */
     }
@@ -139,7 +141,7 @@ export function MatchdayBoard({
       {/* Header */}
       <Reveal className="tile relative overflow-hidden p-6 md:p-10">
         <img
-          src={`/kits/${state.kit}.png`}
+          src={`/jersey/${state.kit}-shot.webp`}
           alt=""
           aria-hidden
           className="pointer-events-none absolute -right-10 -top-6 size-56 rotate-[8deg] object-contain opacity-[0.16] blur-[1px] md:-right-6 md:size-72"
@@ -264,10 +266,10 @@ export function MatchdayBoard({
           {can3D && (
             <div className="mb-3 flex justify-center">
               <div role="group" aria-label="Pitch view" className="inline-flex rounded-full bg-white/[0.07] p-1">
-                {(["board", "stadium"] as const).map((v) => (
+                {MODES.map(([v, label]) => (
                   <button key={v} type="button" aria-pressed={mode === v} onClick={() => pickMode(v)} className={`relative rounded-full px-5 py-2 text-sm font-semibold ${mode === v ? "text-chalk" : "text-mute"}`}>
                     {mode === v && <m.span layoutId="pitch-view" transition={SPRING_SNAPPY} className="absolute inset-0 rounded-full bg-white/10" />}
-                    <span className="relative capitalize">{v}</span>
+                    <span className="relative">{label}</span>
                   </button>
                 ))}
               </div>
@@ -275,13 +277,14 @@ export function MatchdayBoard({
           )}
 
           {/* Pitch */}
-          {mode === "stadium" && can3D ? (
-            <div className="stage relative mx-auto aspect-[3/4] w-full max-w-[640px] overflow-hidden rounded-[28px] ring-1 ring-white/10">
+          {mode !== "flat" && can3D ? (
+            <div className="stage relative -mx-4 aspect-[3/4.1] overflow-hidden md:mx-auto md:aspect-[3/4] md:max-w-[640px] md:rounded-[28px] md:ring-1 md:ring-white/10">
               <Pitch3D
+                view={mode === "low" ? "low" : "board"}
                 state={{
                   kit: state.kit,
                   focus,
-                  slots: slots.map((s, i) => ({ x: s.x, y: s.y, id: onPitch[i]?.id ?? null, number: onPitch[i]?.number ?? null, warn: !!onPitch[i] && !fitsSlot(s.label, onPitch[i]!.positions) })),
+                  slots: slots.map((s, i) => ({ x: s.x, y: s.y, id: onPitch[i]?.id ?? null, number: onPitch[i]?.number ?? null, gk: s.label === "GK", warn: !!onPitch[i] && !fitsSlot(s.label, onPitch[i]!.positions) })),
                 }}
                 players={onPitch}
                 labels={slots.map((s) => s.label)}
@@ -301,7 +304,7 @@ export function MatchdayBoard({
                 }}
                 onFail={() => {
                   setCan3D(false);
-                  setMode("board");
+                  setMode("flat");
                 }}
               />
               <AnimatePresence>
@@ -452,7 +455,7 @@ export function MatchdayBoard({
                     {p ? (
                       <m.span animate={{ scale: open ? 1.08 : 1 }} transition={SPRING_SNAPPY} className="relative block">
                         <span className={`absolute inset-x-1 bottom-0 h-2 rounded-full bg-black/60 blur-md transition ${open ? "opacity-100" : "opacity-70"}`} />
-                        <img src={`/kits/${state.kit}.png`} alt="" className="relative size-11 object-contain md:size-14" draggable={false} />
+                        <img src={`/jersey/${state.kit}-shot.webp`} alt="" className="relative size-11 object-contain md:size-14" draggable={false} />
                         {warn && (
                           <span title="Out of position" className="absolute -right-1.5 -top-1 grid size-4 place-items-center rounded-full bg-gold text-[11px] font-black text-black ring-2 ring-black/40">
                             !
@@ -485,7 +488,7 @@ export function MatchdayBoard({
           </div>
           )}
           <p className="mt-4 text-center text-xs text-mute">
-            {mode === "stadium" ? (manage ? "Tap for options · hold and drag a player to a new spot · swipe sideways to look around" : "Tap a player · swipe sideways to look around") : manage ? "Tap an empty spot to pick a player · tap a player for options · drag from the bench on desktop" : "Tap a player to view their card"}
+            {mode !== "flat" ? (manage ? "Tap for options · hold and drag a player to a new spot · swipe sideways to look around" : "Tap a player · swipe sideways to look around") : manage ? "Tap an empty spot to pick a player · tap a player for options · drag from the bench on desktop" : "Tap a player to view their card"}
             {manage && <span className="text-gold"> · ! = out of position</span>}
           </p>
         </Reveal>
