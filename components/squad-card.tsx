@@ -87,7 +87,7 @@ function SquadCard({ p }: { p: SquadPlayer }) {
       <span className="relative block">
         {/* what you hold right now: the season and the week side by side, neither hides the other */}
         {(champ || p.finish === "gold" || p.finish === "weak") && (
-          <span className="mb-1.5 flex items-center gap-1 text-[11px] font-bold leading-none [&>*]:rounded-full [&>*]:px-2 [&>*]:py-1">
+          <span className="mb-[5px] flex items-center gap-[3px] text-[8.5px] font-bold leading-none tracking-[0.02em] [&>*]:rounded-full [&>*]:px-[5px] [&>*]:pb-[2px] [&>*]:pt-[3px]">
             {champ && <span className="bg-gradient-to-r from-[#C4B5FD] to-[#8B5CF6] text-[#1a0b3d]">{p.champion} POTS</span>}
             {p.finish === "gold" && <span className="bg-gradient-to-r from-[#F7E2B0] to-[#DDB168] text-[#2b1d03]">POTW</span>}
             {p.finish === "weak" && <span className="bg-depleted text-white">Weak</span>}
