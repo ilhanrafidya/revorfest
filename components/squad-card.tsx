@@ -5,6 +5,7 @@ import type { Finish } from "@/lib/card-finish";
 import { useOpened } from "@/lib/reveals";
 import { hideResults } from "@/lib/seals";
 import { Reveal } from "./motion-primitives";
+import { PlayerAvatar } from "./player-avatar";
 import { AwardIcon } from "./player-card";
 
 export type SquadPlayer = {
@@ -60,60 +61,46 @@ export function SquadGrid({ players }: { players: SquadPlayer[] }) {
           <SquadCard p={hideResults(p, opened)} />
         </Reveal>
       ))}
-      {players.length % 2 === 1 && (
-        // the club takes the empty place, so the last row is never half a row
-        <Reveal delay={0.3} className="sm:hidden lg:block">
-          <span aria-hidden className="grid aspect-[4/5] w-full place-items-center rounded-[26px] bg-white/[0.025] shadow-[inset_0_0_0_1px_rgb(255_255_255/0.06)]">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/brand/crest.png" alt="" className="w-[46%] opacity-60" />
-          </span>
-        </Reveal>
-      )}
     </div>
   );
 }
 
 function SquadCard({ p }: { p: SquadPlayer }) {
+  const champ = !!p.champion && p.awards.season.some((s) => s.kind === "pots");
+  // the number tells the story: gold had the week, red slipped, violet is the reigning champion
+  const finish = champ && p.finish === "default" ? "violet" : p.finish;
   const awards = awardsOf(p);
   const shown = awards.slice(0, 3);
   return (
-    <Link href={`/squad/${p.slug}`} className="group relative block aspect-[4/5] w-full overflow-hidden rounded-[26px] bg-[#101013] transition duration-300 active:scale-[0.98]">
-      {p.avatar ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={p.avatar} alt="" className="absolute inset-0 size-full object-cover saturate-[0.85] transition duration-700 ease-out group-hover:scale-[1.04]" />
-      ) : (
-        <span aria-hidden className="text-display absolute inset-0 grid place-items-center pb-10 text-7xl text-white/10">
-          {p.name.slice(0, 2).toUpperCase()}
-        </span>
-      )}
-      {/* the same light on every photo, however it was taken */}
-      <span aria-hidden className="absolute inset-0 rounded-[inherit] bg-[linear-gradient(180deg,rgb(8_8_10/0.62),transparent_36%,transparent_40%,rgb(8_8_10/0.62)_68%,rgb(8_8_10/0.94))] shadow-[inset_0_0_0_1px_rgb(255_255_255/0.09)]" />
-
-      <span className="absolute inset-x-4 top-3.5 flex items-start justify-between md:inset-x-5 md:top-4">
-        <span className="text-display text-[2rem] tabular-nums text-white [text-shadow:0_1px_14px_rgb(0_0_0/0.65)]">{p.number}</span>
-        {p.me && <span className="rounded-full bg-black/45 px-2.5 py-1 text-[11px] font-semibold text-white">You</span>}
+    <Link
+      href={`/squad/${p.slug}`}
+      className={`tile group flex h-[196px] flex-col justify-between p-4 transition hover:border-white/20 active:scale-[0.98] md:h-[228px] md:p-5 ${champ ? "!border-[#A78BFA]/45" : ""}`}
+    >
+      <span aria-hidden className={`text-display pointer-events-none absolute right-3.5 top-3 text-[5.25rem] !leading-[0.82] tabular-nums md:right-5 md:top-4 md:text-[6.75rem] ${finish === "default" ? "text-white/[0.09]" : TINT[finish].ghost}`}>
+        {p.number}
       </span>
-
-      <span className="absolute inset-x-4 bottom-4 block md:inset-x-5">
+      <PlayerAvatar name={p.name} src={p.avatar} className="relative size-14 text-base md:size-[72px]" />
+      <span className="relative block">
         <span className="flex min-w-0 items-center gap-1.5">
-          <span className="truncate text-[17px] font-semibold leading-tight tracking-tight">{p.name}</span>
+          <span className="truncate text-[17px] font-semibold leading-tight tracking-tight md:text-lg">{p.name}</span>
           {p.captain && (
             // armband-style "C", like the captain marker in-game
             <span title="Captain" aria-label="Captain" className="grid size-[17px] shrink-0 place-items-center rounded-[5px] bg-gold text-[10.5px] font-extrabold leading-none text-[#2b1d03]">
               C
             </span>
           )}
+          {p.me && <span className="shrink-0 text-[12px] font-medium text-mute">You</span>}
         </span>
-        <span className="mt-0.5 block truncate text-[12px] font-medium text-white/65">{p.positions.join(" · ")}</span>
+        <span className="mt-1 block truncate text-xs text-mute">{p.positions.join(" · ")}</span>
         {/* always there, so every name sits on the same line */}
-        <span className="mt-2 flex h-4 items-center gap-3">
+        <span className="mt-2.5 flex h-4 items-center gap-3">
           {shown.map(([icon, title, k, tone]) => (
             <span key={title} title={title} aria-label={`${title}: ${k}`} className={`flex items-center gap-1 text-[12px] font-semibold tabular-nums ${TONE[tone]}`}>
               <AwardIcon kind={icon} className="size-[15px]" />
               {k}
             </span>
           ))}
-          {awards.length > shown.length && <span className="text-[12px] font-semibold text-white/60">+{awards.length - shown.length}</span>}
+          {awards.length > shown.length && <span className="text-[12px] font-semibold text-mute">+{awards.length - shown.length}</span>}
         </span>
       </span>
     </Link>
