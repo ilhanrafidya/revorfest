@@ -63,7 +63,7 @@ type Slot = { kind: SlotKind; items: CabinetSlot["items"]; x: number; w: number;
 
 /** Copies stand in two staggered rows; the newest is front and centre. */
 function stand(kind: SlotKind, n: number, x: number, w: number, y: number, h: number): Spot[] {
-  const wide = kind === "potw" || kind === "weak" ? 2.45 : 1.98; // cups need room for their handles
+  const wide = kind === "potw" || kind === "weak" ? 2.45 : 1.78; // cups need room for their handles
   const s = Math.min((h - 0.3) / 3.02, kind === "pots" ? 1.04 : 0.92);
   const per = Math.max(1, Math.floor((w - 0.3) / (wide * s)));
   const front = n <= per ? n : Math.min(per, Math.ceil(n / 2));

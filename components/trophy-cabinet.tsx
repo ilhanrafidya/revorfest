@@ -81,7 +81,7 @@ export function TrophyCabinet({ name, slots: all }: { name: string; slots: Cabin
     <div>
       <div className="mb-4 px-1">
         <p className="eyebrow">Trophy cabinet</p>
-        <h2 className="mt-1 text-2xl font-semibold tracking-tight md:text-3xl">{n ? `${n} ${n === 1 ? "trophy" : "trophies"}` : shame ? "Spiders moved in" : "Nothing but dust"}</h2>
+        <h2 className="mt-1 text-2xl font-semibold tracking-tight md:text-3xl">{!dusty ? `${n} ${n === 1 ? "trophy" : "trophies"}` : shame ? "Spiders moved in" : "Nothing but dust"}</h2>
         {dusty && <p className="mt-1 text-sm text-mute">{shame ? "Weak awards don't count. Win something real and this gets cleaned up." : `${name} hasn't won anything yet.`}</p>}
       </div>
 

@@ -34,5 +34,5 @@ export const SLOT: Record<SlotKind, { title: string; label: string; icon: string
 const SHAME: SlotKind[] = ["weak", "nyunda"];
 export const isShame = (k: SlotKind) => SHAME.includes(k);
 export const prizes = (slots: CabinetSlot[]) => slots.reduce((n, s) => n + (isShame(s.kind) ? 0 : s.items.length), 0);
-/** Dust and cobwebs: nothing in it at all, or nothing to be proud of. */
-export const abandoned = (slots: CabinetSlot[]) => prizes(slots) === 0;
+/** Dust and cobwebs: nobody ever won anything here but Weak and Nyunda. Milestones come by themselves, so they don't clean it up. */
+export const abandoned = (slots: CabinetSlot[]) => slots.every((s) => isShame(s.kind) || s.kind === "milestone" || !s.items.length);
