@@ -20,11 +20,11 @@ export type Stage = { wake: () => void; dispose: () => void };
 export function createStage(
   host: HTMLElement,
   make: (ctx: StageCtx) => SceneApi,
-  opts: { maxDpr?: number; low?: boolean; shadows?: boolean; onReady?: () => void; onFail?: () => void } = {},
+  opts: { maxDpr?: number; low?: boolean; shadows?: boolean; /** "pan-y" keeps the page scrollable over the canvas */ touchAction?: string; onReady?: () => void; onFail?: () => void } = {},
 ): Stage {
   const renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
   const canvas = renderer.domElement;
-  canvas.style.cssText = "display:block;width:100%;height:100%;touch-action:none";
+  canvas.style.cssText = `display:block;width:100%;height:100%;touch-action:${opts.touchAction ?? "none"}`;
   let cap = Math.min(window.devicePixelRatio || 1, opts.low ? 1.5 : (opts.maxDpr ?? 2));
   renderer.setPixelRatio(cap);
   renderer.shadowMap.enabled = !!opts.shadows;

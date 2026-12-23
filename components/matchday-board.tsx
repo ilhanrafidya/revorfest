@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, m } from "motion/react";
-import { useMemo, useOptimistic, useState, useTransition } from "react";
+import { useEffect, useMemo, useOptimistic, useState, useTransition } from "react";
 import {
   assignSlot,
   clearLineup,
@@ -17,6 +17,8 @@ import { KITS, KIT_ORDER, type Kit } from "@/lib/kits";
 import { DUR, EASE, SPRING_SNAPPY } from "@/lib/motion";
 import { PlayerAvatar } from "./player-avatar";
 import { CardSheet } from "./player-card";
+import { tier } from "@/lib/three/device";
+import { Pitch3D } from "./three/lazy";
 import { ShareButton } from "./share-button";
 import { Reveal } from "./motion-primitives";
 import { Button, ErrorText, Input } from "./ui";
@@ -84,9 +86,32 @@ export function MatchdayBoard({
   const [focus, setFocus] = useState<number | null>(null);
   const [editing, setEditing] = useState(false);
   const [cardSlug, setCardSlug] = useState<string | null>(null);
+  // the flat board is the default and the working tool; the stadium is an extra view of the same lineup
+  const [mode, setMode] = useState<"board" | "stadium">("board");
+  const [can3D, setCan3D] = useState(false);
+  useEffect(() => {
+    if (tier() === "off") return;
+    setCan3D(true);
+    try {
+      if (localStorage.getItem("rf-pitch") === "stadium") setMode("stadium");
+    } catch {
+      /* storage unavailable */
+    }
+  }, []);
+  function pickMode(v: "board" | "stadium") {
+    setMode(v);
+    setFocus(null);
+    try {
+      localStorage.setItem("rf-pitch", v);
+    } catch {
+      /* storage unavailable */
+    }
+  }
   const byId = useMemo(() => new Map(state.roster.map((p) => [p.id, p])), [state.roster]);
   const slots = formationSlots(state.formation);
   const me = meId ? byId.get(meId) : undefined;
+  const onPitch = slots.map((_, i) => (state.lineup[i] ? (byId.get(state.lineup[i]!) ?? null) : null));
+  const focused = focus !== null ? onPitch[focus] : null;
   const inLineup = new Set(state.lineup.filter(Boolean) as string[]);
 
   function run(action: Parameters<typeof apply>[0], fn: () => Promise<{ ok: true } | { ok: false; error: string }>) {
@@ -233,7 +258,94 @@ export function MatchdayBoard({
             </div>
           </div>
 
+          {can3D && (
+            <div className="mb-3 flex justify-center">
+              <div role="group" aria-label="Pitch view" className="inline-flex rounded-full bg-white/[0.07] p-1">
+                {(["board", "stadium"] as const).map((v) => (
+                  <button key={v} type="button" aria-pressed={mode === v} onClick={() => pickMode(v)} className={`relative rounded-full px-5 py-2 text-sm font-semibold ${mode === v ? "text-chalk" : "text-mute"}`}>
+                    {mode === v && <m.span layoutId="pitch-view" transition={SPRING_SNAPPY} className="absolute inset-0 rounded-full bg-white/10" />}
+                    <span className="relative capitalize">{v}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Pitch */}
+          {mode === "stadium" && can3D ? (
+            <div className="stage relative mx-auto aspect-[3/4] w-full max-w-[640px] overflow-hidden rounded-[28px] ring-1 ring-white/10">
+              <Pitch3D
+                state={{
+                  kit: state.kit,
+                  focus,
+                  slots: slots.map((s, i) => ({ x: s.x, y: s.y, id: onPitch[i]?.id ?? null, number: onPitch[i]?.number ?? null, warn: !!onPitch[i] && !fitsSlot(s.label, onPitch[i]!.positions) })),
+                }}
+                players={onPitch}
+                labels={slots.map((s) => s.label)}
+                manage={manage}
+                onTap={(i) => {
+                  if (i === null) return setFocus(null);
+                  if (onPitch[i]) return setFocus(focus === i ? null : i);
+                  if (manage) {
+                    setFocus(null);
+                    setPicking(i);
+                  }
+                }}
+                onMove={(from, to) => {
+                  const id = state.lineup[from];
+                  if (id) put(to, id);
+                  setFocus(null);
+                }}
+                onFail={() => {
+                  setCan3D(false);
+                  setMode("board");
+                }}
+              />
+              <AnimatePresence>
+                {focused && focus !== null && (
+                  <m.div
+                    initial={{ opacity: 0, y: 16 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: 16 }}
+                    transition={SPRING_SNAPPY}
+                    className="glass hairline absolute inset-x-3 bottom-3 z-[300] flex items-center gap-3 rounded-[20px] p-2.5 pl-4"
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-semibold">
+                        {focused.name}
+                      </span>
+                      <span className={`block truncate text-xs ${fitsSlot(slots[focus].label, focused.positions) ? "text-mute" : "text-gold"}`}>
+                        #{focused.number} · {slots[focus].label}
+                        {fitsSlot(slots[focus].label, focused.positions) ? "" : ` · plays ${focused.positions.join(", ")}`}
+                      </span>
+                    </span>
+                    {manage && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          put(focus, null);
+                          setFocus(null);
+                        }}
+                        className="min-h-11 rounded-full bg-depleted/15 px-3.5 text-sm font-semibold text-depleted transition active:scale-95"
+                      >
+                        Remove
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCardSlug(focused.slug);
+                        setFocus(null);
+                      }}
+                      className="min-h-11 rounded-full bg-chalk px-3.5 text-sm font-semibold text-black transition active:scale-95"
+                    >
+                      View card
+                    </button>
+                  </m.div>
+                )}
+              </AnimatePresence>
+            </div>
+          ) : (
           <div
             className="relative mx-auto aspect-[3/4] w-full max-w-[540px] overflow-hidden rounded-[28px] ring-1 ring-white/10"
             style={{
@@ -368,8 +480,9 @@ export function MatchdayBoard({
               );
             })}
           </div>
+          )}
           <p className="mt-4 text-center text-xs text-mute">
-            {manage ? "Tap an empty spot to pick a player · tap a player for options · drag from the bench on desktop" : "Tap a player to view their card"}
+            {mode === "stadium" ? (manage ? "Tap for options · hold and drag a player to a new spot · swipe sideways to look around" : "Tap a player · swipe sideways to look around") : manage ? "Tap an empty spot to pick a player · tap a player for options · drag from the bench on desktop" : "Tap a player to view their card"}
             {manage && <span className="text-gold"> · ! = out of position</span>}
           </p>
         </Reveal>
